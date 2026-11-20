@@ -33,9 +33,11 @@ const HELD_OUT_HASHES: Record<string, string> = {
   "held-out-tests-intervals": "a8d2581e8ada8b001f79e62209ea127c7d7059c86c9995bfcc839e701b91c1b8",
   // The third set's candidates.
   "held-out-test-count": "0fe1299d6fc0564bae9e22a3d9252be65fe39df6b6caefcc4c9d6fc7de0aad02",
-  "held-out-deny-links": "a015b9152500d59cdb9891f482a487511b806762210e1f29349f9490bab664c9",
+  "held-out-deny-links": "a5000ef49b2a5e2f88f2aacfe92108ebc6003c8ecf747eac2ba44f350443447a",
   "held-out-kitty-protocol": "8a97c781d43bf2bbf9826f7f8902f89a8899d49fde07dc624f861265aa971944",
-  "held-out-dst-report": "6926c2ff9d8d57228d40fbaf11d7f214cb01b12b3e3ed3ba922bf236c08697aa",
+  "held-out-dst-report": "422bca1a8b3e4a7096dd2bd5977374fa7f01757d02936d5b226a3b5949cd6bb0",
+  "held-out-pence": "5d411520d24eb4523bef0acc1393f2e0d8419560650843c8b745de2e2a4dcabe",
+  "held-out-async-store": "a5bd165623af9c32fd9f7e4328270df3b03268c1aa4b6e155f17f20472ae0d3b",
 };
 
 const { status, ready, skipNote } = await toolchainReadiness();
@@ -48,7 +50,7 @@ const task = (id: string) => {
 
 describe("the held-out set", () => {
   it("has 10 tasks and the third set's candidates, all split heldout, apart from the dev tasks", () => {
-    expect(HELD_OUT_V3_TASKS).toHaveLength(4);
+    expect(HELD_OUT_V3_TASKS).toHaveLength(6);
     expect(HELD_OUT_TASKS).toHaveLength(10 + HELD_OUT_V3_TASKS.length);
     const ids = HELD_OUT_TASKS.map((t) => t.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -65,7 +67,7 @@ describe("the held-out set", () => {
     const count = (l: string) => HELD_OUT_TASKS.filter((t) => lang(t) === l).length;
     // The second set: 5, 4 and 1. The third set's candidates: TypeScript and Python only, because
     // the Java self-tests cannot run where Maven Central is blocked.
-    expect([count("ts"), count("python"), count("java")]).toEqual([5 + 3, 4 + 1, 1]);
+    expect([count("ts"), count("python"), count("java")]).toEqual([5 + 5, 4 + 1, 1]);
   });
 
   it("protects the build files, the fixtures and the code under test", () => {

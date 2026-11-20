@@ -8,6 +8,12 @@
   real bugs from Garuda's history, and `held-out-dst-report` has a log that blames the wrong module.
   Each was built and run as a project first; its traps (`test/heldOutTraps3.ts`) are tested to pass
   the visible tests and to fail the check. They are in the held-out split for a pilot run.
+- Evals: the third held-out set, batch 2. Pilot 1 (Haiku 5.5, 14 of 20) showed that the agent fails
+  on scope and fine print, not on local reasoning. `held-out-deny-links` and `held-out-dst-report`
+  (5 of 5) now have a second site with the same fault: listing, and the weekly report. Their hashes
+  change, so their pilot 1 results no longer count. Two new migrations: `held-out-pence` (float
+  pounds to integer pence, with rules only the README states) and `held-out-async-store` (every
+  caller of the store becomes async, including those the visible tests do not reach).
 - Profiles: Flutter (T14 part 3). A `pubspec.yaml` with a `flutter` section or dependency gets
   `flutter test`, which runs in the headless engine with no device. The sandbox may write the pub
   cache's package folders (not its executables or credentials) and, in the Flutter SDK, only its lock
