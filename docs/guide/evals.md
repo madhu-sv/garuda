@@ -25,7 +25,7 @@ garuda eval --batch on                     # A/B: model calls through the Batch 
 garuda eval -s hard --keep-thinking off    # A/B: drop Claude's thinking blocks, as before 0.9
 garuda eval -s hard --format on            # A/B: Biome formats after each edit (and --format off)
 garuda eval -s hard --repeat 3 --shuffle --seed 7  # repeats in a random order from seed 7
-garuda eval --split heldout --repeat 3             # the held-out set (10 harder tasks)
+garuda eval --split heldout --repeat 3             # the held-out set (10 harder tasks, and candidates)
 garuda eval -s hard --repeat 3 --reads open        # A/B: commands read the whole home folder (T15)
 ```
 
@@ -80,8 +80,9 @@ seed and `--repeat 3` or more in both arms.
 ### The held-out set (0.17)
 
 The suites above are the dev split: use them to try changes. The held-out set is 10 harder tasks
-in TypeScript, Python and Java, kept apart to measure a result once, at the end. A plain
-`garuda eval` never runs it:
+in TypeScript, Python and Java, kept apart to measure a result once, at the end. Haiku 5.5 now
+passes all 10, so a third set is being built; its candidates are in the split until a pilot run
+decides which stay. A plain `garuda eval` never runs it:
 
 ```sh
 garuda eval --split heldout --repeat 3 --shuffle --seed 7                  # only the held-out tasks

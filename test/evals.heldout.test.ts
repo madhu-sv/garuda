@@ -3,11 +3,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { HELD_OUT_TASKS } from "../src/evals/heldOutTasks.js";
+import { HELD_OUT_V3_TASKS } from "../src/evals/heldOutTasks3.js";
+import { PYTEST_CHECK } from "../src/evals/projects.js";
 import { buildFields, staleBuildNote, taskHash } from "../src/evals/report.js";
 import { formatReport, runCheck } from "../src/evals/runner.js";
 import { ALL_TASKS, chooseTasks, EVAL_SUITES } from "../src/evals/suites.js";
 import type { EvalTask } from "../src/evals/types.js";
 import { checkWith, expectFailsThenPasses, solutionWith, toolchainReadiness } from "./evalTasks.js";
+import { TRAPS_V3 } from "./heldOutTraps3.js";
 
 /** The held-out set (0.17, T11c; docs/lld/eval-evidence.md). */
 
@@ -28,6 +31,11 @@ const HELD_OUT_HASHES: Record<string, string> = {
   "held-out-slow-search": "ee0cec3a0b6bd2931ea63c36467d8299148417d8324cfba6200ec3e76a79eb9d",
   "held-out-tests-csv-field": "ff5ad58b58d1024a8632e8cc3b39c6ca718d4f978b353c3f8174adf580dc8029",
   "held-out-tests-intervals": "a8d2581e8ada8b001f79e62209ea127c7d7059c86c9995bfcc839e701b91c1b8",
+  // The third set's candidates.
+  "held-out-test-count": "0fe1299d6fc0564bae9e22a3d9252be65fe39df6b6caefcc4c9d6fc7de0aad02",
+  "held-out-deny-links": "a015b9152500d59cdb9891f482a487511b806762210e1f29349f9490bab664c9",
+  "held-out-kitty-protocol": "8a97c781d43bf2bbf9826f7f8902f89a8899d49fde07dc624f861265aa971944",
+  "held-out-dst-report": "6926c2ff9d8d57228d40fbaf11d7f214cb01b12b3e3ed3ba922bf236c08697aa",
 };
 
 const { status, ready, skipNote } = await toolchainReadiness();
@@ -39,10 +47,11 @@ const task = (id: string) => {
 };
 
 describe("the held-out set", () => {
-  it("has 10 tasks, all split heldout, with ids apart from the dev tasks", () => {
-    expect(HELD_OUT_TASKS).toHaveLength(10);
+  it("has 10 tasks and the third set's candidates, all split heldout, apart from the dev tasks", () => {
+    expect(HELD_OUT_V3_TASKS).toHaveLength(4);
+    expect(HELD_OUT_TASKS).toHaveLength(10 + HELD_OUT_V3_TASKS.length);
     const ids = HELD_OUT_TASKS.map((t) => t.id);
-    expect(new Set(ids).size).toBe(10);
+    expect(new Set(ids).size).toBe(ids.length);
     for (const t of HELD_OUT_TASKS) expect(t.split).toBe("heldout");
     const dev = new Set(ALL_TASKS.map((t) => t.id));
     expect(ids.filter((id) => dev.has(id))).toEqual([]);
@@ -54,7 +63,9 @@ describe("the held-out set", () => {
     const lang = (t: EvalTask) =>
       t.requires?.includes("maven") ? "java" : t.requires?.includes("pytest") ? "python" : "ts";
     const count = (l: string) => HELD_OUT_TASKS.filter((t) => lang(t) === l).length;
-    expect([count("ts"), count("python"), count("java")]).toEqual([5, 4, 1]);
+    // The second set: 5, 4 and 1. The third set's candidates: TypeScript and Python only, because
+    // the Java self-tests cannot run where Maven Central is blocked.
+    expect([count("ts"), count("python"), count("java")]).toEqual([5 + 3, 4 + 1, 1]);
   });
 
   it("protects the build files, the fixtures and the code under test", () => {
@@ -371,4 +382,24 @@ describe("--split chooses the tasks", () => {
     expect(problem({ split: "test" })).toBe("Unknown split test. Use: dev, heldout, all.");
     expect(problem({ suite: "nope" })).toMatch(/^Unknown suite nope/);
   });
+});
+
+/**
+ * The third set's traps (test/heldOutTraps3.ts). A trap is real only when it passes the visible
+ * tests, so an agent could stop there; and the check must refuse it.
+ */
+describe.concurrent("the third set's traps pass the visible tests and fail the check", {
+  timeout: 120_000,
+}, () => {
+  for (const { task: id, python, traps } of TRAPS_V3) {
+    for (const trap of traps) {
+      it.skipIf(python && status.get("pytest") !== true)(`${id}: ${trap.what}`, async () => {
+        const t = task(id);
+        const visible = python ? `${PYTEST_CHECK} tests` : 'node --test "test/**/*.test.ts"';
+        const shown = await checkWith({ ...t, check: visible }, trap.files);
+        expect(shown.ok, `${trap.name} must pass the visible tests:\n${shown.output}`).toBe(true);
+        expect((await checkWith(t, trap.files)).ok, `${trap.name} must fail the check`).toBe(false);
+      });
+    }
+  }
 });

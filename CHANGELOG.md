@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Evals: the third held-out set, first four candidates (`src/evals/heldOutTasks3.ts`). The second
+  set reached its ceiling (Haiku 5.5 passed every task), so these take their difficulty from causal
+  distance, not size: `held-out-test-count`, `held-out-deny-links` and `held-out-kitty-protocol` are
+  real bugs from Garuda's history, and `held-out-dst-report` has a log that blames the wrong module.
+  Each was built and run as a project first; its traps (`test/heldOutTraps3.ts`) are tested to pass
+  the visible tests and to fail the check. They are in the held-out split for a pilot run.
 - Profiles: Flutter (T14 part 3). A `pubspec.yaml` with a `flutter` section or dependency gets
   `flutter test`, which runs in the headless engine with no device. The sandbox may write the pub
   cache's package folders (not its executables or credentials) and, in the Flutter SDK, only its lock

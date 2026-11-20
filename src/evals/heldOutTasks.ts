@@ -1,3 +1,4 @@
+import { HELD_OUT_V3_TASKS } from "./heldOutTasks3.js";
 import { lines, MAVEN_POM, PYPROJECT, PYTEST_CHECK } from "./projects.js";
 import { hiddenMaven, hiddenNode, hiddenPytest, mutationCheck, NODE_PKG } from "./taskKit.js";
 import type { EvalTask } from "./types.js";
@@ -16,6 +17,9 @@ import type { EvalTask } from "./types.js";
  *
  * Changing a task here changes its hash (report.ts): HELD_OUT_HASHES in the tests must change with
  * it, on purpose, and a tuning result seen before the change is invalid.
+ *
+ * This set reached its ceiling too (Haiku 5.5: 30 of 30). The third set's candidates
+ * (heldOutTasks3.ts) are in the split for a pilot run, which decides which of them stay.
  */
 
 // 1. Multi-file defect (TypeScript): a cache key without the currency. A fix in the session passes
@@ -2434,4 +2438,5 @@ export const HELD_OUT_TASKS: readonly EvalTask[] = [
   conventionsMigration,
   conventionsReset,
   slowSearch,
+  ...HELD_OUT_V3_TASKS,
 ];

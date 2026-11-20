@@ -287,6 +287,35 @@ Details:
   and pass with it, and in `held-out-invoice-split` the quick fix fails 3 of 4 hidden tests. On a machine with `--prepare java` they run in
   `pnpm check`.
 
+### The third held-out set (candidates)
+
+The second set reached its ceiling as well: in the 0.18 tuning run Haiku 5.5 passed every
+held-out task 5 of 5, with and without the addendum, and every dev run (78), the `hard` suite on
+the 110-file `shopkit` included. Every failure ever seen in a held-out run was a fault of the task
+(a name the prompt did not give, a protected test file it did not name); once fixed, the runs
+passed. So a quick fix that passes the visible tests does not trip this agent, and size does not
+either: a search finds the file in one step.
+
+The third set takes its difficulty from causal distance: the obvious search lands on correct code,
+or on a fix that passes the visible tests but not the hidden one. Four kinds, chosen by the user
+(2026-11-20): real bugs from Garuda's history, misleading evidence, a cause far from its symptom,
+and long migrations. TypeScript and Python only: the Java self-tests cannot run where Maven Central
+is blocked. Each candidate was built as a project and run on real Node and pytest before it became
+a task (`src/evals/heldOutTasks3.ts`): the start fails the check, the solution passes it, and each
+trap passes the visible tests and fails the check. `test/heldOutTraps3.ts` holds the traps, and a
+test checks both halves of each, so a trap cannot quietly stop being one.
+
+| Task | Kind | Language | The trap |
+| --- | --- | --- | --- |
+| `held-out-test-count` | Garuda's history | TypeScript | A run with only skipped tests shows "✓ passed". The report names vitest; node:test and pytest have the same fault, and the README decides the edge cases (expected fail, cancelled, xfailed, xpassed, error, warnings). The hidden test uses real output of each runner. Traps: vitest only; passed + failed without the README's rules; a summary-level hack. |
+| `held-out-deny-links` | Garuda's history | TypeScript | A deny rule does not hold through a link. The start already normalises `..`. The README decides the rest: a rule on a link's name holds too, a new file goes through its nearest existing folder, and the root may be reached through a link. Traps: the real path only; both spellings without the root and a new file's folder. |
+| `held-out-kitty-protocol` | Garuda's history | TypeScript | Shift+Enter submits in the kitty keyboard protocol. `docs/keyboard.md` has the protocol: modifiers are 1 plus bits, and an optional `:event` field, where a release does nothing. Traps: the exact sequence; the values 2, 3 and 5, not bits; no `:event` field. |
+| `held-out-dst-report` | misleading evidence | Python | The production log blames dedupe; each London day's window is 24 hours from its midnight, so it overlaps the next day in spring and loses an hour in autumn. Traps: dedupe keeps the last day; a fix for the spring overlap only. |
+
+A pilot run decides which candidates stay: the aim is a set that Haiku 5.5 passes 30–70%, so that a
+better prompt or agent can show more passes. Every failure is read: a task fault is fixed, not
+counted.
+
 The proposer never gets anything from the held-out set: not its names, prompts, files, results or
 traces. The held-out tasks are in the repository, but the proposer is a separate model request
 whose input Garuda builds only from dev results.
