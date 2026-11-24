@@ -14,6 +14,9 @@
   change, so their pilot 1 results no longer count. Two new migrations: `held-out-pence` (float
   pounds to integer pence, with rules only the README states) and `held-out-async-store` (every
   caller of the store becomes async, including those the visible tests do not reach).
+- Evals: after pilot 2 (12 of 20), `held-out-pence` and `held-out-async-store` (each 5 of 5) get
+  bug-report prompts that name one instance: one invoice's net, and one failing test file. The code,
+  traps and checks do not change; the hashes do, so their pilot 2 results no longer count.
 - Profiles: Flutter (T14 part 3). A `pubspec.yaml` with a `flutter` section or dependency gets
   `flutter test`, which runs in the headless engine with no device. The sandbox may write the pub
   cache's package folders (not its executables or credentials) and, in the Flutter SDK, only its lock

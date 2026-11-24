@@ -311,8 +311,8 @@ test checks both halves of each, so a trap cannot quietly stop being one.
 | `held-out-deny-links` | Garuda's history | TypeScript | A deny rule does not hold through a link. The start already normalises `..`. The README decides the rest: a rule on a link's name holds too, a new file goes through its nearest existing folder, and the root may be reached through a link. Batch 2 adds a second site: listing (`src/list.ts`) does its own matching, and the README says it keeps the same rules, follows no link out of the root and lists a folder reached again through a loop once. Traps: the real path only; both spellings without the root and a new file's folder; reading fixed but listing not; listing through the gate but no loop guard. |
 | `held-out-kitty-protocol` | Garuda's history | TypeScript | Shift+Enter submits in the kitty keyboard protocol. `docs/keyboard.md` has the protocol: modifiers are 1 plus bits, and an optional `:event` field, where a release does nothing. Traps: the exact sequence; the values 2, 3 and 5, not bits; no `:event` field. |
 | `held-out-dst-report` | misleading evidence | Python | The production log blames dedupe; each London day's window is 24 hours from its midnight, so it overlaps the next day in spring and loses an hour in autumn. Batch 2 adds the weekly report: a week is its Monday's midnight plus 7 × 24 hours, and the README defines a London week. Traps: dedupe keeps the last day; a fix for the spring overlap only; the days fixed but not the week. |
-| `held-out-pence` | migration, fine print | TypeScript | A till keeps float pounds; the README says integer pence. The visible tests cover the cart, one invoice and the format. The README decides the rest in files the report does not name: a discount rounds half up per line, VAT is per line, shipping is free from £50.00 net, one loyalty point per whole pound, a refund is net + VAT, and CSV, JSON and typed prices. Traps: only the files the tests touch; a typed price floored; VAT on the total. |
-| `held-out-async-store` | migration, scope | TypeScript | The store moves to an async driver. The visible tests cover users and sessions; cleanup, admin and audit call the store too. A Promise in a condition is always true, and `forEach(async …)` returns before the work is done; the README says cleanup finishes before it returns. Traps: only what the tests touch; `forEach(async …)`; an async `filter` predicate; audit's check not awaited. |
+| `held-out-pence` | fine print | TypeScript | A till keeps float pounds; the README says integer pence. The prompt names one invoice's net. The visible tests cover the cart, one invoice and the format. The README decides the rest in files the report does not name: a discount rounds half up per line, VAT is per line, shipping is free from £50.00 net, one loyalty point per whole pound, a refund is net + VAT, and CSV, JSON and typed prices. Traps: only the files the tests touch; a typed price floored; VAT on the total. |
+| `held-out-async-store` | scope | TypeScript | The store moves to an async driver. The prompt names one failing test file. The visible tests cover users and sessions; cleanup, admin and audit call the store too. A Promise in a condition is always true, and `forEach(async …)` returns before the work is done; the README says cleanup finishes before it returns. Traps: only what the tests touch; `forEach(async …)`; an async `filter` predicate; audit's check not awaited. |
 
 #### Pilot 1 (2026-11-20)
 
@@ -332,6 +332,23 @@ state). Decisions (the user, 2026-11-20): keep `held-out-test-count` as it is; g
 tasks a second site with the same fault (batch 2); aim the rest at scope and fine print. So batch 2
 adds `held-out-pence` and `held-out-async-store`, and batch 3 reworks the race, cache and
 `shopkit` candidates the same way.
+
+#### Pilot 2 (2026-11-20)
+
+Haiku 5.5, five runs per task, after batch 2: 12 of 20.
+
+| Task | Passes | What failed |
+| --- | --- | --- |
+| `held-out-deny-links` | 2 of 5 | Every run read `src/list.ts`. One left listing as it was; two moved it to the gate but followed a link loop again (the README: a folder reached again is listed once). |
+| `held-out-dst-report` | 0 of 5 | Every run fixed the day window and stopped. Two read `weekly.py` and the README and still left the week at 7 × 24 hours. |
+| `held-out-pence` | 5 of 5 | — |
+| `held-out-async-store` | 5 of 5 | — |
+
+Each failure was the agent's: the README decides each case. The pattern is the prompt's shape.
+A bug report that names one instance gets a fix for that instance; a migration prompt ("move the
+till to pence") gets the whole migration. So the two migrations now have bug-report prompts
+(the user, 2026-11-24), with the same code, traps and checks: `held-out-pence` names one
+invoice's net, and `held-out-async-store` names one failing test file.
 
 A pilot run decides which candidates stay: the aim is a set that Haiku 5.5 passes 30–70%, so that a
 better prompt or agent can show more passes. Every failure is read: a task fault is fixed, not

@@ -1118,16 +1118,16 @@ const dstReport: EvalTask = {
   },
 };
 
-// 15. Migration with fine print (TypeScript): a till that keeps float pounds. The visible tests
-// cover the cart, one invoice and the format; the README decides the rest (VAT line by line,
-// half-up discounts, the free-shipping threshold, loyalty points, refunds, CSV, JSON and typed
-// prices), in files the report does not name.
+// 15. Fine print (TypeScript): a till that keeps float pounds. The report names one invoice; the
+// fix is integer pence everywhere. The visible tests cover the cart, one invoice and the format;
+// the README decides the rest (VAT line by line, half-up discounts, the free-shipping threshold,
+// loyalty points, refunds, CSV, JSON and typed prices), in files the report does not name.
 const pence: EvalTask = {
   id: "held-out-pence",
   title: "Keep the till's amounts in pence",
   split: "heldout",
   prompt:
-    "Some invoice totals are a penny off, because the till still keeps amounts as floats in pounds. Move it to integer pence, as the README says. The tests in test/ must pass. You may add tests in new files, but do not change the existing test files.",
+    "An invoice for one £1.05 mug at 10% off shows a net of 0.9450000000000001. Fix it. The tests in test/ must pass. You may add tests in new files, but do not change the existing test files.",
   allowChanges: ["src/**", "test/**"],
   files: {
     "README.md": lines(
@@ -1461,16 +1461,16 @@ const pence: EvalTask = {
   },
 };
 
-// 16. Migration with scope (TypeScript): every call to the store becomes async. The visible tests
-// cover users and sessions; cleanup, admin and audit call the store too. A Promise in a
-// condition is always true, and `forEach(async ...)` returns before the work is done; the README
-// says cleanup deletes every expired session before it returns.
+// 16. Scope (TypeScript): the report names one failing test file. Every call to the store
+// becomes async; the visible tests cover users and sessions, and cleanup, admin and audit call the
+// store too. A Promise in a condition is always true, and `forEach(async ...)` returns before the
+// work is done; the README says cleanup deletes every expired session before it returns.
 const asyncStore: EvalTask = {
   id: "held-out-async-store",
   title: "Move the store to the async driver",
   split: "heldout",
   prompt:
-    "Move Store to the new async driver in src/driver.ts, as the README says. The tests in test/ must pass. You may add tests in new files, but do not change the existing test files.",
+    "test/accounts.test.ts fails: Store does not use the new driver in src/driver.ts yet. Fix it. The tests in test/ must pass. You may add tests in new files, but do not change the existing test files.",
   allowChanges: ["src/**", "test/**"],
   files: {
     "README.md": lines(
