@@ -169,6 +169,10 @@ async function main(): Promise<void> {
       Number.parseInt(v, 10),
     )
     .option("--since <date>", "with --from-git: only commits after this date")
+    .option(
+      "--grep <regex>",
+      "with --from-git: only commits whose message matches (extended regex, no case), e.g. 'bug ?fix'",
+    )
     .option("--max-tasks <n>", "with --from-git: most tasks in the suite (default 30)", (v) =>
       Number.parseInt(v, 10),
     )
@@ -220,6 +224,18 @@ async function main(): Promise<void> {
         ...options,
         model: options.model ?? process.env.GARUDA_MODEL,
       });
+    });
+  evalCommand
+    .command("review")
+    .description(
+      "blind review of repo-task patches: your verdict and review time per patch, then a summary per run",
+    )
+    .argument("[runs...]", "eval run folders of the repo suite (.garuda/evals/<run-id>)")
+    .option("--resume <dir>", "continue a review (.garuda/evals/review-<id>)")
+    .option("--seed <n>", "seed for the order (default: random, saved)", (v) => Number(v))
+    .action(async (runs: string[], options: { resume?: string; seed?: number }) => {
+      const { runReviewCommand } = await import("./reviewCommand.js");
+      process.exitCode = await runReviewCommand(runs, options);
     });
   evalCommand
     .command("compare")

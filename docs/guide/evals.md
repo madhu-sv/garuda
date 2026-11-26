@@ -273,6 +273,36 @@ garuda eval -s repo --list                 # the tasks
 garuda eval -s repo -m claude-sonnet-5     # run them (the A/B flags work too)
 ```
 
+Since 0.22, `--grep` keeps only the commits whose message matches (an extended regex, any case),
+for example the bug fixes, and Gradle runs only the commit's test classes, each in its own
+module's task:
+
+```sh
+./gradlew test                             # once: Gradle downloads what the build needs
+garuda eval --from-git --commits 800 --grep 'bug ?fix|fix(es)? #' --max-tasks 10 \
+  --test-command './gradlew test --offline -q'
+```
+
+#### Would you merge it? A blind review (0.22)
+
+A passing test says the change works, not that you would merge it as it is. Each repo run saves
+its patch (`<task>.patch` in the run folder). `garuda eval review` shows you every passing patch,
+from one or more run folders, in a random order and without the agent's name, and records your
+verdict and how long it took:
+
+```sh
+garuda eval -s repo -m claude-sonnet-5-5 --repeat 3                        # Garuda
+garuda eval -s repo -m claude-sonnet-5-5 --repeat 3 --agent claude-code   # the baseline
+garuda eval review .garuda/evals/<garuda-run> .garuda/evals/<baseline-run>
+```
+
+For each patch: `a` accept unchanged, `e` accept after edits, `r` reject (each with an optional
+note), `u` the upstream fix, `v` the patch again, `s` later, `q` stop. Identical patches of a task
+appear once. The review is saved after each verdict in `.garuda/evals/review-<id>/`; continue it
+with `garuda eval review --resume .garuda/evals/review-<id>`. `review.md` then compares the run
+folders: tests passed, accepted unchanged (with an interval), after edits, rejected, the cost per
+accepted patch, and the review time. A run that failed its tests counts as not accepted.
+
 A commit is kept only when its tests fail at the parent and pass at the commit. Garuda runs only the
 commit's test files when it knows the runner; `--test-command "make test T={files}"` works for others.
 Commits that change dependencies, binary files or more than 10 code files are skipped. Building runs your test command twice per

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Evals: a blind review of repo-task patches. Each repo run saves its patch (`patchFile` in the
+  result: the changed files against the task's start, without the task's tests). `garuda eval
+  review <run>...` shows each distinct passing patch once, in a random order with no agent named,
+  and records your verdict (accept unchanged, after edits, or reject) and the review time. It
+  saves after each verdict (`--resume`), and `review.md` compares the run folders: accepted
+  unchanged with an interval, cost per accepted patch, and review time. For a fair comparison with
+  `--agent claude-code` on the same suite.
+- Evals: `--from-git --grep <regex>` keeps only the commits whose message matches, for example the
+  bug fixes. Gradle runs only a task's test classes, each in its own module's test task
+  (`:test --tests …`), not the whole suite.
 - Profiles: Flutter (T14 part 3). A `pubspec.yaml` with a `flutter` section or dependency gets
   `flutter test`, which runs in the headless engine with no device. The sandbox may write the pub
   cache's package folders (not its executables or credentials) and, in the Flutter SDK, only its lock
