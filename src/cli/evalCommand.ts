@@ -84,6 +84,8 @@ export interface EvalCommandOptions {
   commits?: number;
   /** --since <date>: only commits after this date (git's --since). */
   since?: string;
+  /** --grep <regex> (0.22): only commits whose message matches (git's --grep, -E, -i). */
+  grep?: string;
   /** --max-tasks <n>: stop when the suite has this many tasks. */
   maxTasks?: number;
   /** --test-command <cmd>: the project's test command (default: detected). */
@@ -550,7 +552,7 @@ async function buildFromGit(options: EvalCommandOptions): Promise<number> {
   }
   const { checkAsEval } = await import("../evals/runner.js");
   process.stderr.write(
-    `Building the repo suite from ${options.commits ?? DEFAULT_COMMITS} recent commits${options.since === undefined ? "" : ` since ${options.since}`} in ${root}.\nEach candidate runs its own test files with \`${testCommand}\` twice on this machine (no sandbox), in a git worktree; your checkout does not change. A kept one runs a third time as an eval runs it: in a copy, in the sandbox.\n\n`,
+    `Building the repo suite from ${options.commits ?? DEFAULT_COMMITS} recent commits${options.since === undefined ? "" : ` since ${options.since}`}${options.grep === undefined ? "" : ` that match /${options.grep}/`} in ${root}.\nEach candidate runs its own test files with \`${testCommand}\` twice on this machine (no sandbox), in a git worktree; your checkout does not change. A kept one runs a third time as an eval runs it: in a copy, in the sandbox.\n\n`,
   );
   const { suite, checked, skipped, failure, evalFailure } = await buildRepoSuite(
     new HostExecutor(),
@@ -561,6 +563,7 @@ async function buildFromGit(options: EvalCommandOptions): Promise<number> {
         checkAsEval(root, sha, check, team === undefined ? {} : { policy: team.policy }),
       ...(options.commits === undefined ? {} : { commits: options.commits }),
       ...(options.since === undefined ? {} : { since: options.since }),
+      ...(options.grep === undefined ? {} : { grep: options.grep }),
       ...(options.maxTasks === undefined ? {} : { maxTasks: options.maxTasks }),
       onProgress: (line) => process.stderr.write(`  ${line}\n`),
     },

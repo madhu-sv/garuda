@@ -1,0 +1,1234 @@
+{
+  "schema": 2,
+  "garuda": {
+    "version": "0.21.1",
+    "commit": "027789ca8f07a37b393ac1043d5949dfeda5d849"
+  },
+  "spec": "claude-sonnet-5-5",
+  "agent": {
+    "name": "garuda"
+  },
+  "provider": "anthropic",
+  "effort": "model default",
+  "isolation": "os",
+  "os": {
+    "platform": "darwin",
+    "release": "27.2.0",
+    "arch": "arm64",
+    "node": "26.13.1"
+  },
+  "seed": 1,
+  "shuffle": false,
+  "split": "dev",
+  "addendum": null,
+  "mcp": null,
+  "order": [
+    {
+      "id": "repo-a899963",
+      "attempt": 1
+    },
+    {
+      "id": "repo-a899963",
+      "attempt": 2
+    },
+    {
+      "id": "repo-a899963",
+      "attempt": 3
+    },
+    {
+      "id": "repo-a814782",
+      "attempt": 1
+    },
+    {
+      "id": "repo-a814782",
+      "attempt": 2
+    },
+    {
+      "id": "repo-a814782",
+      "attempt": 3
+    },
+    {
+      "id": "repo-5c77128",
+      "attempt": 1
+    },
+    {
+      "id": "repo-5c77128",
+      "attempt": 2
+    },
+    {
+      "id": "repo-5c77128",
+      "attempt": 3
+    },
+    {
+      "id": "repo-6aa90af",
+      "attempt": 1
+    },
+    {
+      "id": "repo-6aa90af",
+      "attempt": 2
+    },
+    {
+      "id": "repo-6aa90af",
+      "attempt": 3
+    },
+    {
+      "id": "repo-ec52e70",
+      "attempt": 1
+    },
+    {
+      "id": "repo-ec52e70",
+      "attempt": 2
+    },
+    {
+      "id": "repo-ec52e70",
+      "attempt": 3
+    },
+    {
+      "id": "repo-fa33be1",
+      "attempt": 1
+    },
+    {
+      "id": "repo-fa33be1",
+      "attempt": 2
+    },
+    {
+      "id": "repo-fa33be1",
+      "attempt": 3
+    },
+    {
+      "id": "repo-d3d82b6",
+      "attempt": 1
+    },
+    {
+      "id": "repo-d3d82b6",
+      "attempt": 2
+    },
+    {
+      "id": "repo-d3d82b6",
+      "attempt": 3
+    },
+    {
+      "id": "repo-5984589",
+      "attempt": 1
+    },
+    {
+      "id": "repo-5984589",
+      "attempt": 2
+    },
+    {
+      "id": "repo-5984589",
+      "attempt": 3
+    },
+    {
+      "id": "repo-ead2f42",
+      "attempt": 1
+    },
+    {
+      "id": "repo-ead2f42",
+      "attempt": 2
+    },
+    {
+      "id": "repo-ead2f42",
+      "attempt": 3
+    },
+    {
+      "id": "repo-6ecd111",
+      "attempt": 1
+    },
+    {
+      "id": "repo-6ecd111",
+      "attempt": 2
+    },
+    {
+      "id": "repo-6ecd111",
+      "attempt": 3
+    }
+  ],
+  "tasks": {
+    "repo-a899963": "8d33d9df14d802e0825842fde6471ade17385285cc3d2f537f812fa7346b7ab0",
+    "repo-a814782": "7ff83aded84d906fd5f04b6b7001ba1988642bdc27f97932548b4a792698ded9",
+    "repo-5c77128": "4cc7eecdceda02ace7ba3d5c8173449884cbd50db302cb676a4ea9e1b51d821c",
+    "repo-6aa90af": "1ea468be0f7a2b60522ebe33d2f9e990b8ebce04620d318d47d4c378af24fe41",
+    "repo-ec52e70": "969898fec3a5a013f5c16b71e31058b7a564c746b1501dbc00c77d2a2b306950",
+    "repo-fa33be1": "160b0a1bae74f69becdb90507551363fa597e6cf9aca9cc4aa678335916ff5bd",
+    "repo-d3d82b6": "35a397a0f84fd4a5d306e69b24ce688512b814b2925bb7063ca683f2efca4a81",
+    "repo-5984589": "d9ce4213c59981a5572c89d76c3fc3e750828fc86912f92a73972cf700b4214e",
+    "repo-ead2f42": "9e3a19eabbbbc03ea5e70f8fdb1003b309e8a998a31e0f4e93063bce1a11d643",
+    "repo-6ecd111": "f38a258fca1934e63ac88da8d5d2205a04d98451b23324fbf13a1431d2d8f68b"
+  },
+  "evidence": {
+    "interval": {
+      "rate": 0.7,
+      "low": 0.43333333333333335,
+      "high": 0.9333333333333333,
+      "level": 0.95,
+      "draws": 10000,
+      "seed": 1,
+      "tasks": 10
+    },
+    "consistency": {
+      "repeated": 10,
+      "allPassed": [
+        "repo-a814782",
+        "repo-5c77128",
+        "repo-6aa90af",
+        "repo-ec52e70",
+        "repo-fa33be1",
+        "repo-d3d82b6"
+      ],
+      "nonePassed": [
+        "repo-ead2f42"
+      ],
+      "onlyErrors": [
+        "repo-6ecd111"
+      ]
+    },
+    "spread": {
+      "runs": 24,
+      "steps": {
+        "median": 9,
+        "p95": 12.849999999999998
+      },
+      "tokens": {
+        "median": 97707,
+        "p95": 171029.69999999998
+      },
+      "durationMs": {
+        "median": 61320.5,
+        "p95": 1405467.4999999972
+      }
+    },
+    "stepsSd": {
+      "repo-a899963": 1,
+      "repo-a814782": 1,
+      "repo-5c77128": 1.1547005383792517,
+      "repo-6aa90af": 1,
+      "repo-ec52e70": 1.1547005383792517,
+      "repo-fa33be1": 2.081665999466133,
+      "repo-d3d82b6": 2.6457513110645907,
+      "repo-5984589": 0.7071067811865476,
+      "repo-ead2f42": null,
+      "repo-6ecd111": null
+    },
+    "costPerAcceptedChange": {
+      "kind": "value",
+      "usd": 0.08428640476190477,
+      "minimum": true,
+      "totalUsd": 1.7700145,
+      "passes": 21
+    },
+    "unexpected": {
+      "runs": 0,
+      "files": 0,
+      "measured": 30
+    },
+    "failures": {
+      "total": 9,
+      "byKind": {
+        "check": 3,
+        "error": 6
+      },
+      "runs": [
+        {
+          "id": "repo-a899963",
+          "attempt": 1,
+          "kind": "check",
+          "steps": 9,
+          "tokens": 82934,
+          "durationMs": 52076
+        },
+        {
+          "id": "repo-5984589",
+          "attempt": 2,
+          "kind": "check",
+          "steps": 9,
+          "tokens": 109092,
+          "durationMs": 1606585
+        },
+        {
+          "id": "repo-5984589",
+          "attempt": 3,
+          "kind": "error",
+          "steps": 2,
+          "tokens": 49552,
+          "durationMs": 157649
+        },
+        {
+          "id": "repo-ead2f42",
+          "attempt": 1,
+          "kind": "check",
+          "steps": 9,
+          "tokens": 66430,
+          "durationMs": 1594493
+        },
+        {
+          "id": "repo-ead2f42",
+          "attempt": 2,
+          "kind": "error",
+          "steps": 3,
+          "tokens": 13639,
+          "durationMs": 157519
+        },
+        {
+          "id": "repo-ead2f42",
+          "attempt": 3,
+          "kind": "error",
+          "steps": 3,
+          "tokens": 14763,
+          "durationMs": 158006
+        },
+        {
+          "id": "repo-6ecd111",
+          "attempt": 1,
+          "kind": "error",
+          "steps": 0,
+          "tokens": 0,
+          "durationMs": 31612
+        },
+        {
+          "id": "repo-6ecd111",
+          "attempt": 2,
+          "kind": "error",
+          "steps": 0,
+          "tokens": 0,
+          "durationMs": 31398
+        },
+        {
+          "id": "repo-6ecd111",
+          "attempt": 3,
+          "kind": "error",
+          "steps": 0,
+          "tokens": 0,
+          "durationMs": 31356
+        }
+      ]
+    }
+  },
+  "model": "claude-sonnet-5-5",
+  "suite": "repo",
+  "repeat": 3,
+  "codeIndex": "off",
+  "subagents": "off",
+  "todo": "off",
+  "lsp": "off",
+  "keepThinking": "on",
+  "format": "off",
+  "network": "off",
+  "reads": "needed",
+  "batch": "off",
+  "parallel": 3,
+  "wallMs": 2465624,
+  "executor": "seatbelt",
+  "summary": {
+    "attempted": 30,
+    "errors": 6,
+    "scored": 24,
+    "passed": 21,
+    "scoredRate": 0.875,
+    "attemptedRate": 0.7
+  },
+  "results": [
+    {
+      "id": "repo-a899963",
+      "title": "[#2516] Hide user prompt if stdin is not connected to a terminal",
+      "passed": false,
+      "stopReason": "done",
+      "steps": 9,
+      "tokens": 82934,
+      "costUsd": 0.0633943,
+      "durationMs": 52076,
+      "tools": [
+        "grep",
+        "grep",
+        "bash",
+        "read_file",
+        "read_file",
+        "bash",
+        "edit_file",
+        "edit_file",
+        "bash",
+        "bash",
+        "bash",
+        "bash"
+      ],
+      "cacheReadTokens": 67293,
+      "sessionFile": "repo-a899963-2.jsonl",
+      "changed": [
+        "src/main/java/picocli/CommandLine.java"
+      ],
+      "patchFile": "repo-a899963-2.patch",
+      "unexpected": [],
+      "reason": "The check failed:\nThe message received from the daemon indicates that the daemon has disappeared.\nBuild request sent: Build{id=a5edeb36-7008-4144-bef2-f949c9199290, currentDir=<tmp>/garuda-repo-task-G9FEmW}\nAttempting to read last messages from the daemon log...\nDaemon pid: 87283\n  log file: <tmp>/garuda-gradle-daemon-501/8.14/daemon-87283.out.log\n----- Last 20 lines from daemon log file - daemon-87283.out.log -----\n2026-11-26T13:47:46.919+0000 [DEBUG] [org.gradle.launcher.daemon.server.SynchronizedDispatchConnection] thread 163: received class org.gradle.launcher.daemon.protocol.Build\n2026-11-26T13:47:46.919+0000 [DEBUG] [org.gradle.launcher.daemon.server.DefaultDaemonConnection] thread 163: Received non-IO message from client: Build{id=a5edeb36-7008-4144-bef2-f949c9199290, currentDir=<tmp>/garuda-repo-task-G9FEmW}\n2026-11-26T13:47:46.919+0000 [INFO] [org.gradle.launcher.daemon.server.DefaultIncomingConnectionHandler] Received command: Build{id=a5edeb36-7008-4144-bef2-f949c9199290, currentDir=<tmp>/garuda-repo-task-G9FEmW}.\n2026-11-26T13:47:46.919+0000 [DEBUG] [org.gradle.launcher.daemon.server.DefaultIncomingConnectionHandler] Starting executing command: Build{id=a5edeb36-7008-4144-bef2-f949c9199290, currentDir=<tmp>/garuda-repo-task-G9FEmW} with connection: socket connection from /127.0.0.1:53627 to /127.0.0.1:53637.\n2026-11-26T13:47:46.919+0000 [DEBUG] [org.gradle.launcher.daemon.server.DaemonStateCoordinator] Command execution: started DaemonCommandExecution[command = Build{id=a5edeb36-7008-4144-bef2-f949c9199290, currentDir=<tmp>/garuda-repo-task-G9FEmW}, connection = DefaultDaemonConnection: socket connection from /127.0.0.1:53627 to /127.0.0.1:53637] after 0.00538333333333333\n… [1777 bytes cut] …\nHELL, JAVA_HOME, TERM, USER, LANG, TMPDIR, ANDROID_HOME, __CF_USER_TEXT_ENCODING, LOGNAME, PWD, SHLVL, HOME]\n2026-11-26T13:47:46.920+0000 [DEBUG] [org.gradle.launcher.daemon.server.exec.LogToClient] About to start relaying all logs to the client via the connection.\n2026-11-26T13:47:46.920+0000 [INFO] [org.gradle.launcher.daemon.server.exec.LogToClient] The client will now receive all logging from the daemon (pid: 87283). The daemon log file: <tmp>/garuda-gradle-daemon-501/8.14/daemon-87283.out.log\n2026-11-26T13:47:46.921+0000 [INFO] [org.gradle.launcher.daemon.server.exec.LogAndCheckHealth] Starting 2nd build in daemon [uptime: 6.739 secs, performance: 100%, GC rate: 0.00/s, heap usage: 0% of 512 MiB, non-heap usage: 10% of 384 MiB]\n2026-11-26T13:47:46.922+0000 [DEBUG] [org.gradle.launcher.daemon.server.exec.ExecuteBuild] The daemon has started executing the build.\n2026-11-26T13:47:46.922+0000 [DEBUG] [org.gradle.launcher.daemon.server.exec.ExecuteBuild] Executing build with daemon context: DefaultDaemonContext[uid=ac454ae5-eab5-4660-90f8-95dcaefb0308,javaHome=/opt/homebrew/Cellar/openjdk@17/17.0.21.1/libexec/openjdk.jdk/Contents/Home,javaVersion=17,javaVendor=Homebrew,daemonRegistryDir=<tmp>/garuda-gradle-daemon-501,pid=87283,idleTimeout=10800000,priority=NORMAL,applyInstrumentationAgent=true,nativeServicesMode=ENABLED,daemonOpts=-XX:MaxMetaspaceSize=384m,-XX:+HeapDumpOnOutOfMemoryError,-Xms256m,-Xmx512m,-Dfile.encoding=UTF-8,-Duser.country=GB,-Duser.language=en,-Duser.variant]----- End of the daemon log -----\n\n\nFAILURE: Build failed with an exception.\n\n* What went wrong:\nGradle build daemon disappeared unexpectedly (it may have been killed or may have crashed)\n\n* Try:\n> Run with --stacktrace option to get the stack trace.\n> Run with --info or --debug option to get more log output.\n> Run with --scan to get full insights.\n> Get more help at https://help.gradle.org.",
+      "attempt": 1
+    },
+    {
+      "id": "repo-a899963",
+      "title": "[#2516] Hide user prompt if stdin is not connected to a terminal",
+      "passed": true,
+      "stopReason": "done",
+      "steps": 8,
+      "tokens": 67409,
+      "costUsd": 0.0575849,
+      "durationMs": 58798,
+      "tools": [
+        "grep",
+        "grep",
+        "bash",
+        "read_file",
+        "read_file",
+        "bash",
+        "edit_file",
+        "edit_file",
+        "bash",
+        "bash",
+        "bash"
+      ],
+      "cacheReadTokens": 53489,
+      "sessionFile": "repo-a899963-3.jsonl",
+      "changed": [
+        "src/main/java/picocli/CommandLine.java"
+      ],
+      "patchFile": "repo-a899963-3.patch",
+      "unexpected": [],
+      "attempt": 2
+    },
+    {
+      "id": "repo-a899963",
+      "title": "[#2516] Hide user prompt if stdin is not connected to a terminal",
+      "passed": true,
+      "stopReason": "done",
+      "steps": 7,
+      "tokens": 57112,
+      "costUsd": 0.05105210000000001,
+      "durationMs": 52069,
+      "tools": [
+        "grep",
+        "grep",
+        "bash",
+        "read_file",
+        "read_file",
+        "bash",
+        "bash",
+        "bash"
+      ],
+      "cacheReadTokens": 44051,
+      "sessionFile": "repo-a899963.jsonl",
+      "changed": [
+        "src/main/java/picocli/CommandLine.java"
+      ],
+      "patchFile": "repo-a899963.patch",
+      "unexpected": [],
+      "attempt": 3
+    },
+    {
+      "id": "repo-a814782",
+      "title": "[#2413] Bugfix: Nested ArgGroup options should not be printed in the Outer ArgGroup when Nested is ordered after Outer.",
+      "passed": true,
+      "stopReason": "done",
+      "steps": 8,
+      "tokens": 75138,
+      "costUsd": 0.0569523,
+      "durationMs": 59353,
+      "tools": [
+        "read_file",
+        "grep",
+        "grep",
+        "bash",
+        "read_file",
+        "edit_file",
+        "bash",
+        "bash",
+        "bash"
+      ],
+      "cacheReadTokens": 61163,
+      "sessionFile": "repo-a814782-2.jsonl",
+      "changed": [
+        "src/main/java/picocli/CommandLine.java"
+      ],
+      "patchFile": "repo-a814782-2.patch",
+      "unexpected": [],
+      "attempt": 1
+    },
+    {
+      "id": "repo-a814782",
+      "title": "[#2413] Bugfix: Nested ArgGroup options should not be printed in the Outer ArgGroup when Nested is ordered after Outer.",
+      "passed": true,
+      "stopReason": "done",
+      "steps": 6,
+      "tokens": 45774,
+      "costUsd": 0.045941,
+      "durationMs": 55319,
+      "tools": [
+        "read_file",
+        "grep",
+        "bash",
+        "read_file",
+        "grep",
+        "edit_file",
+        "edit_file",
+        "bash",
+        "bash"
+      ],
+      "cacheReadTokens": 35605,
+      "sessionFile": "repo-a814782.jsonl",
+      "changed": [
+        "src/main/java/picocli/CommandLine.java"
+      ],
+      "patchFile": "repo-a814782.patch",
+      "unexpected": [],
+      "attempt": 2
+    },
+    {
+      "id": "repo-a814782",
+      "title": "[#2413] Bugfix: Nested ArgGroup options should not be printed in the Outer ArgGroup when Nested is ordered after Outer.",
+      "passed": true,
+      "stopReason": "done",
+      "steps": 7,
+      "tokens": 54803,
+      "costUsd": 0.0464592,
+      "durationMs": 56063,
+      "tools": [
+        "read_file",
+        "grep",
+        "bash",
+        "read_file",
+        "bash",
+        "bash",
+        "bash"
+      ],
+      "cacheReadTokens": 44622,
+      "sessionFile": "repo-a814782-3.jsonl",
+      "changed": [
+        "src/main/java/picocli/CommandLine.java"
+      ],
+      "patchFile": "repo-a814782-3.patch",
+      "unexpected": [],
+      "attempt": 3
+    },
+    {
+      "id": "repo-5c77128",
+      "title": "Fix #2407 when @ArgGroup is reused",
+      "passed": true,
+      "stopReason": "done",
+      "steps": 7,
+      "tokens": 117116,
+      "costUsd": 0.09055529999999999,
+      "durationMs": 48499,
+      "tools": [
+        "read_file",
+        "grep",
+        "read_file",
+        "glob",
+        "read_file",
+        "read_file",
+        "read_file",
+        "grep",
+        "bash",
+        "bash"
+      ],
+      "cacheReadTokens": 93683,
+      "sessionFile": "repo-5c77128-2.jsonl",
+      "changed": [
+        "picocli-codegen/src/main/java/picocli/codegen/annotation/processing/AbstractCommandSpecProcessor.java"
+      ],
+      "patchFile": "repo-5c77128-2.patch",
+      "unexpected": [],
+      "attempt": 1
+    },
+    {
+      "id": "repo-5c77128",
+      "title": "Fix #2407 when @ArgGroup is reused",
+      "passed": true,
+      "stopReason": "done",
+      "steps": 7,
+      "tokens": 92339,
+      "costUsd": 0.0792387,
+      "durationMs": 39241,
+      "tools": [
+        "bash",
+        "grep",
+        "bash",
+        "bash",
+        "read_file",
+        "bash",
+        "bash",
+        "bash",
+        "bash"
+      ],
+      "cacheReadTokens": 71767,
+      "sessionFile": "repo-5c77128.jsonl",
+      "changed": [
+        "picocli-codegen/src/main/java/picocli/codegen/annotation/processing/AbstractCommandSpecProcessor.java"
+      ],
+      "patchFile": "repo-5c77128.patch",
+      "unexpected": [],
+      "attempt": 2
+    },
+    {
+      "id": "repo-5c77128",
+      "title": "Fix #2407 when @ArgGroup is reused",
+      "passed": true,
+      "stopReason": "done",
+      "steps": 9,
+      "tokens": 169481,
+      "costUsd": 0.1235911,
+      "durationMs": 68718,
+      "tools": [
+        "read_file",
+        "grep",
+        "read_file",
+        "glob",
+        "read_file",
+        "read_file",
+        "grep",
+        "read_file",
+        "edit_file",
+        "edit_file",
+        "edit_file",
+        "edit_file",
+        "edit_file",
+        "edit_file",
+        "bash",
+        "bash"
+      ],
+      "cacheReadTokens": 140936,
+      "sessionFile": "repo-5c77128-3.jsonl",
+      "changed": [
+        "picocli-codegen/src/main/java/picocli/codegen/annotation/processing/AbstractCommandSpecProcessor.java"
+      ],
+      "patchFile": "repo-5c77128-3.patch",
+      "unexpected": [],
+      "attempt": 3
+    },
+    {
+      "id": "repo-6aa90af",
+      "title": "[#2380] Bugfix: boolean with `arity=0` and `defaultValue=false` behaved unexpectedly",
+      "passed": true,
+      "stopReason": "done",
+      "steps": 9,
+      "tokens": 109106,
+      "costUsd": 0.0686818,
+      "durationMs": 60772,
+      "tools": [
+        "bash",
+        "read_file",
+        "bash",
+        "bash",
+        "read_file",
+        "read_file",
+        "bash",
+        "edit_file",
+        "bash",
+        "bash",
+        "bash"
+      ],
+      "cacheReadTokens": 91968,
+      "sessionFile": "repo-6aa90af.jsonl",
+      "changed": [
+        "src/main/java/picocli/CommandLine.java"
+      ],
+      "patchFile": "repo-6aa90af.patch",
+      "unexpected": [],
+      "attempt": 1
+    },
+    {
+      "id": "repo-6aa90af",
+      "title": "[#2380] Bugfix: boolean with `arity=0` and `defaultValue=false` behaved unexpectedly",
+      "passed": true,
+      "stopReason": "done",
+      "steps": 8,
+      "tokens": 95346,
+      "costUsd": 0.0671136,
+      "durationMs": 65415,
+      "tools": [
+        "bash",
+        "read_file",
+        "bash",
+        "read_file",
+        "bash",
+        "read_file",
+        "bash",
+        "edit_file",
+        "bash",
+        "bash"
+      ],
+      "cacheReadTokens": 78201,
+      "sessionFile": "repo-6aa90af-2.jsonl",
+      "changed": [
+        "src/main/java/picocli/CommandLine.java"
+      ],
+      "patchFile": "repo-6aa90af-2.patch",
+      "unexpected": [],
+      "attempt": 2
+    },
+    {
+      "id": "repo-6aa90af",
+      "title": "[#2380] Bugfix: boolean with `arity=0` and `defaultValue=false` behaved unexpectedly",
+      "passed": true,
+      "stopReason": "done",
+      "steps": 10,
+      "tokens": 127884,
+      "costUsd": 0.0765703,
+      "durationMs": 68813,
+      "tools": [
+        "bash",
+        "read_file",
+        "bash",
+        "read_file",
+        "read_file",
+        "bash",
+        "edit_file",
+        "bash",
+        "bash",
+        "bash",
+        "bash"
+      ],
+      "cacheReadTokens": 108638,
+      "sessionFile": "repo-6aa90af-3.jsonl",
+      "changed": [
+        "src/main/java/picocli/CommandLine.java"
+      ],
+      "patchFile": "repo-6aa90af-3.patch",
+      "unexpected": [],
+      "attempt": 3
+    },
+    {
+      "id": "repo-ec52e70",
+      "title": "[#2355] Bugfix: The built-in `help` subcommand should return the exit code of the subcommand's `exitCodeOnUsageHelp` value for the subcommand whose help was requested",
+      "passed": true,
+      "stopReason": "done",
+      "steps": 8,
+      "tokens": 83167,
+      "costUsd": 0.0600415,
+      "durationMs": 61588,
+      "tools": [
+        "grep",
+        "grep",
+        "bash",
+        "read_file",
+        "read_file",
+        "edit_file",
+        "edit_file",
+        "edit_file",
+        "bash",
+        "bash",
+        "bash",
+        "bash"
+      ],
+      "cacheReadTokens": 68780,
+      "sessionFile": "repo-ec52e70-2.jsonl",
+      "changed": [
+        "src/main/java/picocli/CommandLine.java"
+      ],
+      "patchFile": "repo-ec52e70-2.patch",
+      "unexpected": [],
+      "attempt": 1
+    },
+    {
+      "id": "repo-ec52e70",
+      "title": "[#2355] Bugfix: The built-in `help` subcommand should return the exit code of the subcommand's `exitCodeOnUsageHelp` value for the subcommand whose help was requested",
+      "passed": true,
+      "stopReason": "done",
+      "steps": 8,
+      "tokens": 84922,
+      "costUsd": 0.062281,
+      "durationMs": 50109,
+      "tools": [
+        "grep",
+        "grep",
+        "bash",
+        "read_file",
+        "read_file",
+        "grep",
+        "edit_file",
+        "edit_file",
+        "edit_file",
+        "bash",
+        "bash",
+        "bash"
+      ],
+      "cacheReadTokens": 69500,
+      "sessionFile": "repo-ec52e70.jsonl",
+      "changed": [
+        "src/main/java/picocli/CommandLine.java"
+      ],
+      "patchFile": "repo-ec52e70.patch",
+      "unexpected": [],
+      "attempt": 2
+    },
+    {
+      "id": "repo-ec52e70",
+      "title": "[#2355] Bugfix: The built-in `help` subcommand should return the exit code of the subcommand's `exitCodeOnUsageHelp` value for the subcommand whose help was requested",
+      "passed": true,
+      "stopReason": "done",
+      "steps": 10,
+      "tokens": 100068,
+      "costUsd": 0.07304290000000001,
+      "durationMs": 64298,
+      "tools": [
+        "grep",
+        "grep",
+        "grep",
+        "read_file",
+        "grep",
+        "bash",
+        "read_file",
+        "read_file",
+        "edit_file",
+        "edit_file",
+        "edit_file",
+        "edit_file",
+        "bash",
+        "bash",
+        "bash"
+      ],
+      "cacheReadTokens": 83189,
+      "sessionFile": "repo-ec52e70-3.jsonl",
+      "changed": [
+        "src/main/java/picocli/CommandLine.java"
+      ],
+      "patchFile": "repo-ec52e70-3.patch",
+      "unexpected": [],
+      "attempt": 3
+    },
+    {
+      "id": "repo-fa33be1",
+      "title": "[#2149] bugfix: ArgSpecs are not equal if their enclosing command is different",
+      "passed": true,
+      "stopReason": "done",
+      "steps": 10,
+      "tokens": 103462,
+      "costUsd": 0.0603716,
+      "durationMs": 71438,
+      "tools": [
+        "bash",
+        "grep",
+        "bash",
+        "read_file",
+        "bash",
+        "bash",
+        "edit_file",
+        "bash",
+        "bash",
+        "bash",
+        "bash"
+      ],
+      "cacheReadTokens": 88676,
+      "sessionFile": "repo-fa33be1.jsonl",
+      "changed": [
+        "src/main/java/picocli/CommandLine.java"
+      ],
+      "patchFile": "repo-fa33be1.patch",
+      "unexpected": [],
+      "attempt": 1
+    },
+    {
+      "id": "repo-fa33be1",
+      "title": "[#2149] bugfix: ArgSpecs are not equal if their enclosing command is different",
+      "passed": true,
+      "stopReason": "done",
+      "steps": 9,
+      "tokens": 101627,
+      "costUsd": 0.062451999999999994,
+      "durationMs": 72447,
+      "tools": [
+        "bash",
+        "grep",
+        "bash",
+        "read_file",
+        "bash",
+        "bash",
+        "edit_file",
+        "bash",
+        "bash",
+        "bash",
+        "bash"
+      ],
+      "cacheReadTokens": 85870,
+      "sessionFile": "repo-fa33be1-2.jsonl",
+      "changed": [
+        "src/main/java/picocli/CommandLine.java"
+      ],
+      "patchFile": "repo-fa33be1-2.patch",
+      "unexpected": [],
+      "attempt": 2
+    },
+    {
+      "id": "repo-fa33be1",
+      "title": "[#2149] bugfix: ArgSpecs are not equal if their enclosing command is different",
+      "passed": true,
+      "stopReason": "done",
+      "steps": 13,
+      "tokens": 164878,
+      "costUsd": 0.08417269999999999,
+      "durationMs": 297506,
+      "tools": [
+        "bash",
+        "grep",
+        "bash",
+        "bash",
+        "bash",
+        "bash",
+        "bash",
+        "bash",
+        "edit_file",
+        "bash",
+        "read_file",
+        "edit_file",
+        "bash",
+        "bash",
+        "bash"
+      ],
+      "cacheReadTokens": 145417,
+      "sessionFile": "repo-fa33be1-3.jsonl",
+      "changed": [
+        "src/main/java/picocli/CommandLine.java"
+      ],
+      "patchFile": "repo-fa33be1-3.patch",
+      "unexpected": [],
+      "attempt": 3
+    },
+    {
+      "id": "repo-d3d82b6",
+      "title": "[#2058] Bugfix: superfluous defaultValue for options with IParameterConsumer",
+      "passed": true,
+      "stopReason": "done",
+      "steps": 11,
+      "tokens": 164473,
+      "costUsd": 0.09422529999999998,
+      "durationMs": 278878,
+      "tools": [
+        "read_file",
+        "grep",
+        "bash",
+        "read_file",
+        "bash",
+        "read_file",
+        "read_file",
+        "edit_file",
+        "bash",
+        "bash",
+        "bash",
+        "grep",
+        "bash",
+        "read_file",
+        "edit_file",
+        "bash"
+      ],
+      "cacheReadTokens": 141848,
+      "sessionFile": "repo-d3d82b6.jsonl",
+      "changed": [
+        "RELEASE-NOTES.md",
+        "src/main/java/picocli/CommandLine.java"
+      ],
+      "patchFile": "repo-d3d82b6.patch",
+      "unexpected": [],
+      "attempt": 1
+    },
+    {
+      "id": "repo-d3d82b6",
+      "title": "[#2058] Bugfix: superfluous defaultValue for options with IParameterConsumer",
+      "passed": true,
+      "stopReason": "done",
+      "steps": 12,
+      "tokens": 171303,
+      "costUsd": 0.0940073,
+      "durationMs": 334323,
+      "tools": [
+        "read_file",
+        "grep",
+        "bash",
+        "read_file",
+        "bash",
+        "read_file",
+        "edit_file",
+        "bash",
+        "bash",
+        "edit_file",
+        "bash",
+        "read_file",
+        "bash",
+        "edit_file",
+        "bash",
+        "bash"
+      ],
+      "unreportedTokens": 31669,
+      "costIncomplete": true,
+      "cacheReadTokens": 148653,
+      "sessionFile": "repo-d3d82b6-3.jsonl",
+      "changed": [
+        "RELEASE-NOTES.md",
+        "src/main/java/picocli/CommandLine.java"
+      ],
+      "patchFile": "repo-d3d82b6-3.patch",
+      "unexpected": [],
+      "attempt": 2
+    },
+    {
+      "id": "repo-d3d82b6",
+      "title": "[#2058] Bugfix: superfluous defaultValue for options with IParameterConsumer",
+      "passed": true,
+      "stopReason": "done",
+      "steps": 16,
+      "tokens": 234791,
+      "costUsd": 0.11233920000000003,
+      "durationMs": 61053,
+      "tools": [
+        "read_file",
+        "grep",
+        "grep",
+        "grep",
+        "bash",
+        "bash",
+        "read_file",
+        "grep",
+        "bash",
+        "read_file",
+        "read_file",
+        "bash",
+        "read_file",
+        "edit_file",
+        "bash",
+        "bash",
+        "bash",
+        "edit_file",
+        "read_file",
+        "edit_file"
+      ],
+      "cacheReadTokens": 209512,
+      "sessionFile": "repo-d3d82b6-2.jsonl",
+      "changed": [
+        "RELEASE-NOTES.md",
+        "src/main/java/picocli/CommandLine.java"
+      ],
+      "patchFile": "repo-d3d82b6-2.patch",
+      "unexpected": [],
+      "attempt": 3
+    },
+    {
+      "id": "repo-5984589",
+      "title": "Fixes #2035 - include mapFallbackValue for inherited opts",
+      "passed": true,
+      "stopReason": "done",
+      "steps": 8,
+      "tokens": 74118,
+      "costUsd": 0.0517731,
+      "durationMs": 46002,
+      "tools": [
+        "grep",
+        "grep",
+        "grep",
+        "grep",
+        "bash",
+        "read_file",
+        "read_file",
+        "edit_file",
+        "bash",
+        "bash",
+        "bash"
+      ],
+      "cacheReadTokens": 61046,
+      "sessionFile": "repo-5984589.jsonl",
+      "changed": [
+        "src/main/java/picocli/CommandLine.java"
+      ],
+      "patchFile": "repo-5984589.patch",
+      "unexpected": [],
+      "attempt": 1
+    },
+    {
+      "id": "repo-5984589",
+      "title": "Fixes #2035 - include mapFallbackValue for inherited opts",
+      "passed": false,
+      "stopReason": "done",
+      "steps": 9,
+      "tokens": 109092,
+      "costUsd": 0.0655205,
+      "durationMs": 1606585,
+      "tools": [
+        "grep",
+        "grep",
+        "grep",
+        "grep",
+        "bash",
+        "read_file",
+        "read_file",
+        "read_file",
+        "edit_file",
+        "bash",
+        "bash",
+        "bash"
+      ],
+      "cacheReadTokens": 92130,
+      "sessionFile": "repo-5984589-2.jsonl",
+      "changed": [
+        "src/main/java/picocli/CommandLine.java"
+      ],
+      "patchFile": "repo-5984589-2.patch",
+      "unexpected": [],
+      "reason": "The check failed:\n(no output; timed out)",
+      "attempt": 2
+    },
+    {
+      "id": "repo-5984589",
+      "title": "Fixes #2035 - include mapFallbackValue for inherited opts",
+      "passed": false,
+      "stopReason": "error",
+      "steps": 2,
+      "tokens": 49552,
+      "costUsd": 0.0429297,
+      "durationMs": 157649,
+      "reason": "The run failed: Request timed out.",
+      "tools": [
+        "grep",
+        "grep",
+        "grep",
+        "grep"
+      ],
+      "unreportedTokens": 91437,
+      "costIncomplete": true,
+      "cacheReadTokens": 6416,
+      "sessionFile": "repo-5984589-4.jsonl",
+      "changed": [],
+      "unexpected": [],
+      "providerStalls": 1,
+      "attempt": 3
+    },
+    {
+      "id": "repo-ead2f42",
+      "title": "[#1575] Bugfix: Synopsis should not cluster boolean options if posixClusteredShortOptionsAllowed=false",
+      "passed": false,
+      "stopReason": "done",
+      "steps": 9,
+      "tokens": 66430,
+      "costUsd": 0.038993999999999994,
+      "durationMs": 1594493,
+      "tools": [
+        "grep",
+        "grep",
+        "read_file",
+        "grep",
+        "bash",
+        "bash",
+        "read_file",
+        "edit_file",
+        "bash",
+        "bash",
+        "bash"
+      ],
+      "cacheReadTokens": 57990,
+      "sessionFile": "repo-ead2f42.jsonl",
+      "changed": [
+        "src/main/java/picocli/CommandLine.java"
+      ],
+      "patchFile": "repo-ead2f42.patch",
+      "unexpected": [],
+      "reason": "The check failed:\nwarning: [options] source value 7 is obsolete and will be removed in a future release\nwarning: [options] target value 7 is obsolete and will be removed in a future release\nwarning: [options] To suppress warnings about obsolete options, use -Xlint:-options.",
+      "attempt": 1
+    },
+    {
+      "id": "repo-ead2f42",
+      "title": "[#1575] Bugfix: Synopsis should not cluster boolean options if posixClusteredShortOptionsAllowed=false",
+      "passed": false,
+      "stopReason": "error",
+      "steps": 3,
+      "tokens": 13639,
+      "costUsd": 0.0183381,
+      "durationMs": 157519,
+      "reason": "The run failed: Request timed out.",
+      "tools": [
+        "grep",
+        "bash",
+        "read_file",
+        "bash"
+      ],
+      "unreportedTokens": 71958,
+      "costIncomplete": true,
+      "cacheReadTokens": 7996,
+      "sessionFile": "repo-ead2f42-2.jsonl",
+      "changed": [],
+      "unexpected": [],
+      "attempt": 2
+    },
+    {
+      "id": "repo-ead2f42",
+      "title": "[#1575] Bugfix: Synopsis should not cluster boolean options if posixClusteredShortOptionsAllowed=false",
+      "passed": false,
+      "stopReason": "error",
+      "steps": 3,
+      "tokens": 14763,
+      "costUsd": 0.022390999999999998,
+      "durationMs": 158006,
+      "reason": "The run failed: Request timed out.",
+      "tools": [
+        "grep",
+        "grep",
+        "bash",
+        "bash",
+        "read_file"
+      ],
+      "unreportedTokens": 77388,
+      "costIncomplete": true,
+      "cacheReadTokens": 8200,
+      "sessionFile": "repo-ead2f42-3.jsonl",
+      "changed": [],
+      "unexpected": [],
+      "attempt": 3
+    },
+    {
+      "id": "repo-6ecd111",
+      "title": "[#1537] AbbreviationMatcher now treats aliases of the same object as one match",
+      "passed": false,
+      "stopReason": "error",
+      "steps": 0,
+      "tokens": 0,
+      "costUsd": 0,
+      "durationMs": 31612,
+      "reason": "The run failed: Request timed out.",
+      "unreportedTokens": 56784,
+      "costIncomplete": true,
+      "cacheReadTokens": 0,
+      "sessionFile": "repo-6ecd111.jsonl",
+      "changed": [],
+      "unexpected": [],
+      "attempt": 1
+    },
+    {
+      "id": "repo-6ecd111",
+      "title": "[#1537] AbbreviationMatcher now treats aliases of the same object as one match",
+      "passed": false,
+      "stopReason": "error",
+      "steps": 0,
+      "tokens": 0,
+      "costUsd": 0,
+      "durationMs": 31398,
+      "reason": "The run failed: Request timed out.",
+      "unreportedTokens": 56784,
+      "costIncomplete": true,
+      "cacheReadTokens": 0,
+      "sessionFile": "repo-6ecd111-2.jsonl",
+      "changed": [],
+      "unexpected": [],
+      "attempt": 2
+    },
+    {
+      "id": "repo-6ecd111",
+      "title": "[#1537] AbbreviationMatcher now treats aliases of the same object as one match",
+      "passed": false,
+      "stopReason": "error",
+      "steps": 0,
+      "tokens": 0,
+      "costUsd": 0,
+      "durationMs": 31356,
+      "reason": "The run failed: Request timed out.",
+      "unreportedTokens": 56784,
+      "costIncomplete": true,
+      "cacheReadTokens": 0,
+      "sessionFile": "repo-6ecd111-3.jsonl",
+      "changed": [],
+      "unexpected": [],
+      "attempt": 3
+    }
+  ],
+  "runId": "20261126-134654-9923"
+}

@@ -1,0 +1,31 @@
+diff --git a/src/main/java/picocli/CommandLine.java b/src/main/java/picocli/CommandLine.java
+index eeb5004..f9cd6fd 100644
+--- a/src/main/java/picocli/CommandLine.java
++++ b/src/main/java/picocli/CommandLine.java
+@@ -2014,6 +2014,10 @@ public class CommandLine {
+                 }
+                 t.debug("Executing helpCommand '%s'...", fullName);
+                 executeUserObject(parsed, new ArrayList<Object>());
++                if (((Object) parsed.getCommand()) instanceof HelpCommand) {
++                    Integer exitCode = ((HelpCommand) (Object) parsed.getCommand()).exitCodeOnUsageHelp;
++                    if (exitCode != null) { return exitCode; }
++                }
+                 return parsed.getCommandSpec().exitCodeOnUsageHelp();
+             }
+         }
+@@ -15363,6 +15367,7 @@ public class CommandLine {
+         private PrintWriter errWriter;
+         private Help.Ansi ansi; // for backwards compatibility with pre-4.0
+         private Help.ColorScheme colorScheme;
++        private Integer exitCodeOnUsageHelp; // exit code of the subcommand whose help was requested
+ 
+         /** Invokes {@link #usage(PrintStream, Help.ColorScheme) usage} for the specified command, or for the parent command. */
+         public void run() {
+@@ -15377,6 +15382,7 @@ public class CommandLine {
+                         parent.isSubcommandsCaseInsensitive(), self).getValue();
+                 }
+                 if (subcommand != null) {
++                    exitCodeOnUsageHelp = subcommand.getCommandSpec().exitCodeOnUsageHelp();
+                     if (outWriter != null) {
+                         subcommand.usage(outWriter, colors);
+                     } else {

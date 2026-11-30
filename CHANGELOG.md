@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+- Evals: a blind review of repo-task patches. Each repo run saves its patch (`patchFile` in the
+  result: the changed files against the task's start, without the task's tests). `garuda eval
+  review <run>...` shows each distinct passing patch once, in a random order with no agent named,
+  and records your verdict (accept unchanged, after edits, or reject) and the review time. It
+  saves after each verdict (`--resume`), and `review.md` compares the run folders: accepted
+  unchanged with an interval, cost per accepted patch, and review time. For a fair comparison with
+  `--agent claude-code` on the same suite.
+- Docs: `docs/agent-wishlist.md`, what unattended jobs need next (a job that survives a crash, limits
+  approved with the job, a "ready" verdict that the checks decide, a budget for the whole job), with
+  OpenCode and Codex for comparison.
+- Evals: the first repo benchmark, published: 10 picocli bug fixes (Java, Gradle), Garuda 0.21.1
+  against Claude Code 2.1.312 on Sonnet 5.5, 3 runs each (`docs/quality-baseline/repo-bench-picocli.md`,
+  raw files in `docs/quality-baseline/evals/repo-bench-picocli/`). Tests passed: 25 and 24 of 30.
+  Accepted unchanged after an AI review (OpenAI's `gpt-6.2-astra`) that the maintainer checked: 15 and 11 of 30; cost per
+  accepted patch $0.16 and $0.20. No clear difference: each paired interval contains zero.
+- Evals: `garuda eval review --reviewer human|model|model-checked` records who gave the verdicts,
+  and each verdict records whether it came from a terminal or piped input. Review time appears only
+  for a person at the terminal. In the first picocli review, an AI skill's piped verdicts showed as
+  9 s of "review time" per patch. A resume keeps extra fields in `review.json`.
+- Evals: `--from-git --grep <regex>` keeps only the commits whose message matches, for example the
+  bug fixes. Gradle runs only a task's test classes, each in its own module's test task
+  (`:test --tests …`), not the whole suite.
 - Profiles: Flutter (T14 part 3). A `pubspec.yaml` with a `flutter` section or dependency gets
   `flutter test`, which runs in the headless engine with no device. The sandbox may write the pub
   cache's package folders (not its executables or credentials) and, in the Flutter SDK, only its lock

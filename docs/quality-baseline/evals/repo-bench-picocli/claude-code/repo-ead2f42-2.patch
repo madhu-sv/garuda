@@ -1,0 +1,13 @@
+diff --git a/src/main/java/picocli/CommandLine.java b/src/main/java/picocli/CommandLine.java
+index 5eb87f5..1897fa3 100644
+--- a/src/main/java/picocli/CommandLine.java
++++ b/src/main/java/picocli/CommandLine.java
+@@ -15372,7 +15372,7 @@ public class CommandLine {
+                 ? createShortOptionArityAndNameComparator() // alphabetic sort
+                 : createOrderComparatorIfNecessary(commandSpec.options()); // explicit sort
+             return commandSpec.usageMessage().abbreviateSynopsis() ? abbreviatedSynopsis()
+-                    : detailedSynopsis(synopsisHeadingLength, sortStrategy, true);
++                    : detailedSynopsis(synopsisHeadingLength, sortStrategy, commandSpec.parser().posixClusteredShortOptionsAllowed());
+         }
+ 
+         /** Generates a generic synopsis like {@code <command name> [OPTIONS] [PARAM1 [PARAM2]...]}, omitting parts

@@ -1,0 +1,12 @@
+diff --git a/src/main/java/picocli/CommandLine.java b/src/main/java/picocli/CommandLine.java
+index 8c98f74..43b2a83 100644
+--- a/src/main/java/picocli/CommandLine.java
++++ b/src/main/java/picocli/CommandLine.java
+@@ -9527,6 +9527,7 @@ public class CommandLine {
+                     scope = original.scope;
+                     scopeType = original.scopeType;
+                     originalDefaultValue = original.originalDefaultValue;
++                    mapFallbackValue = original.mapFallbackValue;
+                     originalMapFallbackValue = original.originalMapFallbackValue;
+                 }
+                 Builder(IAnnotatedElement annotatedElement) {

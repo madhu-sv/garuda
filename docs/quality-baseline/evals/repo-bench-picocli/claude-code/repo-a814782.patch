@@ -1,0 +1,36 @@
+diff --git a/src/main/java/picocli/CommandLine.java b/src/main/java/picocli/CommandLine.java
+index 83cc780..e79232e 100644
+--- a/src/main/java/picocli/CommandLine.java
++++ b/src/main/java/picocli/CommandLine.java
+@@ -16159,9 +16159,15 @@ public class CommandLine {
+                 List<OptionSpec> groupOptions = new ArrayList<OptionSpec>(group.allOptionsNested());
+                 if (optionSort != null) { Collections.sort(groupOptions, optionSort); }
+                 groupOptions.removeAll(done);
+-                done.addAll(groupOptions);
+-
+                 List<PositionalParamSpec> groupPositionals = new ArrayList<PositionalParamSpec>(group.allPositionalParametersNested());
++                // args of nested groups that have their own section are shown there, even if that section is ordered after this one
++                for (ArgGroupSpec other : groups) {
++                    if (other != group && isDescendant(group, other)) {
++                        groupOptions.removeAll(other.allOptionsNested());
++                        groupPositionals.removeAll(other.allPositionalParametersNested());
++                    }
++                }
++                done.addAll(groupOptions);
+                 groupPositionals.removeAll(done);
+                 done.addAll(groupPositionals);
+ 
+@@ -16175,6 +16181,13 @@ public class CommandLine {
+             return sb.toString();
+         }
+ 
++        private static boolean isDescendant(ArgGroupSpec ancestor, ArgGroupSpec candidate) {
++            for (ArgGroupSpec sub : ancestor.subgroups()) {
++                if (sub == candidate || isDescendant(sub, candidate)) { return true; }
++            }
++            return false;
++        }
++
+         /** Returns the list of {@code ArgGroupSpec} instances in this command that have a non-{@code null} heading, most deeply nested argument groups first.
+          * @see #optionListGroupSections()
+          * @since 4.4 */

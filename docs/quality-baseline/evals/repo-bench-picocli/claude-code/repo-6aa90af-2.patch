@@ -1,0 +1,35 @@
+diff --git a/src/main/java/picocli/CommandLine.java b/src/main/java/picocli/CommandLine.java
+index ff19bb7..5d9ca4a 100644
+--- a/src/main/java/picocli/CommandLine.java
++++ b/src/main/java/picocli/CommandLine.java
+@@ -13720,6 +13720,7 @@ public class CommandLine {
+                 applyGroupDefaults(defaultValueProvider, sub, required, initialized);
+             }
+         }
++        private boolean applyingDefault; // true while applying a default value rather than parsing a command line arg
+         private boolean applyDefault(IDefaultValueProvider defaultValueProvider, ArgSpec arg) throws Exception {
+ 
+             // Default value provider return value is only used if provider exists and if value
+@@ -13734,7 +13735,12 @@ public class CommandLine {
+                 if (tracer.isDebug()) {
+                     tracer.debug("Applying defaultValue (%s)%s to %s on %s", displayDefaultVal, provider, arg, arg.scopeString());}
+                 Range arity = arg.arity().min(Math.max(1, arg.arity().min));
+-                applyOption(arg, false, LookBehind.SEPARATE, false, arity, stack(defaultValue), new HashSet<ArgSpec>(), arg.toString);
++                applyingDefault = true; // #2380
++                try {
++                    applyOption(arg, false, LookBehind.SEPARATE, false, arity, stack(defaultValue), new HashSet<ArgSpec>(), arg.toString);
++                } finally {
++                    applyingDefault = false;
++                }
+                 arg.valueIsDefaultValue = true;
+             } else {
+                 if (arg.typeInfo().isOptional()) {
+@@ -14226,7 +14232,7 @@ public class CommandLine {
+             String value = noMoreValues ? null : args.pop();
+             String quotedValue = value;
+             if (commandSpec.parser().trimQuotes() && !alreadyUnquoted) {value = unquote(value);}
+-            Range arity = argSpec.arity().isUnspecified ? derivedArity : argSpec.arity(); // #509
++            Range arity = argSpec.arity().isUnspecified || applyingDefault ? derivedArity : argSpec.arity(); // #509
+             if (arity.max == 0 && !arity.isUnspecified && lookBehind == LookBehind.ATTACHED_WITH_SEPARATOR) { // #509
+                 throw new MaxValuesExceededException(CommandLine.this, optionDescription("", argSpec, 0) +
+                         " should be specified without '" + value + "' parameter");
