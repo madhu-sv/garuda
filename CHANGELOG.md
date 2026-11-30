@@ -9,6 +9,9 @@
   saves after each verdict (`--resume`), and `review.md` compares the run folders: accepted
   unchanged with an interval, cost per accepted patch, and review time. For a fair comparison with
   `--agent claude-code` on the same suite.
+- Docs: `docs/agent-wishlist.md`, what unattended jobs need next (a job that survives a crash, limits
+  approved with the job, a "ready" verdict that the checks decide, a budget for the whole job), with
+  OpenCode and Codex for comparison.
 - Evals: the first repo benchmark, published: 10 picocli bug fixes (Java, Gradle), Garuda 0.21.1
   against Claude Code 2.1.312 on Sonnet 5.5, 3 runs each (`docs/quality-baseline/repo-bench-picocli.md`,
   raw files in `docs/quality-baseline/evals/repo-bench-picocli/`). Tests passed: 25 and 24 of 30.
