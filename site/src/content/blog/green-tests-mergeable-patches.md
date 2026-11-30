@@ -61,7 +61,7 @@ test did not check:
   of the help command. A second `help` call on the same instance could return the code of the
   first. The tests did not catch it.
 - **Data loss.** One fix for a default-value bug cleared a list before a user's code ran. A user
-  that appended to a list with values already in it lost them. No test had values already in it.
+  that appended to a list with values already in it lost them. The tests did not catch it.
 - **`equals` against identity.** A fix for aliases compared two command objects with `equals()`.
   Two different commands with equal values then looked like aliases, and picocli no longer reported
   an ambiguous abbreviation.
