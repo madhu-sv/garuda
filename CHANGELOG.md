@@ -14,6 +14,12 @@
   change, so their pilot 1 results no longer count. Two new migrations: `held-out-pence` (float
   pounds to integer pence, with rules only the README states) and `held-out-async-store` (every
   caller of the store becomes async, including those the visible tests do not reach).
+- Evals: the third held-out set, batch 3: four more candidates in the bug-report shape, where the
+  fault recurs in places the report does not name. `held-out-overdraft` (TypeScript: a lost update
+  across an await; the README's lock order), `held-out-stale-listing` (Python: a cache that no
+  write clears), `held-out-plural-forms` (Python: French, Polish and a hand-built plural) and
+  `held-out-typed-ids` (shopkit: 18 repositories and the stock service). 13 traps, each tested to
+  pass the visible tests and fail the check.
 - Evals: pilot 3: `held-out-pence` 2 of 5 with its bug-report prompt (was 5 of 5). One
   `held-out-async-store` failure was the task's: its README now says the tests run with
   `node --test`, which removes types only (no parameter properties). Its hash changes.

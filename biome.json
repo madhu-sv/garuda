@@ -52,7 +52,8 @@
         "src/evals/tasks.ts",
         "src/evals/shopkit.ts",
         "src/evals/hardTasks.ts",
-        "src/evals/heldOutTasks3.ts"
+        "src/evals/heldOutTasks3.ts",
+        "src/evals/heldOutTasks3b.ts"
       ],
       "linter": {
         "rules": {

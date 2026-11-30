@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { HELD_OUT_TASKS } from "../src/evals/heldOutTasks.js";
 import { HELD_OUT_V3_TASKS } from "../src/evals/heldOutTasks3.js";
+import { HELD_OUT_V3B_TASKS } from "../src/evals/heldOutTasks3b.js";
 import { PYTEST_CHECK } from "../src/evals/projects.js";
 import { buildFields, staleBuildNote, taskHash } from "../src/evals/report.js";
 import { formatReport, runCheck } from "../src/evals/runner.js";
@@ -11,6 +12,7 @@ import { ALL_TASKS, chooseTasks, EVAL_SUITES } from "../src/evals/suites.js";
 import type { EvalTask } from "../src/evals/types.js";
 import { checkWith, expectFailsThenPasses, solutionWith, toolchainReadiness } from "./evalTasks.js";
 import { TRAPS_V3 } from "./heldOutTraps3.js";
+import { TRAPS_V3B } from "./heldOutTraps3b.js";
 
 /** The held-out set (0.17, T11c; docs/lld/eval-evidence.md). */
 
@@ -38,6 +40,11 @@ const HELD_OUT_HASHES: Record<string, string> = {
   "held-out-dst-report": "422bca1a8b3e4a7096dd2bd5977374fa7f01757d02936d5b226a3b5949cd6bb0",
   "held-out-pence": "ce8df149e1ae6e7ade18baf12145502bc296755c7c350f00138b48ad5193b2a5",
   "held-out-async-store": "a87e68537117830bdd806e76ce2802fe2d523899e8e6e83071c2e8ec5e54054c",
+  // Batch 3.
+  "held-out-overdraft": "acb7c173b86a459cc0a74d14c0ca3eb9150d363370ac1f2f32d220393017ddb3",
+  "held-out-stale-listing": "194b356f2eaf58ac9b3d4b322b2d616a6f8be7ad1f57d77e46cfd3ccf8b65d4e",
+  "held-out-plural-forms": "bbcadd701f9cf18cffe14a35ed183f2d148e00ea6e89ea0d22fd60453540442a",
+  "held-out-typed-ids": "4f57b59fcc65dd340eca61674c8719b187f4d7f77cdac9e623f4914083a27455",
 };
 
 const { status, ready, skipNote } = await toolchainReadiness();
@@ -51,7 +58,8 @@ const task = (id: string) => {
 describe("the held-out set", () => {
   it("has 10 tasks and the third set's candidates, all split heldout, apart from the dev tasks", () => {
     expect(HELD_OUT_V3_TASKS).toHaveLength(6);
-    expect(HELD_OUT_TASKS).toHaveLength(10 + HELD_OUT_V3_TASKS.length);
+    expect(HELD_OUT_V3B_TASKS).toHaveLength(4);
+    expect(HELD_OUT_TASKS).toHaveLength(10 + HELD_OUT_V3_TASKS.length + HELD_OUT_V3B_TASKS.length);
     const ids = HELD_OUT_TASKS.map((t) => t.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const t of HELD_OUT_TASKS) expect(t.split).toBe("heldout");
@@ -67,7 +75,7 @@ describe("the held-out set", () => {
     const count = (l: string) => HELD_OUT_TASKS.filter((t) => lang(t) === l).length;
     // The second set: 5, 4 and 1. The third set's candidates: TypeScript and Python only, because
     // the Java self-tests cannot run where Maven Central is blocked.
-    expect([count("ts"), count("python"), count("java")]).toEqual([5 + 5, 4 + 1, 1]);
+    expect([count("ts"), count("python"), count("java")]).toEqual([5 + 5 + 2, 4 + 1 + 2, 1]);
   });
 
   it("protects the build files, the fixtures and the code under test", () => {
@@ -393,11 +401,17 @@ describe("--split chooses the tasks", () => {
 describe.concurrent("the third set's traps pass the visible tests and fail the check", {
   timeout: 120_000,
 }, () => {
-  for (const { task: id, python, traps } of TRAPS_V3) {
+  for (const { task: id, python, visible: own, traps } of [...TRAPS_V3, ...TRAPS_V3B] as {
+    task: string;
+    python: boolean;
+    visible?: string;
+    traps: { name: string; what: string; files: Record<string, string> }[];
+  }[]) {
     for (const trap of traps) {
       it.skipIf(python && status.get("pytest") !== true)(`${id}: ${trap.what}`, async () => {
         const t = task(id);
-        const visible = python ? `${PYTEST_CHECK} tests` : 'node --test "test/**/*.test.ts"';
+        const visible =
+          own ?? (python ? `${PYTEST_CHECK} tests` : 'node --test "test/**/*.test.ts"');
         const shown = await checkWith({ ...t, check: visible }, trap.files);
         expect(shown.ok, `${trap.name} must pass the visible tests:\n${shown.output}`).toBe(true);
         expect((await checkWith(t, trap.files)).ok, `${trap.name} must fail the check`).toBe(false);

@@ -81,7 +81,7 @@ seed and `--repeat 3` or more in both arms.
 
 The suites above are the dev split: use them to try changes. The held-out set is 10 harder tasks
 in TypeScript, Python and Java, kept apart to measure a result once, at the end. Haiku 5.5 now
-passes all 10, so a third set is being built; its six candidates are in the split until a pilot
+passes all 10, so a third set is being built; its ten candidates are in the split until a pilot
 run decides which stay. The first pilot showed where the agent fails: it fixes the instance in the
 report but not the same fault elsewhere, and it misses rules that only the docs state. The
 candidates aim there. A plain `garuda eval` never runs it:

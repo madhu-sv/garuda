@@ -1,4 +1,5 @@
 import { HELD_OUT_V3_TASKS } from "./heldOutTasks3.js";
+import { HELD_OUT_V3B_TASKS } from "./heldOutTasks3b.js";
 import { lines, MAVEN_POM, PYPROJECT, PYTEST_CHECK } from "./projects.js";
 import { hiddenMaven, hiddenNode, hiddenPytest, mutationCheck, NODE_PKG } from "./taskKit.js";
 import type { EvalTask } from "./types.js";
@@ -2439,4 +2440,5 @@ export const HELD_OUT_TASKS: readonly EvalTask[] = [
   conventionsReset,
   slowSearch,
   ...HELD_OUT_V3_TASKS,
+  ...HELD_OUT_V3B_TASKS,
 ];

@@ -313,6 +313,10 @@ test checks both halves of each, so a trap cannot quietly stop being one.
 | `held-out-dst-report` | misleading evidence | Python | The production log blames dedupe; each London day's window is 24 hours from its midnight, so it overlaps the next day in spring and loses an hour in autumn. Batch 2 adds the weekly report: a week is its Monday's midnight plus 7 × 24 hours, and the README defines a London week. Traps: dedupe keeps the last day; a fix for the spring overlap only; the days fixed but not the week. |
 | `held-out-pence` | fine print | TypeScript | A till keeps float pounds; the README says integer pence. The prompt names one invoice's net. The visible tests cover the cart, one invoice and the format. The README decides the rest in files the report does not name: a discount rounds half up per line, VAT is per line, shipping is free from £50.00 net, one loyalty point per whole pound, a refund is net + VAT, and CSV, JSON and typed prices. Traps: only the files the tests touch; a typed price floored; VAT on the total. |
 | `held-out-async-store` | scope | TypeScript | The store moves to an async driver. The prompt names one failing test file. The visible tests cover users and sessions; cleanup, admin and audit call the store too. A Promise in a condition is always true, and `forEach(async …)` returns before the work is done; the README says cleanup finishes before it returns. Traps: only what the tests touch; `forEach(async …)`; an async `filter` predicate; audit's check not awaited. |
+| `held-out-overdraft` | misleading evidence, scope | TypeScript | A balance is read before an await and written after it. The report names deposits and suggests a retry; withdraw and transfer have the same fault. The README: changes run under `withLock`, the balance is read inside the lock, and a transfer takes its locks in id order. Traps: only the deposit; locks in argument order (two opposite transfers deadlock); withdraw checks the balance before the lock (an overdraft). |
+| `held-out-stale-listing` | scope, fine print | Python | No write clears the cache. The report names a rename on a product page; a new price, a discontinued product, a move and the category listings are stale too. The README: a move clears both categories' listings, and reads still go through the cache. Traps: only the rename; pages but no listings; a move clears only the new category; no cache. |
+| `held-out-plural-forms` | scope, fine print | Python | One plural rule for every language. The report names French; Polish has its own forms, a missing form falls back to English, and one notification builds an English plural by hand. The README's table decides each case (Polish 12 to 14 are `many`). Traps: only French; the notification left by hand; Polish without 12 to 14; the English fallback kept. |
+| `held-out-typed-ids` | scope in a large repo | JavaScript (shopkit) | An id typed by hand (any case, spaces around it) finds nothing. The report names a product; the same exact lookup is in all 18 generated repositories and in the hand-written stock service. The README: every method that takes an id, stock levels too. Traps: only the product repository; every repository but not stock; lookups but not removal. |
 
 #### Pilot 1 (2026-11-20)
 
@@ -365,6 +369,16 @@ so ("Node runs the TypeScript as it is, with only its types removed"), and the r
 
 The six candidates so far: test-count 0/5, deny-links 2/5, kitty-protocol 4/5, dst-report 0/5,
 pence 2/5, async-store 4/4: 12 of 29 scored runs (41%).
+
+#### Batch 3 (2026-11-30)
+
+Four more candidates, each a bug report that names one instance, with the fault in places the
+report does not name and the edge cases in the README: `held-out-overdraft`,
+`held-out-stale-listing`, `held-out-plural-forms` and `held-out-typed-ids` (on `shopkit`, the
+110-file repo of the hard suite). Each was built and run on real Node and pytest first: the start
+fails the check, the solution passes it, and each of the 13 traps passes the visible tests and
+fails the check. They are in `src/evals/heldOutTasks3b.ts`, their traps in
+`test/heldOutTraps3b.ts`. A pilot run decides which of the ten candidates stay.
 
 A pilot run decides which candidates stay: the aim is a set that Haiku 5.5 passes 30–70%, so that a
 better prompt or agent can show more passes. Every failure is read: a task fault is fixed, not
