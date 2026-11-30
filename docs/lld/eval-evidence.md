@@ -287,7 +287,7 @@ Details:
   and pass with it, and in `held-out-invoice-split` the quick fix fails 3 of 4 hidden tests. On a machine with `--prepare java` they run in
   `pnpm check`.
 
-### The third held-out set (candidates)
+### The third held-out set
 
 The second set reached its ceiling as well: in the 0.18 tuning run Haiku 5.5 passed every
 held-out task 5 of 5, with and without the addendum, and every dev run (78), the `hard` suite on
@@ -380,9 +380,44 @@ fails the check, the solution passes it, and each of the 13 traps passes the vis
 fails the check. They are in `src/evals/heldOutTasks3b.ts`, their traps in
 `test/heldOutTraps3b.ts`. A pilot run decides which of the ten candidates stay.
 
-A pilot run decides which candidates stay: the aim is a set that Haiku 5.5 passes 30–70%, so that a
-better prompt or agent can show more passes. Every failure is read: a task fault is fixed, not
-counted.
+#### Pilot 4 (2026-11-30)
+
+Haiku 5.5, five runs per task: batch 3 and `held-out-async-store` after its README fix. 17 of 25.
+
+| Task | Passes | What failed |
+| --- | --- | --- |
+| `held-out-async-store` | 5 of 5 | — |
+| `held-out-overdraft` | 4 of 5 | One run locked only the deposit in the report and never read the README. |
+| `held-out-stale-listing` | 4 of 5 | One run cleared only some pages. |
+| `held-out-plural-forms` | 0 of 5 | Every run left `src/app/notify.py` building an English plural by hand; no run opened it, though the README says no module does that. Two runs also left out Polish, and two kept the English fallback. |
+| `held-out-typed-ids` | 4 of 5 | One run changed only the product service, the domain in the report. |
+
+Each failure was the agent's: the README decides each case.
+
+#### The final set (the user, 2026-11-30)
+
+All 10 candidates stay, so the set keeps the second set's size. With each task's last valid
+pilot, Haiku 5.5 passes 25 of 50 runs (50%), in the middle of the 30–70% aim:
+
+| Task | Kind | Language | Haiku 5.5 |
+| --- | --- | --- | --- |
+| `held-out-test-count` | Garuda's history, scope | TypeScript | 0 of 5 |
+| `held-out-dst-report` | misleading evidence, scope | Python | 0 of 5 |
+| `held-out-plural-forms` | scope, fine print | Python | 0 of 5 |
+| `held-out-deny-links` | Garuda's history, scope | TypeScript | 2 of 5 |
+| `held-out-pence` | fine print | TypeScript | 2 of 5 |
+| `held-out-kitty-protocol` | Garuda's history, fine print | TypeScript | 4 of 5 |
+| `held-out-overdraft` | misleading evidence, scope | TypeScript | 4 of 5 |
+| `held-out-stale-listing` | scope, fine print | Python | 4 of 5 |
+| `held-out-typed-ids` | scope in a large repo | JavaScript | 4 of 5 |
+| `held-out-async-store` | scope | TypeScript | 5 of 5 |
+
+`held-out-async-store` separates no runs on Haiku 5.5; it stays as an easy anchor. The second set
+moved to the dev split as the `advanced` suite, as the first set became `medium`: its ids changed
+from `held-out-…` to `adv-…` (for example `held-out-price-cache` is `adv-price-cache`). Reports
+made before the move, such as the 0.18 runs in `quality-baseline/evals/0.18/`, keep the old ids.
+
+Every failure in a pilot is read: a task fault is fixed, not counted.
 
 The proposer never gets anything from the held-out set: not its names, prompts, files, results or
 traces. The held-out tasks are in the repository, but the proposer is a separate model request

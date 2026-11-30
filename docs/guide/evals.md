@@ -18,6 +18,7 @@ garuda eval -s hard --repeat 3 --index lookup  # the same, with find_symbol and 
 garuda eval -s java                        # 5 Maven projects with JUnit 5
 garuda eval -s python                      # 5 pytest projects
 garuda eval -s medium                      # 10 harder tasks in TypeScript, Python and Java
+garuda eval -s advanced                    # 10 tasks with traps (the second held-out set)
 garuda eval -s mobile --reads needed       # 4 Swift packages and 4 Android modules (T14)
 garuda eval -s hard --repeat 3 --subagents on   # A/B: the same, with the explore subagent
 garuda eval --parallel 4                   # 4 tasks at the same time
@@ -25,7 +26,7 @@ garuda eval --batch on                     # A/B: model calls through the Batch 
 garuda eval -s hard --keep-thinking off    # A/B: drop Claude's thinking blocks, as before 0.9
 garuda eval -s hard --format on            # A/B: Biome formats after each edit (and --format off)
 garuda eval -s hard --repeat 3 --shuffle --seed 7  # repeats in a random order from seed 7
-garuda eval --split heldout --repeat 3             # the held-out set (10 harder tasks, and candidates)
+garuda eval --split heldout --repeat 3             # the held-out set (10 tasks, kept apart)
 garuda eval -s hard --repeat 3 --reads open        # A/B: commands read the whole home folder (T15)
 ```
 
@@ -79,25 +80,24 @@ seed and `--repeat 3` or more in both arms.
 
 ### The held-out set (0.17)
 
-The suites above are the dev split: use them to try changes. The held-out set is 10 harder tasks
-in TypeScript, Python and Java, kept apart to measure a result once, at the end. Haiku 5.5 now
-passes all 10, so a third set is being built; its ten candidates are in the split until a pilot
-run decides which stay. The first pilot showed where the agent fails: it fixes the instance in the
-report but not the same fault elsewhere, and it misses rules that only the docs state. The
-candidates aim there. A plain `garuda eval` never runs it:
+The suites above are the dev split: use them to try changes. The held-out set is 10 tasks in
+TypeScript and Python, kept apart to measure a result once, at the end. It is the third such set
+(2026-11-30): Haiku 5.5 passed every task of the second one, which is now the `advanced` suite
+(its ids changed from `held-out-…` to `adv-…`). A plain `garuda eval` never runs the held-out
+set:
 
 ```sh
-garuda eval --split heldout --repeat 3 --shuffle --seed 7                  # only the held-out tasks
-garuda eval --split heldout -t held-out-price-cache held-out-slow-search  # some of them
-garuda eval --split all                                                   # every dev task and the held-out set
+garuda eval --split heldout --repeat 3 --shuffle --seed 7               # only the held-out tasks
+garuda eval --split heldout -t held-out-typed-ids held-out-overdraft   # some of them
+garuda eval --split all                                                # every dev task and the held-out set
 ```
 
-Each task has a trap: a quick fix that passes the visible tests but not the hidden test that the
-check adds after the run. The cause is in another file than the symptom, a refactor must keep the
-output to the space, written tests must catch subtle planted bugs, the repository's `AGENTS.md`
-sets rules (for example: never show whether an account exists), or the request is vague ("search
-is slow") and the fix must keep every result. Do not tune Garuda (or your `GARUDA.md`) on their
-results: then they stop measuring. The Python tasks need pytest and the Java one `--prepare java`.
+Each task is a bug report that names one instance of a fault. The same fault is in places the
+report does not name, and the README decides the edge cases: pilot runs showed that this is
+where agents fail. Some reports also point the wrong way (a log that blames dedupe, a suggested
+retry). A quick fix that passes the visible tests fails the hidden test that the check adds after
+the run. In the last pilot, Haiku 5.5 passed 25 of 50 runs. Do not tune Garuda (or your
+`GARUDA.md`) on their results: then they stop measuring. The Python tasks need pytest.
 
 From a source checkout, run `pnpm build` after you apply a change: `garuda eval` runs the build
 in `dist/`, and it warns when that build is older than the checkout.
