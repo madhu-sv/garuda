@@ -233,10 +233,16 @@ async function main(): Promise<void> {
     .argument("[runs...]", "eval run folders of the repo suite (.garuda/evals/<run-id>)")
     .option("--resume <dir>", "continue a review (.garuda/evals/review-<id>)")
     .option("--seed <n>", "seed for the order (default: random, saved)", (v) => Number(v))
-    .action(async (runs: string[], options: { resume?: string; seed?: number }) => {
-      const { runReviewCommand } = await import("./reviewCommand.js");
-      process.exitCode = await runReviewCommand(runs, options);
-    });
+    .option(
+      "--reviewer <who>",
+      "human (default), model (an AI review) or model-checked (an AI review a person checked)",
+    )
+    .action(
+      async (runs: string[], options: { resume?: string; seed?: number; reviewer?: string }) => {
+        const { runReviewCommand } = await import("./reviewCommand.js");
+        process.exitCode = await runReviewCommand(runs, options);
+      },
+    );
   evalCommand
     .command("compare")
     .description("compare two eval reports of the same tasks (pass rates with a paired interval)")

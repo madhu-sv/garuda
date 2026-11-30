@@ -13,6 +13,7 @@ import {
   pending,
   reviewItems,
   reviewMarkdown,
+  reviewTimesCount,
   summarizeReview,
 } from "../src/evals/review.js";
 import type { EvalResult } from "../src/evals/types.js";
@@ -166,9 +167,9 @@ describe("the blind review (0.22)", () => {
     const one = newReview(runs, items, 7);
     expect(newReview(runs, [...items].reverse(), 7).order).toEqual(one.order);
     expect(one.runs.map((r) => r.agent)).toEqual(["garuda", "claude-code"]);
-    const first = items.find((i) => i.key === one.order[0]);
+    const first = items.find((i) => i.patchId === one.order[0]);
     const done: Decision = {
-      key: first?.key as string,
+      patchId: first?.patchId as string,
       task: first?.task as string,
       verdict: "accept",
       ms: 1000,
@@ -176,7 +177,7 @@ describe("the blind review (0.22)", () => {
       at: "2026-11-26T00:00:00Z",
     };
     const later = { ...one, order: one.order.slice(0, 1), decisions: [done] };
-    expect(pending(later, items).map((i) => i.key)).toEqual(one.order.slice(1));
+    expect(pending(later, items).map((i) => i.patchId)).toEqual(one.order.slice(1));
     // The file round-trips through its schema; a broken one says where.
     expect(parseReviewFile(JSON.stringify(later))).toEqual(later);
     expect(() => parseReviewFile('{"version":1}')).toThrow(/review\.json/);
@@ -185,10 +186,10 @@ describe("the blind review (0.22)", () => {
   it("counts accepted patches, cost and review time per run folder", async () => {
     const runs = [await loadReviewRun(a), await loadReviewRun(b)];
     const items = await reviewItems(runs);
-    const key = (task: string) => items.find((i) => i.task === task)?.key as string;
+    const key = (task: string) => items.find((i) => i.task === task)?.patchId as string;
     const decisions: Decision[] = [
-      { key: key("t1"), task: "t1", verdict: "accept", ms: 60_000, reference: true, at: "x" },
-      { key: key("t2"), task: "t2", verdict: "edit", ms: 120_000, reference: false, at: "x" },
+      { patchId: key("t1"), task: "t1", verdict: "accept", ms: 60_000, reference: true, at: "x" },
+      { patchId: key("t2"), task: "t2", verdict: "edit", ms: 120_000, reference: false, at: "x" },
     ];
     const [g, c] = summarizeReview(runs, items, decisions, { seed: 1 });
     // Garuda: 3 scored runs (the error run left out), 2 passed, both with the accepted patch.
@@ -237,6 +238,53 @@ describe("the blind review (0.22)", () => {
     expect(md).toContain("looked at the upstream fix before 1 of the verdicts");
     expect(md).toContain(
       "a cluster bootstrap over 2 task(s): with so few tasks it is a rough guide.",
+    );
+  });
+
+  it("shows review time only for a person at the terminal, and says who reviewed (0.22)", async () => {
+    const runs = [await loadReviewRun(a), await loadReviewRun(b)];
+    const items = await reviewItems(runs);
+    const [first] = items;
+    const decision: Decision = {
+      patchId: first?.patchId as string,
+      task: first?.task as string,
+      verdict: "accept",
+      ms: 9000,
+      reference: false,
+      at: "x",
+    };
+    const summaries = summarizeReview(runs, items, [decision]);
+    const human = {
+      ...newReview(runs, items, 7),
+      decisions: [{ ...decision, input: "terminal" as const }],
+    };
+    expect(reviewTimesCount(human)).toBe(true);
+    expect(reviewMarkdown(summaries, human)).toContain("Reviewed by a person:");
+    expect(reviewMarkdown(summaries, human)).toContain("| Median review time per patch |");
+    // Answers piped in, or a model's review: no review time, and the page says why.
+    const piped = { ...human, decisions: [{ ...decision, input: "piped" as const }] };
+    const model = { ...newReview(runs, items, 7, "model"), decisions: [decision] };
+    const checked = { ...newReview(runs, items, 7, "model-checked"), decisions: [decision] };
+    for (const review of [piped, model, checked]) {
+      expect(reviewTimesCount(review)).toBe(false);
+      const md = reviewMarkdown(summaries, review);
+      expect(md).not.toContain("review time per");
+      expect(md).not.toContain("Median review time");
+      expect(md).toContain("Review time is not shown");
+    }
+    expect(reviewMarkdown(summaries, checked)).toContain(
+      "Reviewed by an AI model, with each verdict checked by a person:",
+    );
+    // A review from before the field means a person; extra fields survive a resume.
+    const old = JSON.parse(JSON.stringify(human));
+    delete old.reviewer;
+    old.decisions[0].aiVerdict = "edit";
+    const parsed = parseReviewFile(JSON.stringify(old));
+    expect(parsed.reviewer).toBeUndefined();
+    expect(reviewTimesCount(parsed)).toBe(true);
+    expect((parsed.decisions[0] as Record<string, unknown>).aiVerdict).toBe("edit");
+    expect(() => parseReviewFile(JSON.stringify({ ...human, reviewer: "robot" }))).toThrow(
+      /review\.json/,
     );
   });
 

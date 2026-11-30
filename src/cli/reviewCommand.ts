@@ -9,6 +9,8 @@ import {
   newReview,
   parseReviewFile,
   pending,
+  REVIEWERS,
+  type Reviewer,
   type ReviewFile,
   type ReviewItem,
   reviewItems,
@@ -31,6 +33,8 @@ import { runInTerminal } from "../sandbox/terminal.js";
 export interface ReviewCommandOptions {
   resume?: string;
   seed?: number;
+  /** --reviewer (0.22): human (default), model, or model-checked. */
+  reviewer?: string;
 }
 
 const KEYS =
@@ -68,6 +72,11 @@ export async function runReviewCommand(
   let review: ReviewFile | undefined;
   let reviewDir: string;
   let runDirs = dirs.map((d) => resolve(d));
+  const reviewer = options.reviewer ?? "human";
+  if (!(REVIEWERS as readonly string[]).includes(reviewer)) {
+    process.stderr.write(`--reviewer must be one of: ${REVIEWERS.join(", ")}.\n`);
+    return 1;
+  }
   try {
     if (options.resume !== undefined) {
       reviewDir = resolve(options.resume);
@@ -83,7 +92,19 @@ export async function runReviewCommand(
     }
     const runs = await Promise.all(runDirs.map((d) => loadReviewRun(d)));
     const items = await reviewItems(runs);
-    review ??= newReview(runs, items, options.seed ?? Math.floor(Math.random() * 2 ** 31));
+    review ??= newReview(
+      runs,
+      items,
+      options.seed ?? Math.floor(Math.random() * 2 ** 31),
+      reviewer as Reviewer,
+    );
+    if (options.reviewer !== undefined) review.reviewer = reviewer as Reviewer;
+    const input = process.stdin.isTTY === true ? "terminal" : "piped";
+    if (input === "piped") {
+      process.stderr.write(
+        "The answers do not come from a terminal: the review times will not count as a person's reading time.\n",
+      );
+    }
     await mkdir(reviewDir, { recursive: true });
     const save = async () => {
       await writeFile(join(reviewDir, "review.json"), `${JSON.stringify(review, null, 2)}\n`);
@@ -120,7 +141,7 @@ export async function runReviewCommand(
           if (queue.slice(i + 1).every((q) => q === item)) break;
           continue;
         }
-        review.decisions.push(decision);
+        review.decisions.push({ ...decision, input });
         await save();
       }
     } finally {
@@ -194,7 +215,7 @@ async function reviewOne(
       const note = ((await rl.question("Note (Enter for none): ")) ?? "").trim();
       process.stderr.write(`Saved: ${VERDICT_TEXT[verdict]}.\n`);
       return {
-        key: item.key,
+        patchId: item.patchId,
         task: item.task,
         verdict,
         ms,

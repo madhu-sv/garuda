@@ -9,6 +9,10 @@
   saves after each verdict (`--resume`), and `review.md` compares the run folders: accepted
   unchanged with an interval, cost per accepted patch, and review time. For a fair comparison with
   `--agent claude-code` on the same suite.
+- Evals: `garuda eval review --reviewer human|model|model-checked` records who gave the verdicts,
+  and each verdict records whether it came from a terminal or piped input. Review time appears only
+  for a person at the terminal. In the first picocli review, an AI skill's piped verdicts showed as
+  9 s of "review time" per patch. A resume keeps extra fields in `review.json`.
 - Evals: `--from-git --grep <regex>` keeps only the commits whose message matches, for example the
   bug fixes. Gradle runs only a task's test classes, each in its own module's test task
   (`:test --tests …`), not the whole suite.

@@ -297,6 +297,16 @@ builds. A run with no change, or more than 200 changed files, has no patch.
 Stdin is read line by line with no line lost (`lineAsker`), so answers can be piped in a test, and
 the end of input stops the review.
 
+Who reviewed (0.22, after the picocli benchmark): `--reviewer human|model|model-checked` (default
+`human`) goes into `review.json` as `reviewer`, and each verdict records `input`: `terminal`, or
+`piped` when stdin is not a terminal (the command warns at the start). `reviewTimesCount` is true
+only for a person's review with no piped verdict; otherwise `review.md` leaves out both time rows
+and says why, and its first line names the reviewer ("an AI model, with each verdict checked by a
+person"). In the first picocli review, an AI code-review skill gave all 40 verdicts in 5½ minutes
+through piped input, and the summary reported 9 s per patch as review time. The schemas keep extra
+fields (`looseObject`), so a resume no longer drops, for example, an AI's verdict kept next to a
+person's.
+
 `-m` takes any model spec, for example `garuda eval -m ollama/qwen3-coder:30b -s hard`, so open models
 can be measured on the same tasks.
 

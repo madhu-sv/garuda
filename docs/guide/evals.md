@@ -303,6 +303,11 @@ with `garuda eval review --resume .garuda/evals/review-<id>`. `review.md` then c
 folders: tests passed, accepted unchanged (with an interval), after edits, rejected, the cost per
 accepted patch, and the review time. A run that failed its tests counts as not accepted.
 
+Say who reviews with `--reviewer`: `human` (the default), `model` for an AI review, or
+`model-checked` for an AI review whose verdicts a person then checked. Review time appears only
+for a person who reads at the terminal: with a model, or with answers piped in, `review.md` leaves
+it out, because it would measure only how fast the verdicts were entered.
+
 A commit is kept only when its tests fail at the parent and pass at the commit. Garuda runs only the
 commit's test files when it knows the runner; `--test-command "make test T={files}"` works for others.
 Commits that change dependencies, binary files or more than 10 code files are skipped. Building runs your test command twice per
