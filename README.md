@@ -77,6 +77,7 @@ environment still work and win.
 | [MCP, web and code intelligence](docs/guide/tools.md) | MCP servers, web fetch and search, the code index, language plugins, LSP diagnostics, formatters. |
 | [Scheduled jobs and the night shift](docs/guide/jobs.md) | Plan now, build later on its own branch, with tests before and after and a review. |
 | [Evals](docs/guide/evals.md) | Measure a model or a setting on eval tasks, also tasks from your repo's history. |
+| [Benchmark: picocli](docs/quality-baseline/repo-bench-picocli.md) | 10 real Java/Gradle bug fixes, Garuda against Claude Code on Sonnet 5.5: tests passed, patches accepted unchanged, cost. No clear difference. |
 | [Status and known limits](docs/guide/status.md) | What each release added, and the known limits of this version. |
 
 Design documents: [docs/](docs/README.md) (architecture, high-level design, low-level design per

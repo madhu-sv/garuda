@@ -1,0 +1,155 @@
+diff --git a/picocli-codegen/src/main/java/picocli/codegen/annotation/processing/AbstractCommandSpecProcessor.java b/picocli-codegen/src/main/java/picocli/codegen/annotation/processing/AbstractCommandSpecProcessor.java
+index d3f248a..f27e76f 100644
+--- a/picocli-codegen/src/main/java/picocli/codegen/annotation/processing/AbstractCommandSpecProcessor.java
++++ b/picocli-codegen/src/main/java/picocli/codegen/annotation/processing/AbstractCommandSpecProcessor.java
+@@ -522,7 +522,7 @@ public abstract class AbstractCommandSpecProcessor extends AbstractProcessor {
+ 
+             DeclaredType declaredType = getDeclaredTypeForArgGroupVarOrMethod(element, this);
+             if (declaredType != null) {
+-                context.argGroupElementsByType.put(declaredType, builder);
++                context.addArgGroupForType(declaredType, builder);
+                 processEnclosedElements(context, roundEnv, declaredType.asElement().getEnclosedElements());
+             }
+         }
+@@ -638,7 +638,7 @@ public abstract class AbstractCommandSpecProcessor extends AbstractProcessor {
+ 
+                 DeclaredType declaredType = getDeclaredTypeForArgGroupVarOrMethod(variable, this);
+                 if (declaredType != null) {
+-                    context.argGroupElementsByType.put(declaredType, builder);
++                    context.addArgGroupForType(declaredType, builder);
+                 }
+ 
+             } else if (!isMixin) { // params without any annotation are also positional
+@@ -859,13 +859,24 @@ public abstract class AbstractCommandSpecProcessor extends AbstractProcessor {
+         Map<Element, OptionSpec.Builder> options = new LinkedHashMap<Element, OptionSpec.Builder>();
+         Map<Element, PositionalParamSpec.Builder> parameters = new LinkedHashMap<Element, PositionalParamSpec.Builder>();
+         Map<Element, ArgGroupSpec.Builder> argGroupElementsByVar = new LinkedHashMap<Element, ArgGroupSpec.Builder>();
+-        Map<DeclaredType, ArgGroupSpec.Builder> argGroupElementsByType = new LinkedHashMap<DeclaredType, ArgGroupSpec.Builder>();
++        Map<DeclaredType, List<ArgGroupSpec.Builder>> argGroupElementsByType = new LinkedHashMap<DeclaredType, List<ArgGroupSpec.Builder>>();
+         Map<CommandSpec, Set<MixinInfo>> mixinInfoMap = new IdentityHashMap<CommandSpec, Set<MixinInfo>>();
+         Map<Element, IAnnotatedElement> parentCommandElements = new LinkedHashMap<Element, IAnnotatedElement>();
+         Map<Element, IAnnotatedElement> specElements = new LinkedHashMap<Element, IAnnotatedElement>();
+         Map<Element, IAnnotatedElement> unmatchedElements = new LinkedHashMap<Element, IAnnotatedElement>();
+         Set<CommandSpec> commandsRequestingStandardHelpOptions = new LinkedHashSet<CommandSpec>();
+ 
++        void addArgGroupForType(DeclaredType type, ArgGroupSpec.Builder builder) {
++            List<ArgGroupSpec.Builder> list = argGroupElementsByType.get(type);
++            if (list == null) {
++                list = new ArrayList<ArgGroupSpec.Builder>();
++                argGroupElementsByType.put(type, list);
++            }
++            if (!list.contains(builder)) {
++                list.add(builder);
++            }
++        }
++
+         private void connectModel(AbstractCommandSpecProcessor proc) {
+             logger.fine("---------------------------");
+             logger.fine("Known commands...");
+@@ -882,10 +893,13 @@ public abstract class AbstractCommandSpecProcessor extends AbstractProcessor {
+ 
+             for (Map.Entry<Element, OptionSpec.Builder> option : options.entrySet()) {
+                 TypeMirror typeMirror = option.getKey().getEnclosingElement().asType();
+-                ArgGroupSpec.Builder group = argGroupElementsByType.get(typeMirror);
+-                if (group != null) {
+-                    logger.fine("Building OptionSpec for " + option + " in arg group " + group);
+-                    group.addArg(option.getValue().build());
++                List<ArgGroupSpec.Builder> groups = argGroupElementsByType.get(typeMirror);
++                if (groups != null) {
++                    OptionSpec optionSpec = option.getValue().build();
++                    for (ArgGroupSpec.Builder group : groups) {
++                        logger.fine("Building OptionSpec for " + option + " in arg group " + group);
++                        group.addArg(optionSpec);
++                    }
+                 } else {
+                     CommandSpec commandSpec = getOrCreateCommandSpecForArg(option.getKey(), commands);
+                     logger.fine("Building OptionSpec for " + option + " in spec " + commandSpec);
+@@ -894,10 +908,13 @@ public abstract class AbstractCommandSpecProcessor extends AbstractProcessor {
+             }
+             for (Map.Entry<Element, PositionalParamSpec.Builder> parameter : parameters.entrySet()) {
+                 TypeMirror typeMirror = parameter.getKey().getEnclosingElement().asType();
+-                ArgGroupSpec.Builder group = argGroupElementsByType.get(typeMirror);
+-                if (group != null) {
+-                    logger.fine("Building PositionalParamSpec for " + parameter + " in arg group " + group);
+-                    group.addArg(parameter.getValue().build());
++                List<ArgGroupSpec.Builder> groups = argGroupElementsByType.get(typeMirror);
++                if (groups != null) {
++                    PositionalParamSpec positionalSpec = parameter.getValue().build();
++                    for (ArgGroupSpec.Builder group : groups) {
++                        logger.fine("Building PositionalParamSpec for " + parameter + " in arg group " + group);
++                        group.addArg(positionalSpec);
++                    }
+                 } else {
+                     CommandSpec commandSpec = getOrCreateCommandSpecForArg(parameter.getKey(), commands);
+                     logger.fine("Building PositionalParamSpec for " + parameter);
+@@ -979,8 +996,8 @@ public abstract class AbstractCommandSpecProcessor extends AbstractProcessor {
+             // populate the associated builder with @Options and @Parameters
+             // (but no sub-groups yet)
+             Map<Element, TypeElement> argGroupElementsToType = new LinkedHashMap<Element, TypeElement>();
+-            Map<TypeElement, TypeElement> groupTypeToParentGroupType = new LinkedHashMap<TypeElement, TypeElement>();
+-            Map<TypeElement, ArgGroupSpec.Builder> argGroupsByType = new LinkedHashMap<TypeElement, ArgGroupSpec.Builder>();
++            Map<Element, TypeElement> groupElementToEnclosingType = new LinkedHashMap<Element, TypeElement>();
++            Set<TypeElement> argGroupTypes = new LinkedHashSet<TypeElement>();
+             for (Map.Entry<Element, ArgGroupSpec.Builder> entry : argGroupElementsByVar.entrySet()) {
+                 Element argGroupElement = entry.getKey(); // field, method or parameter
+                 ArgGroupSpec.Builder builder = entry.getValue();
+@@ -1009,29 +1026,40 @@ public abstract class AbstractCommandSpecProcessor extends AbstractProcessor {
+                         builder.addArg(positional);
+                     }
+                 }
+-                argGroupsByType.put(typeElement, builder);
++                argGroupTypes.add(typeElement);
+                 argGroupElementsToType.put(argGroupElement, typeElement);
+                 Element enclosingElement = argGroupElement.getEnclosingElement();
+                 if (enclosingElement.getKind() == ElementKind.CLASS || enclosingElement.getKind() == ElementKind.INTERFACE) {
+                     TypeElement enclosingType = (TypeElement) typeUtils.asElement(enclosingElement.asType());
+-                    groupTypeToParentGroupType.put(typeElement, enclosingType);
++                    groupElementToEnclosingType.put(argGroupElement, enclosingType);
+                 }
+             }
+ 
+             Element[] lookup = new Element[argGroupElementsByVar.size()];
+             Graph graph = new Graph(argGroupElementsByVar.size());
+             int i = 0;
+-            Map<TypeElement, Integer> typeToIndex = new LinkedHashMap<TypeElement, Integer>();
++            // the same group type may be used by multiple elements (reused @ArgGroup): keep all of them
++            Map<TypeElement, List<Integer>> typeToIndexes = new LinkedHashMap<TypeElement, List<Integer>>();
++            Map<Element, Integer> elementToIndex = new LinkedHashMap<Element, Integer>();
+             for (Map.Entry<Element, ArgGroupSpec.Builder> entry : argGroupElementsByVar.entrySet()) {
+                 Element argGroupElement = entry.getKey(); // field, method or parameter
+                 lookup[i] = argGroupElement;
+-                typeToIndex.put(argGroupElementsToType.get(argGroupElement), i++);
++                elementToIndex.put(argGroupElement, i);
++                TypeElement groupType = argGroupElementsToType.get(argGroupElement);
++                List<Integer> indexes = typeToIndexes.get(groupType);
++                if (indexes == null) {
++                    indexes = new ArrayList<Integer>();
++                    typeToIndexes.put(groupType, indexes);
++                }
++                indexes.add(i++);
+             }
+-            for (Map.Entry<TypeElement, Integer> entry : typeToIndex.entrySet()) {
+-                TypeElement type = entry.getKey();
+-                Integer parentIndex = typeToIndex.get(groupTypeToParentGroupType.get(type));
+-                if (parentIndex != null) {
+-                    graph.addEdge(typeToIndex.get(type), parentIndex);
++            for (Map.Entry<Element, Integer> entry : elementToIndex.entrySet()) {
++                TypeElement enclosingType = groupElementToEnclosingType.get(entry.getKey());
++                List<Integer> parentIndexes = typeToIndexes.get(enclosingType);
++                if (parentIndexes != null) {
++                    for (Integer parentIndex : parentIndexes) {
++                        graph.addEdge(entry.getValue(), parentIndex);
++                    }
+                 }
+             }
+             Stack<Integer> sortedGroups = graph.topologicalSort();
+@@ -1048,8 +1076,7 @@ public abstract class AbstractCommandSpecProcessor extends AbstractProcessor {
+ 
+                 Types typeUtils = proc.processingEnv.getTypeUtils();
+                 TypeElement parentGroupElement = (TypeElement) typeUtils.asElement(argGroupElement.getEnclosingElement().asType());
+-                ArgGroupSpec.Builder parentGroup = argGroupsByType.get(parentGroupElement);
+-                if (parentGroup != null) {
++                if (argGroupTypes.contains(parentGroupElement)) {
+                     // there may be multiple commands/subcommands with this parent arg group
+                     for (Map.Entry<Element, ArgGroupSpec.Builder> entry : argGroupElementsByVar.entrySet()) {
+                         TypeMirror entryTypeMirror = entry.getKey().asType();

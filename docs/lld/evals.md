@@ -17,10 +17,12 @@ same-build A/B runs.
 | `pythonTasks.ts` | Python suite (0.3): 5 pytest projects in src layout (shared mutable default, last short chunk, rename across modules, duration parser from tests, sort order of equal scores). |
 | `projects.ts` | The shared `pom.xml` (fixed plugin and JUnit versions) and `pyproject.toml`, the Java and Python check commands, and `isProtectedPath`. |
 | `toolchains.ts` | The toolchains (`maven`, `pytest`, `swift`, `android`, `xcode`): a probe project each, `checkToolchains`, `prepareToolchain`. |
-| `suites.ts` | `basic`, `hard`, `java`, `python`, `medium`, `mobile`, `all` (the dev split); `requiredToolchains(tasks)`; `chooseTasks` (0.17, T11c: `-s`, `-t` and `--split`). |
+| `suites.ts` | `basic`, `hard`, `java`, `python`, `medium`, `advanced`, `mobile`, `all` (the dev split); `requiredToolchains(tasks)`; `chooseTasks` (0.17, T11c: `-s`, `-t` and `--split`). |
 | `mobileTasks.ts` | T14 part 6: the mobile suite, 4 Swift packages, 4 Android modules, and an Xcode app device trap graded through `xcodebuild` (see below). |
 | `mediumTasks.ts` | T11c (0.17): the medium suite, 10 dev tasks (the first held-out set): multi-file defects, refactors, mutation-checked tests, repository conventions with hidden tests, one vague request. |
-| `heldOutTasks.ts` | T11c (0.17): the held-out split, 10 harder tasks in no suite, each with a trap that a quick fix falls into. Only `--split heldout` or `all` runs them. |
+| `advancedTasks.ts` | The advanced suite: the second held-out set (0.17), 10 tasks each with a trap that a quick fix falls into, moved to the dev split when the third set replaced it (ids `held-out-…` became `adv-…`). |
+| `heldOutTasks.ts` | The held-out split (T11c): the third held-out set, 10 tasks in no suite. Only `--split heldout` or `all` runs them. |
+| `heldOutTasks3.ts`, `heldOutTasks3b.ts` | The third set's tasks (generated from task folders checked on real Node and pytest; `heldOutTasks3b.ts` also builds `held-out-typed-ids` on `shopkit`). Their traps are in `test/heldOutTraps3.ts` and `test/heldOutTraps3b.ts`. See eval-evidence.md. |
 | `tune.ts` | T11d (0.17): `garuda eval tune`: `decide` (the keep rule), `rejectReason`, `proposerInput`, `PROPOSER_SYSTEM`, `parseProposal`, `readAddendum`, `tune` (the loop; the score and proposer calls are functions). The command is `src/cli/evalTune.ts` (`askProposer`, `runEvalTune`). |
 | `taskKit.ts` | T11c (0.17): helpers for written tasks: `NODE_PKG`, `testHead`, `hiddenNode`, `hiddenPytest`, `hiddenMaven`, `mutationCheck`, `guard` (a check step that prints why it stops). |
 | `repoTasks.ts` | Benchmark your repo (0.12): candidate commits from git history (`skipReason`, `recentCommits`), `repoPrompt`, `taskWorktree` / `applyTests` / `removeTaskWorktree`, `buildRepoSuite`, `saveRepoSuite` / `loadRepoSuite`, `repoEvalTasks`. |
@@ -29,6 +31,8 @@ same-build A/B runs.
 | `stats.ts` | T11a (0.17): `seeded` and `shuffled`; `passInterval` (cluster bootstrap over tasks), `consistency`, `spread`, `stepsSd`, `costPerPass`, `unexpectedChanges`. |
 | `report.ts` | T11a (0.17): report.json version 2 (`reportV2`, `taskHash`, `garudaCommit`; `buildFields` and `staleBuildNote`: the commit of the build that ran, and a warning when the checkout is newer). |
 | `agents/claudeCode.ts` | T11b (0.17): the Claude Code baseline: `claudeCommand`, `parseClaudeResult` (turns, tokens, cache reads, cost, `error_max_turns`, errors), `runClaudeCode` (the run's executor and policy, a new `CLAUDE_CONFIG_DIR`, the key in the process environment only). |
+| `patch.ts` | 0.22: `startCommit`, `writeRunPatch` (a repo run's patch against the task's start). |
+| `review.ts` | 0.22: the blind review: `loadReviewRun`, `reviewItems` (one item per distinct passing patch), `newReview`, `pending`, `summarizeReview`, `reviewMarkdown`. The command is `src/cli/reviewCommand.ts`. |
 | `compare.ts` | T11a (0.17): `garuda eval compare`: `loadReport` (version 1 and 2), `compareReports` (refuses other tasks or changed hashes; a paired bootstrap of B − A and of the cost-per-accepted-change ratio B/A), `formatComparison`, `roughNote`. |
 
 ## Runner
@@ -192,7 +196,9 @@ The fixed suites measure Garuda on Garuda's tasks. The repo suite measures it on
 a user can check a model, a setting or a Garuda version on the work they do.
 
 `garuda eval --from-git` builds the suite from the project's recent commits (default 200, newest first;
-`--since` narrows them), in the git root of the current folder:
+`--since` narrows them; since 0.22 `--grep <regex>` keeps only the commits whose message matches, as
+git's `--grep` with `-E` and `-i`, for example `'bug ?fix|fix(es)? #'` for the bug fixes; `--commits`
+then counts the matching commits), in the git root of the current folder:
 
 1. File rules (`skipReason`): skip a commit with no files, more than 10 files (docs do not count:
    Markdown, text and `docs/`), a binary file, a changed lock file or non-npm manifest (the worktree links
@@ -205,8 +211,12 @@ a user can check a model, a setting or a Garuda version on the work they do.
    output shows the end of the first failure at a commit, so a command that cannot run in a worktree is
    easy to see.
    The task's tests: `scopedTestCommand` gives the commit's test files to the runner (pnpm, yarn, npm with
-   `--`, `node --test`, vitest, jest, pytest; `{files}` in `--test-command` for any other). Other runners
-   (Maven, Gradle, Go) run the whole suite. Only the task's files is faster, and other tests that fail on
+   `--`, `node --test`, vitest, jest, pytest; `{files}` in `--test-command` for any other). Since 0.22
+   Gradle too (`gradleTestTasks`): each test class under `src/test/{java,kotlin,groovy,scala}/` runs in
+   its own module's task, `./gradlew :test --tests picocli.ArgGroupTest :picocli-codegen:test --tests …`.
+   A plain `test --tests X` runs in every module and fails in each one that has no matching test.
+   Resource files need no filter; with no test class the whole command runs. Other runners (Maven, Go)
+   run the whole suite. Only the task's files is faster, and other tests that fail on
    this machine do not hide the task. The command is saved per task as its check.
 3. Stop at `--max-tasks` (default 30). The test command is `--test-command`, else the one that jobs use
    (`detectTestCommand`). Both runs are on the host, with no sandbox (the project's own commits, not an
@@ -248,6 +258,56 @@ most. The default stays. The eval output shows notices, so a recovery from the o
 Limits: a runner that cannot take files runs the whole suite, so a slow suite makes a slow task (5 min
 limit per check). A commit that needs a new dependency is skipped. Build the suite again after new commits; old
 tasks stay valid while their commits exist.
+
+### Blind review (0.22)
+
+A passing test says the change works. It does not say a maintainer would merge it as it is. The
+blind review measures that, for repo runs.
+
+Each repo-task run saves its patch next to its session file, `<task>[-n].patch`, and its path in
+the result's `patchFile` (`src/evals/patch.ts`). The task copy is a git repository whose one commit
+is the task's start, and the task's tests are applied after that commit. So the patch is the run's
+changed files (`changed`, with Garuda's and Claude Code's folders and build output left out)
+against that commit: `git add --all` per path (a path removed with `git rm` would fail a joint call),
+then `git diff --cached --binary <start>`. The index takes the files as they are, so a run whose
+agent staged or committed its work gives the same patch. It is written before the check, which
+builds. A run with no change, or more than 200 changed files, has no patch.
+
+`garuda eval review <run>...` (`src/evals/review.ts`, `src/cli/reviewCommand.ts`):
+
+- **Items.** Every scored run (error runs left out) that passed its tests and has a patch. The patch
+  loses its `index` lines; a task's identical patches, from any run folder, are one item, so the
+  reviewer judges each patch once. A run that failed its tests needs no review: it counts as not
+  accepted.
+- **Order.** A seeded shuffle (`--seed`, else random; the seed is saved). No agent, model or run
+  folder is shown: only the task, the patch's size and the diff (through `$PAGER`, else `less -R`,
+  when it is longer than the terminal).
+- **Verdict.** `a` accept unchanged, `e` accept after edits, `r` reject, with an optional note.
+  `u` shows the upstream fix (the commit's diff without the test files) when the review runs in the
+  project; the verdict records that the reviewer looked. `s` puts the item last; `q` stops. The
+  time from the patch on the screen to the verdict is `ms`.
+- **Files.** `.garuda/evals/review-<id>/review.json` (the run folders, the seed, the order and the
+  decisions), saved after each verdict; `--resume <dir>` goes on. `summary.json` and `review.md`
+  are written each time too.
+- **Summary per run folder** (`summarizeReview`): scored and attempted runs; tests passed; accepted
+  unchanged, with a cluster-bootstrap interval over tasks (a run "passes" when its patch was
+  accepted unchanged); accepted after edits; rejected; not reviewed yet; the cost of all runs and
+  per accepted patch (a minimum when a run's cost is unknown); the median review time per patch and
+  the review time per accepted patch. A patch two run folders share counts in each: each agent's
+  user would review it.
+
+Stdin is read line by line with no line lost (`lineAsker`), so answers can be piped in a test, and
+the end of input stops the review.
+
+Who reviewed (0.22, after the picocli benchmark): `--reviewer human|model|model-checked` (default
+`human`) goes into `review.json` as `reviewer`, and each verdict records `input`: `terminal`, or
+`piped` when stdin is not a terminal (the command warns at the start). `reviewTimesCount` is true
+only for a person's review with no piped verdict; otherwise `review.md` leaves out both time rows
+and says why, and its first line names the reviewer ("an AI model, with each verdict checked by a
+person"). In the first picocli review, an AI code-review skill gave all 40 verdicts in 5½ minutes
+through piped input, and the summary reported 9 s per patch as review time. The schemas keep extra
+fields (`looseObject`), so a resume no longer drops, for example, an AI's verdict kept next to a
+person's.
 
 `-m` takes any model spec, for example `garuda eval -m ollama/qwen3-coder:30b -s hard`, so open models
 can be measured on the same tasks.
@@ -345,17 +405,31 @@ minimum costs; changed files without git, Garuda and build output; unexpected fi
 `allowChanges`; the runner's `changed`, `unexpected` and `attempt`; the report lines; report v2 and
 a stable task hash.
 
+`test/evalReview.test.ts` (0.22): a run's patch has the changed, added and deleted files and not the
+applied tests; staged, `git rm` and committed work give the same patch; no change, too many files
+and a folder with no git give none; the review's items (failed and error runs left out, identical
+patches once, `index` lines dropped); the seeded order, `pending` and a new item last; the summary
+per run folder (accepted, the interval, cost per accepted patch, a minimum cost, review time, a
+shared patch in both); the Markdown; the refusals; the patch size and colour.
+`test/repoTasks.test.ts` adds the Gradle form of the test command, `--grep`, and the patch that a
+real repo run saves (the change, not the task's tests; `-2` for the second run; none for no change).
+
 `test/evalBaseline.test.ts` (0.17, T11b): the command line and the parsed result; through the
 runner with a fake `claude`: the flags, a new config folder that is gone after the run, the key in
 the process environment and never in the result or the saved JSON, the same grading (pass, changed
 and unexpected files, `.claude` left out); no JSON and the turn limit; the refusals (not Claude,
 Garuda-only options, no key, no `claude` on PATH); the compare polish ("0 pts", a flat interval).
 
-`test/evals.heldout.test.ts` (0.17, T11c): 10 held-out tasks, all `heldout`, none in a dev suite;
-each fails before and passes with its solution (the Java one needs Maven); each hash equals the
-recorded one; the build files, fixtures and code under test are protected; each trap's quick fix
-fails the check; `chooseTasks` for the default, `medium`, `heldout`, `all`, `-t` in each, and the
+`test/evals.heldout.test.ts` (T11c): the third set's 10 tasks, all `heldout`, none in a dev
+suite; each fails before and passes with its solution; each hash equals the recorded one; the
+build files and tests are protected; each trap passes the visible tests and fails the check;
+`chooseTasks` for the default, `medium`, `advanced`, `heldout`, `all`, `-t` in each, and the
 refusals.
+
+`test/evals.advanced.test.ts`: the advanced suite (the second held-out set): 10 tasks on the dev
+split with `adv-` ids; each fails before and passes with its solution (the Java one needs Maven);
+the build files, fixtures and code under test are protected; each trap's quick fix fails the
+check; a failed check says why.
 
 `test/evals.medium.test.ts` (0.17, T11c): the medium suite's self-tests, its weak answers (a test
 that kills no mutant, the old name left in the client, a `print` in the command) and its careful

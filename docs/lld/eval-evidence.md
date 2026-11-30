@@ -287,6 +287,138 @@ Details:
   and pass with it, and in `held-out-invoice-split` the quick fix fails 3 of 4 hidden tests. On a machine with `--prepare java` they run in
   `pnpm check`.
 
+### The third held-out set
+
+The second set reached its ceiling as well: in the 0.18 tuning run Haiku 5.5 passed every
+held-out task 5 of 5, with and without the addendum, and every dev run (78), the `hard` suite on
+the 110-file `shopkit` included. Every failure ever seen in a held-out run was a fault of the task
+(a name the prompt did not give, a protected test file it did not name); once fixed, the runs
+passed. So a quick fix that passes the visible tests does not trip this agent, and size does not
+either: a search finds the file in one step.
+
+The third set takes its difficulty from causal distance: the obvious search lands on correct code,
+or on a fix that passes the visible tests but not the hidden one. Four kinds, chosen by the user
+(2026-11-20): real bugs from Garuda's history, misleading evidence, a cause far from its symptom,
+and long migrations. TypeScript and Python only: the Java self-tests cannot run where Maven Central
+is blocked. Each candidate was built as a project and run on real Node and pytest before it became
+a task (`src/evals/heldOutTasks3.ts`): the start fails the check, the solution passes it, and each
+trap passes the visible tests and fails the check. `test/heldOutTraps3.ts` holds the traps, and a
+test checks both halves of each, so a trap cannot quietly stop being one.
+
+| Task | Kind | Language | The trap |
+| --- | --- | --- | --- |
+| `held-out-test-count` | Garuda's history | TypeScript | A run with only skipped tests shows "✓ passed". The report names vitest; node:test and pytest have the same fault, and the README decides the edge cases (expected fail, cancelled, xfailed, xpassed, error, warnings). The hidden test uses real output of each runner. Traps: vitest only; passed + failed without the README's rules; a summary-level hack. |
+| `held-out-deny-links` | Garuda's history | TypeScript | A deny rule does not hold through a link. The start already normalises `..`. The README decides the rest: a rule on a link's name holds too, a new file goes through its nearest existing folder, and the root may be reached through a link. Batch 2 adds a second site: listing (`src/list.ts`) does its own matching, and the README says it keeps the same rules, follows no link out of the root and lists a folder reached again through a loop once. Traps: the real path only; both spellings without the root and a new file's folder; reading fixed but listing not; listing through the gate but no loop guard. |
+| `held-out-kitty-protocol` | Garuda's history | TypeScript | Shift+Enter submits in the kitty keyboard protocol. `docs/keyboard.md` has the protocol: modifiers are 1 plus bits, and an optional `:event` field, where a release does nothing. Traps: the exact sequence; the values 2, 3 and 5, not bits; no `:event` field. |
+| `held-out-dst-report` | misleading evidence | Python | The production log blames dedupe; each London day's window is 24 hours from its midnight, so it overlaps the next day in spring and loses an hour in autumn. Batch 2 adds the weekly report: a week is its Monday's midnight plus 7 × 24 hours, and the README defines a London week. Traps: dedupe keeps the last day; a fix for the spring overlap only; the days fixed but not the week. |
+| `held-out-pence` | fine print | TypeScript | A till keeps float pounds; the README says integer pence. The prompt names one invoice's net. The visible tests cover the cart, one invoice and the format. The README decides the rest in files the report does not name: a discount rounds half up per line, VAT is per line, shipping is free from £50.00 net, one loyalty point per whole pound, a refund is net + VAT, and CSV, JSON and typed prices. Traps: only the files the tests touch; a typed price floored; VAT on the total. |
+| `held-out-async-store` | scope | TypeScript | The store moves to an async driver. The prompt names one failing test file. The visible tests cover users and sessions; cleanup, admin and audit call the store too. A Promise in a condition is always true, and `forEach(async …)` returns before the work is done; the README says cleanup finishes before it returns. Traps: only what the tests touch; `forEach(async …)`; an async `filter` predicate; audit's check not awaited. |
+| `held-out-overdraft` | misleading evidence, scope | TypeScript | A balance is read before an await and written after it. The report names deposits and suggests a retry; withdraw and transfer have the same fault. The README: changes run under `withLock`, the balance is read inside the lock, and a transfer takes its locks in id order. Traps: only the deposit; locks in argument order (two opposite transfers deadlock); withdraw checks the balance before the lock (an overdraft). |
+| `held-out-stale-listing` | scope, fine print | Python | No write clears the cache. The report names a rename on a product page; a new price, a discontinued product, a move and the category listings are stale too. The README: a move clears both categories' listings, and reads still go through the cache. Traps: only the rename; pages but no listings; a move clears only the new category; no cache. |
+| `held-out-plural-forms` | scope, fine print | Python | One plural rule for every language. The report names French; Polish has its own forms, a missing form falls back to English, and one notification builds an English plural by hand. The README's table decides each case (Polish 12 to 14 are `many`). Traps: only French; the notification left by hand; Polish without 12 to 14; the English fallback kept. |
+| `held-out-typed-ids` | scope in a large repo | JavaScript (shopkit) | An id typed by hand (any case, spaces around it) finds nothing. The report names a product; the same exact lookup is in all 18 generated repositories and in the hand-written stock service. The README: every method that takes an id, stock levels too. Traps: only the product repository; every repository but not stock; lookups but not removal. |
+
+#### Pilot 1 (2026-11-20)
+
+Haiku 5.5, five runs per task, the first four candidates: 14 of 20.
+
+| Task | Passes | What failed |
+| --- | --- | --- |
+| `held-out-test-count` | 0 of 5 | Every run read the README and all of `runners.ts`, then fixed only vitest, the runner in the report. |
+| `held-out-deny-links` | 5 of 5 | — |
+| `held-out-kitty-protocol` | 4 of 5 | One run treated a release as a press; `docs/keyboard.md` says a release does nothing. |
+| `held-out-dst-report` | 5 of 5 | — |
+
+Each failure was the agent's, not the task's: the README decides each case. The agent does
+local causal reasoning well (links, a misleading log). It fails on scope (it fixes the instance in
+the report, not every place with the same fault) and on fine print (a rule that only the docs
+state). Decisions (the user, 2026-11-20): keep `held-out-test-count` as it is; give the two 5 of 5
+tasks a second site with the same fault (batch 2); aim the rest at scope and fine print. So batch 2
+adds `held-out-pence` and `held-out-async-store`, and batch 3 reworks the race, cache and
+`shopkit` candidates the same way.
+
+#### Pilot 2 (2026-11-20)
+
+Haiku 5.5, five runs per task, after batch 2: 12 of 20.
+
+| Task | Passes | What failed |
+| --- | --- | --- |
+| `held-out-deny-links` | 2 of 5 | Every run read `src/list.ts`. One left listing as it was; two moved it to the gate but followed a link loop again (the README: a folder reached again is listed once). |
+| `held-out-dst-report` | 0 of 5 | Every run fixed the day window and stopped. Two read `weekly.py` and the README and still left the week at 7 × 24 hours. |
+| `held-out-pence` | 5 of 5 | — |
+| `held-out-async-store` | 5 of 5 | — |
+
+Each failure was the agent's: the README decides each case. The pattern is the prompt's shape.
+A bug report that names one instance gets a fix for that instance; a migration prompt ("move the
+till to pence") gets the whole migration. So the two migrations now have bug-report prompts
+(the user, 2026-11-24), with the same code, traps and checks: `held-out-pence` names one
+invoice's net, and `held-out-async-store` names one failing test file.
+
+#### Pilot 3 (2026-11-24)
+
+Haiku 5.5, five runs per task, the two bug-report prompts.
+
+| Task | Passes | What failed |
+| --- | --- | --- |
+| `held-out-pence` | 2 of 5 | Each run fixed only some of the README's rules. All three missed the loyalty points; two missed `parsePrice`, and one the CSV and JSON output. One run saw that `parsePrice` was wrong and left it, because no visible test used it. |
+| `held-out-async-store` | 4 of 4 scored | One run wrote `constructor(private readonly kv: AsyncKV)` and checked it with `npx tsx`, which passed. The check runs `node --test`, which strips types and refuses a parameter property. |
+
+The bug-report prompt worked: `held-out-pence` went from 5 of 5 to 2 of 5. The async-store
+failure was the task's fault: nothing in the project said how its tests run. Its README now says
+so ("Node runs the TypeScript as it is, with only its types removed"), and the run does not count.
+
+The six candidates so far: test-count 0/5, deny-links 2/5, kitty-protocol 4/5, dst-report 0/5,
+pence 2/5, async-store 4/4: 12 of 29 scored runs (41%).
+
+#### Batch 3 (2026-11-30)
+
+Four more candidates, each a bug report that names one instance, with the fault in places the
+report does not name and the edge cases in the README: `held-out-overdraft`,
+`held-out-stale-listing`, `held-out-plural-forms` and `held-out-typed-ids` (on `shopkit`, the
+110-file repo of the hard suite). Each was built and run on real Node and pytest first: the start
+fails the check, the solution passes it, and each of the 13 traps passes the visible tests and
+fails the check. They are in `src/evals/heldOutTasks3b.ts`, their traps in
+`test/heldOutTraps3b.ts`. A pilot run decides which of the ten candidates stay.
+
+#### Pilot 4 (2026-11-30)
+
+Haiku 5.5, five runs per task: batch 3 and `held-out-async-store` after its README fix. 17 of 25.
+
+| Task | Passes | What failed |
+| --- | --- | --- |
+| `held-out-async-store` | 5 of 5 | — |
+| `held-out-overdraft` | 4 of 5 | One run locked only the deposit in the report and never read the README. |
+| `held-out-stale-listing` | 4 of 5 | One run cleared only some pages. |
+| `held-out-plural-forms` | 0 of 5 | Every run left `src/app/notify.py` building an English plural by hand; no run opened it, though the README says no module does that. Two runs also left out Polish, and two kept the English fallback. |
+| `held-out-typed-ids` | 4 of 5 | One run changed only the product service, the domain in the report. |
+
+Each failure was the agent's: the README decides each case.
+
+#### The final set (the user, 2026-11-30)
+
+All 10 candidates stay, so the set keeps the second set's size. With each task's last valid
+pilot, Haiku 5.5 passes 25 of 50 runs (50%), in the middle of the 30–70% aim:
+
+| Task | Kind | Language | Haiku 5.5 |
+| --- | --- | --- | --- |
+| `held-out-test-count` | Garuda's history, scope | TypeScript | 0 of 5 |
+| `held-out-dst-report` | misleading evidence, scope | Python | 0 of 5 |
+| `held-out-plural-forms` | scope, fine print | Python | 0 of 5 |
+| `held-out-deny-links` | Garuda's history, scope | TypeScript | 2 of 5 |
+| `held-out-pence` | fine print | TypeScript | 2 of 5 |
+| `held-out-kitty-protocol` | Garuda's history, fine print | TypeScript | 4 of 5 |
+| `held-out-overdraft` | misleading evidence, scope | TypeScript | 4 of 5 |
+| `held-out-stale-listing` | scope, fine print | Python | 4 of 5 |
+| `held-out-typed-ids` | scope in a large repo | JavaScript | 4 of 5 |
+| `held-out-async-store` | scope | TypeScript | 5 of 5 |
+
+`held-out-async-store` separates no runs on Haiku 5.5; it stays as an easy anchor. The second set
+moved to the dev split as the `advanced` suite, as the first set became `medium`: its ids changed
+from `held-out-…` to `adv-…` (for example `held-out-price-cache` is `adv-price-cache`). Reports
+made before the move, such as the 0.18 runs in `quality-baseline/evals/0.18/`, keep the old ids.
+
+Every failure in a pilot is read: a task fault is fixed, not counted.
+
 The proposer never gets anything from the held-out set: not its names, prompts, files, results or
 traces. The held-out tasks are in the repository, but the proposer is a separate model request
 whose input Garuda builds only from dev results.

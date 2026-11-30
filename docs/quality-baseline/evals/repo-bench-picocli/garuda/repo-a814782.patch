@@ -1,0 +1,37 @@
+diff --git a/src/main/java/picocli/CommandLine.java b/src/main/java/picocli/CommandLine.java
+index 83cc780..a5d1f86 100644
+--- a/src/main/java/picocli/CommandLine.java
++++ b/src/main/java/picocli/CommandLine.java
+@@ -16157,11 +16157,15 @@ public class CommandLine {
+             StringBuilder sb = new StringBuilder();
+             for (ArgGroupSpec group : groups) {
+                 List<OptionSpec> groupOptions = new ArrayList<OptionSpec>(group.allOptionsNested());
++                List<PositionalParamSpec> groupPositionals = new ArrayList<PositionalParamSpec>(group.allPositionalParametersNested());
++                // options and positionals of nested groups with their own heading are shown in the section of that nested group
++                for (ArgGroupSpec sub : group.subgroups()) {
++                    removeHeadedGroupArgs(sub, groupList, groupOptions, groupPositionals);
++                }
+                 if (optionSort != null) { Collections.sort(groupOptions, optionSort); }
+                 groupOptions.removeAll(done);
+                 done.addAll(groupOptions);
+ 
+-                List<PositionalParamSpec> groupPositionals = new ArrayList<PositionalParamSpec>(group.allPositionalParametersNested());
+                 groupPositionals.removeAll(done);
+                 done.addAll(groupPositionals);
+ 
+@@ -16175,6 +16179,15 @@ public class CommandLine {
+             return sb.toString();
+         }
+ 
++        private static void removeHeadedGroupArgs(ArgGroupSpec sub, List<ArgGroupSpec> sectionGroups, List<OptionSpec> options, List<PositionalParamSpec> positionals) {
++            if (sectionGroups.contains(sub)) {
++                options.removeAll(sub.allOptionsNested());
++                positionals.removeAll(sub.allPositionalParametersNested());
++            } else {
++                for (ArgGroupSpec subsub : sub.subgroups()) { removeHeadedGroupArgs(subsub, sectionGroups, options, positionals); }
++            }
++        }
++
+         /** Returns the list of {@code ArgGroupSpec} instances in this command that have a non-{@code null} heading, most deeply nested argument groups first.
+          * @see #optionListGroupSections()
+          * @since 4.4 */
