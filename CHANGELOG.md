@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The Homebrew formula in the repository names 0.22.0 and its tarball hash.
+
 ## 0.22.0 (2026-11-30)
 
 The chat redraws cleanly when the window changes size, and Flutter projects get a profile. For
