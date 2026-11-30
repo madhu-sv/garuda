@@ -283,8 +283,14 @@ module's task:
 ```sh
 ./gradlew test                             # once: Gradle downloads what the build needs
 garuda eval --from-git --commits 800 --grep 'bug ?fix|fix(es)? #' --max-tasks 10 \
-  --test-command './gradlew test --offline -q'
+  --test-command './gradlew test -q'
 ```
+
+Leave `--offline` out of the test command. Each commit runs its own Gradle wrapper and plugins,
+and an older commit needs versions that are not in the cache yet: the two runs on your machine
+download them, and the run in the sandbox (which has no network) then finds them in the cache. Use
+a JDK that every Gradle in the range runs on: picocli's Gradle 7.3 to 8.14 needed JDK 17, because
+Gradle 7.6 does not run on Java 21.
 
 #### Would you merge it? A blind review (0.22)
 

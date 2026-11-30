@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Docs: the repo-suite example for Gradle no longer uses `--offline`, and says which JDK to use
+  (the picocli benchmark: older commits need plugins that are not in the cache yet).
 - Evals: the third held-out set, first four candidates (`src/evals/heldOutTasks3.ts`). The second
   set reached its ceiling (Haiku 5.5 passed every task), so these take their difficulty from causal
   distance, not size: `held-out-test-count`, `held-out-deny-links` and `held-out-kitty-protocol` are
