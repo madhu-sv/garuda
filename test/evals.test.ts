@@ -35,9 +35,10 @@ describe("eval tasks (N5)", () => {
 
   it("self-tests the basic and hard suites only", () => {
     expect(SELF_TESTED.map((t) => t.id)).toEqual(
-      ALL_TASKS.filter((t) => t.requires === undefined && !t.id.startsWith("med-")).map(
-        (t) => t.id,
-      ),
+      // The medium and advanced suites have self-tests of their own.
+      ALL_TASKS.filter(
+        (t) => t.requires === undefined && !t.id.startsWith("med-") && !t.id.startsWith("adv-"),
+      ).map((t) => t.id),
     );
   });
 

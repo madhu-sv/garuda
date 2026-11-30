@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+- Docs: the repo-suite example for Gradle no longer uses `--offline`, and says which JDK to use
+  (the picocli benchmark: older commits need plugins that are not in the cache yet).
+- Evals: the third held-out set, first four candidates (`src/evals/heldOutTasks3.ts`). The second
+  set reached its ceiling (Haiku 5.5 passed every task), so these take their difficulty from causal
+  distance, not size: `held-out-test-count`, `held-out-deny-links` and `held-out-kitty-protocol` are
+  real bugs from Garuda's history, and `held-out-dst-report` has a log that blames the wrong module.
+  Each was built and run as a project first; its traps (`test/heldOutTraps3.ts`) are tested to pass
+  the visible tests and to fail the check. They are in the held-out split for a pilot run.
+- Evals: the third held-out set, batch 2. Pilot 1 (Haiku 5.5, 14 of 20) showed that the agent fails
+  on scope and fine print, not on local reasoning. `held-out-deny-links` and `held-out-dst-report`
+  (5 of 5) now have a second site with the same fault: listing, and the weekly report. Their hashes
+  change, so their pilot 1 results no longer count. Two new migrations: `held-out-pence` (float
+  pounds to integer pence, with rules only the README states) and `held-out-async-store` (every
+  caller of the store becomes async, including those the visible tests do not reach).
+- Evals: the third held-out set is final, and it is now the held-out split: all 10 candidates
+  (Haiku 5.5: 25 of 50 runs in the last pilots). Pilot 4: `held-out-plural-forms` 0 of 5, the
+  other new tasks 4 of 5, `held-out-async-store` 5 of 5. The second held-out set moved to the dev
+  split as the `advanced` suite (`garuda eval -s advanced`); its ids changed from `held-out-…` to
+  `adv-…`. Reports made before the move keep the old ids.
+- Evals: the third held-out set, batch 3: four more candidates in the bug-report shape, where the
+  fault recurs in places the report does not name. `held-out-overdraft` (TypeScript: a lost update
+  across an await; the README's lock order), `held-out-stale-listing` (Python: a cache that no
+  write clears), `held-out-plural-forms` (Python: French, Polish and a hand-built plural) and
+  `held-out-typed-ids` (shopkit: 18 repositories and the stock service). 13 traps, each tested to
+  pass the visible tests and fail the check.
+- Evals: pilot 3: `held-out-pence` 2 of 5 with its bug-report prompt (was 5 of 5). One
+  `held-out-async-store` failure was the task's: its README now says the tests run with
+  `node --test`, which removes types only (no parameter properties). Its hash changes.
+- Evals: after pilot 2 (12 of 20), `held-out-pence` and `held-out-async-store` (each 5 of 5) get
+  bug-report prompts that name one instance: one invoice's net, and one failing test file. The code,
+  traps and checks do not change; the hashes do, so their pilot 2 results no longer count.
 - Evals: a blind review of repo-task patches. Each repo run saves its patch (`patchFile` in the
   result: the changed files against the task's start, without the task's tests). `garuda eval
   review <run>...` shows each distinct passing patch once, in a random order with no agent named,

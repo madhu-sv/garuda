@@ -17,10 +17,12 @@ same-build A/B runs.
 | `pythonTasks.ts` | Python suite (0.3): 5 pytest projects in src layout (shared mutable default, last short chunk, rename across modules, duration parser from tests, sort order of equal scores). |
 | `projects.ts` | The shared `pom.xml` (fixed plugin and JUnit versions) and `pyproject.toml`, the Java and Python check commands, and `isProtectedPath`. |
 | `toolchains.ts` | The toolchains (`maven`, `pytest`, `swift`, `android`, `xcode`): a probe project each, `checkToolchains`, `prepareToolchain`. |
-| `suites.ts` | `basic`, `hard`, `java`, `python`, `medium`, `mobile`, `all` (the dev split); `requiredToolchains(tasks)`; `chooseTasks` (0.17, T11c: `-s`, `-t` and `--split`). |
+| `suites.ts` | `basic`, `hard`, `java`, `python`, `medium`, `advanced`, `mobile`, `all` (the dev split); `requiredToolchains(tasks)`; `chooseTasks` (0.17, T11c: `-s`, `-t` and `--split`). |
 | `mobileTasks.ts` | T14 part 6: the mobile suite, 4 Swift packages, 4 Android modules, and an Xcode app device trap graded through `xcodebuild` (see below). |
 | `mediumTasks.ts` | T11c (0.17): the medium suite, 10 dev tasks (the first held-out set): multi-file defects, refactors, mutation-checked tests, repository conventions with hidden tests, one vague request. |
-| `heldOutTasks.ts` | T11c (0.17): the held-out split, 10 harder tasks in no suite, each with a trap that a quick fix falls into. Only `--split heldout` or `all` runs them. |
+| `advancedTasks.ts` | The advanced suite: the second held-out set (0.17), 10 tasks each with a trap that a quick fix falls into, moved to the dev split when the third set replaced it (ids `held-out-…` became `adv-…`). |
+| `heldOutTasks.ts` | The held-out split (T11c): the third held-out set, 10 tasks in no suite. Only `--split heldout` or `all` runs them. |
+| `heldOutTasks3.ts`, `heldOutTasks3b.ts` | The third set's tasks (generated from task folders checked on real Node and pytest; `heldOutTasks3b.ts` also builds `held-out-typed-ids` on `shopkit`). Their traps are in `test/heldOutTraps3.ts` and `test/heldOutTraps3b.ts`. See eval-evidence.md. |
 | `tune.ts` | T11d (0.17): `garuda eval tune`: `decide` (the keep rule), `rejectReason`, `proposerInput`, `PROPOSER_SYSTEM`, `parseProposal`, `readAddendum`, `tune` (the loop; the score and proposer calls are functions). The command is `src/cli/evalTune.ts` (`askProposer`, `runEvalTune`). |
 | `taskKit.ts` | T11c (0.17): helpers for written tasks: `NODE_PKG`, `testHead`, `hiddenNode`, `hiddenPytest`, `hiddenMaven`, `mutationCheck`, `guard` (a check step that prints why it stops). |
 | `repoTasks.ts` | Benchmark your repo (0.12): candidate commits from git history (`skipReason`, `recentCommits`), `repoPrompt`, `taskWorktree` / `applyTests` / `removeTaskWorktree`, `buildRepoSuite`, `saveRepoSuite` / `loadRepoSuite`, `repoEvalTasks`. |
@@ -418,11 +420,16 @@ the process environment and never in the result or the saved JSON, the same grad
 and unexpected files, `.claude` left out); no JSON and the turn limit; the refusals (not Claude,
 Garuda-only options, no key, no `claude` on PATH); the compare polish ("0 pts", a flat interval).
 
-`test/evals.heldout.test.ts` (0.17, T11c): 10 held-out tasks, all `heldout`, none in a dev suite;
-each fails before and passes with its solution (the Java one needs Maven); each hash equals the
-recorded one; the build files, fixtures and code under test are protected; each trap's quick fix
-fails the check; `chooseTasks` for the default, `medium`, `heldout`, `all`, `-t` in each, and the
+`test/evals.heldout.test.ts` (T11c): the third set's 10 tasks, all `heldout`, none in a dev
+suite; each fails before and passes with its solution; each hash equals the recorded one; the
+build files and tests are protected; each trap passes the visible tests and fails the check;
+`chooseTasks` for the default, `medium`, `advanced`, `heldout`, `all`, `-t` in each, and the
 refusals.
+
+`test/evals.advanced.test.ts`: the advanced suite (the second held-out set): 10 tasks on the dev
+split with `adv-` ids; each fails before and passes with its solution (the Java one needs Maven);
+the build files, fixtures and code under test are protected; each trap's quick fix fails the
+check; a failed check says why.
 
 `test/evals.medium.test.ts` (0.17, T11c): the medium suite's self-tests, its weak answers (a test
 that kills no mutant, the old name left in the client, a `print` in the command) and its careful
