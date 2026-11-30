@@ -1,0 +1,31 @@
+diff --git a/src/main/java/picocli/CommandLine.java b/src/main/java/picocli/CommandLine.java
+index eeb5004..d6ac7b5 100644
+--- a/src/main/java/picocli/CommandLine.java
++++ b/src/main/java/picocli/CommandLine.java
+@@ -2014,6 +2014,10 @@ public class CommandLine {
+                 }
+                 t.debug("Executing helpCommand '%s'...", fullName);
+                 executeUserObject(parsed, new ArrayList<Object>());
++                if (((Object) parsed.getCommand()) instanceof HelpCommand) {
++                    Integer helpExitCode = ((HelpCommand) (Object) parsed.getCommand()).exitCodeOnUsageHelp;
++                    if (helpExitCode != null) { return helpExitCode; }
++                }
+                 return parsed.getCommandSpec().exitCodeOnUsageHelp();
+             }
+         }
+@@ -15356,6 +15360,7 @@ public class CommandLine {
+                 description = "The COMMAND to display the usage help message for.")
+         private String commands;
+ 
++        private Integer exitCodeOnUsageHelp; // exit code of the subcommand whose help was requested
+         private CommandLine self;
+         private PrintStream out;
+         private PrintStream err;
+@@ -15377,6 +15382,7 @@ public class CommandLine {
+                         parent.isSubcommandsCaseInsensitive(), self).getValue();
+                 }
+                 if (subcommand != null) {
++                    exitCodeOnUsageHelp = subcommand.getCommandSpec().exitCodeOnUsageHelp();
+                     if (outWriter != null) {
+                         subcommand.usage(outWriter, colors);
+                     } else {

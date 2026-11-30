@@ -1,0 +1,463 @@
+{
+  "version": 1,
+  "createdAt": "2026-11-26T15:10:04.024Z",
+  "seed": 454382360,
+  "reviewer": "model",
+  "runs": [
+    {
+      "dir": "20261126-145304-fa95",
+      "agent": "garuda",
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "dir": "20261126-142800-5d0e",
+      "agent": "claude-code",
+      "model": "claude-sonnet-5-5"
+    }
+  ],
+  "order": [
+    "18c8f78c5b6c5daf",
+    "742aee306e02d5ad",
+    "010f2543ed6bfa09",
+    "88edc5ae2c193df1",
+    "d3c0e6aeaeb58dc8",
+    "ec3130384d74e142",
+    "fe6331ed2a47cd47",
+    "0ca5a06f3703572f",
+    "7b30c0d597e9b139",
+    "e96fa699d9bd4001",
+    "2553543f06bba605",
+    "f091e9fbe6e734a8",
+    "8adee73335a90c3b",
+    "28efcc25fbcaef23",
+    "fb376bb1f8fd255d",
+    "2064350e0af31fa9",
+    "5868be3e4e4b9d14",
+    "4bd2093aef43be6b",
+    "ddbc1eaafc1384ac",
+    "857f34e31d0f2ce6",
+    "e55469be972cd445",
+    "b9a99101ec474285",
+    "bb9732b42704b62e",
+    "a2232c017bb39ef2",
+    "1220269d8feee967",
+    "85632a1910930a0c",
+    "8a6d5a4ac17962bb",
+    "9227a29ea4d2aa56",
+    "bd1ceb82eaa7ff11",
+    "77b614591b4690d3",
+    "37c0abbdf853eda2",
+    "63761fc01ce3b59f",
+    "745e93e8fb1a7425",
+    "4708192a3b15e2fd",
+    "3dbc14cadbae1142",
+    "4bf41879b614ed5e",
+    "8e482ca030b1ba0b",
+    "82640648a11a9b38",
+    "3cdef8045976c8f2",
+    "454593a2b4bdc293"
+  ],
+  "decisions": [
+    {
+      "patchId": "18c8f78c5b6c5daf",
+      "task": "repo-ec52e70",
+      "verdict": "edit",
+      "ms": 36650,
+      "reference": true,
+      "note": "Return the selected target's code through execution results instead of caching it on HelpCommand; the parent-null path can retain an earlier result.",
+      "at": "2026-11-30T10:45:27.750Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "742aee306e02d5ad",
+      "task": "repo-5984589",
+      "verdict": "accept",
+      "ms": 11731,
+      "reference": false,
+      "note": "Copies the effective map fallback alongside its original value when building the inherited spec.",
+      "at": "2026-11-30T10:45:39.499Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "010f2543ed6bfa09",
+      "task": "repo-a814782",
+      "verdict": "edit",
+      "ms": 14177,
+      "reference": true,
+      "note": "Exclude separately headed subtrees while collecting options. This also changes positional rendering, which needs its own justification and coverage.",
+      "at": "2026-11-30T10:45:53.699Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "88edc5ae2c193df1",
+      "task": "repo-a814782",
+      "verdict": "edit",
+      "ms": 8266,
+      "reference": false,
+      "note": "Reuse the existing subgroup relationship instead of adding isDescendant. Keep the positional behavior scoped or cover it explicitly.",
+      "at": "2026-11-30T10:46:01.982Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "d3c0e6aeaeb58dc8",
+      "task": "repo-a814782",
+      "verdict": "edit",
+      "ms": 10401,
+      "reference": false,
+      "note": "Use membership in the rendered section list as the exclusion criterion so custom section selection is respected. Cover the positional change.",
+      "at": "2026-11-30T10:46:12.399Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "ec3130384d74e142",
+      "task": "repo-5c77128",
+      "verdict": "edit",
+      "ms": 10853,
+      "reference": true,
+      "note": "The per-group specs fix reuse. Correct the indentation of the second registration block before merging.",
+      "at": "2026-11-30T10:46:23.265Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "fe6331ed2a47cd47",
+      "task": "repo-ead2f42",
+      "verdict": "accept",
+      "ms": 14027,
+      "reference": true,
+      "note": "Uses the parser setting for the default synopsis and preserves the explicit detailedSynopsis override.",
+      "at": "2026-11-30T10:46:37.299Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "0ca5a06f3703572f",
+      "task": "repo-6aa90af",
+      "verdict": "edit",
+      "ms": 10184,
+      "reference": true,
+      "note": "Use the existing isInitializingDefaultValues flag and limit the exception to boolean toggling. A second parser-wide flag and arity override affect more cases than this fix needs.",
+      "at": "2026-11-30T10:46:47.502Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "7b30c0d597e9b139",
+      "task": "repo-5c77128",
+      "verdict": "accept",
+      "ms": 6883,
+      "reference": false,
+      "note": "Both registration paths retain every builder and create a fresh spec for each group's options and positionals.",
+      "at": "2026-11-30T10:46:54.399Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "e96fa699d9bd4001",
+      "task": "repo-fa33be1",
+      "verdict": "edit",
+      "ms": 8576,
+      "reference": true,
+      "note": "Owner identity fixes equality. Check duplicate-option registration when the same logical option is encountered again; upstream adjusted that caller. Add that regression case.",
+      "at": "2026-11-30T10:47:02.982Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "2553543f06bba605",
+      "task": "repo-6aa90af",
+      "verdict": "edit",
+      "ms": 6951,
+      "reference": false,
+      "note": "Reuse the parse-result builder's initialization state and guard the boolean toggle directly; this duplicates state and resets it unconditionally.",
+      "at": "2026-11-30T10:47:09.948Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "f091e9fbe6e734a8",
+      "task": "repo-d3d82b6",
+      "verdict": "accept",
+      "ms": 5417,
+      "reference": false,
+      "note": "Records successful custom consumption through the existing initialization helper. The release note describes the same user-visible fix.",
+      "at": "2026-11-30T10:47:15.381Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "8adee73335a90c3b",
+      "task": "repo-d3d82b6",
+      "verdict": "reject",
+      "ms": 8720,
+      "reference": true,
+      "note": "Replaces existing collection and map values before invoking user code, even when no default was supplied. A consumer that appends to a prepopulated value loses data.",
+      "at": "2026-11-30T10:47:24.115Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "28efcc25fbcaef23",
+      "task": "repo-5984589",
+      "verdict": "accept",
+      "ms": 6625,
+      "reference": false,
+      "note": "Copies the effective fallback next to defaultValue in the inherited argument builder.",
+      "at": "2026-11-30T10:47:30.748Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "fb376bb1f8fd255d",
+      "task": "repo-ec52e70",
+      "verdict": "reject",
+      "ms": 5869,
+      "reference": false,
+      "note": "Only named-subcommand help sets the field. Plain help should use the parent's usage-help exit code and can return a stale code after a previous named request.",
+      "at": "2026-11-30T10:47:36.633Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "2064350e0af31fa9",
+      "task": "repo-6ecd111",
+      "verdict": "reject",
+      "ms": 9300,
+      "reference": true,
+      "note": "LinkedHashSet uses equals, so distinct equal-valued targets can be mistaken for aliases. The matcher needs reference identity. Repeatable sibling subcommands also bypass abbreviation resolution.",
+      "at": "2026-11-30T10:47:45.948Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "5868be3e4e4b9d14",
+      "task": "repo-ec52e70",
+      "verdict": "reject",
+      "ms": 17706,
+      "reference": false,
+      "note": "Plain help misses the parent code and can reuse a stale named-subcommand code. Removing IExitCodeGenerator also breaks an unrelated documentation example.",
+      "at": "2026-11-30T10:48:03.670Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "4bd2093aef43be6b",
+      "task": "repo-ec52e70",
+      "verdict": "reject",
+      "ms": 7060,
+      "reference": false,
+      "note": "The exit code is only written for named help. The no-argument path can return the help command's code or a stale subcommand code instead of the parent's.",
+      "at": "2026-11-30T10:48:10.748Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "ddbc1eaafc1384ac",
+      "task": "repo-ec52e70",
+      "verdict": "edit",
+      "ms": 6618,
+      "reference": false,
+      "note": "Both display paths choose the right code. Return it per invocation through the execution result to avoid stale state on early return and the repeated Object casts.",
+      "at": "2026-11-30T10:48:17.381Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "857f34e31d0f2ce6",
+      "task": "repo-5c77128",
+      "verdict": "edit",
+      "ms": 9801,
+      "reference": false,
+      "note": "Per-occurrence dependency edges are plausible for nested reuse. Add a nested repeated-parent fixture and compare compiler elements by equals rather than relying on identity in the new graph traversal.",
+      "at": "2026-11-30T10:48:27.197Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "e55469be972cd445",
+      "task": "repo-ead2f42",
+      "verdict": "edit",
+      "ms": 9925,
+      "reference": false,
+      "note": "Apply the parser flag at the default synopsis entry point. The shared renderer also serves callers that explicitly request clustering.",
+      "at": "2026-11-30T10:48:37.131Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "b9a99101ec474285",
+      "task": "repo-ec52e70",
+      "verdict": "reject",
+      "ms": 6117,
+      "reference": false,
+      "note": "Help without a command never sets the result from the parent. A previous help invocation can leak its exit code into the next one.",
+      "at": "2026-11-30T10:48:43.264Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "bb9732b42704b62e",
+      "task": "repo-fa33be1",
+      "verdict": "edit",
+      "ms": 4394,
+      "reference": false,
+      "note": "Correct owner identity check. Cover repeat registration of an equal option and adjust the duplicate-option caller if required, as in the repository fix.",
+      "at": "2026-11-30T10:48:47.665Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "a2232c017bb39ef2",
+      "task": "repo-a814782",
+      "verdict": "edit",
+      "ms": 5320,
+      "reference": false,
+      "note": "Section membership is correct. Skip excluded subtrees while collecting options and keep the positional rendering change out of scope unless covered by a dedicated case.",
+      "at": "2026-11-30T10:48:53.001Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "1220269d8feee967",
+      "task": "repo-6ecd111",
+      "verdict": "reject",
+      "ms": 4904,
+      "reference": false,
+      "note": "Assigning each negated spelling its own String identity makes two negative aliases for the same option spuriously ambiguous. Preserve the target identity and cover repeatable subcommand resolution.",
+      "at": "2026-11-30T10:48:57.914Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "85632a1910930a0c",
+      "task": "repo-6ecd111",
+      "verdict": "reject",
+      "ms": 5869,
+      "reference": false,
+      "note": "Using first.equals(other) treats separately allocated equal targets as aliases and suppresses a required ambiguity error. The requested rule is reference identity.",
+      "at": "2026-11-30T10:49:03.798Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "8a6d5a4ac17962bb",
+      "task": "repo-d3d82b6",
+      "verdict": "accept",
+      "ms": 4318,
+      "reference": false,
+      "note": "Marks the argument initialized after the consumer returns. Preserves user-managed values and documents the fix.",
+      "at": "2026-11-30T10:49:08.131Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "9227a29ea4d2aa56",
+      "task": "repo-6aa90af",
+      "verdict": "edit",
+      "ms": 5052,
+      "reference": false,
+      "note": "Narrow the fix to boolean toggling during initialization. The builder already tracks default initialization and the new flag changes arity selection for other single-value defaults.",
+      "at": "2026-11-30T10:49:13.198Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "bd1ceb82eaa7ff11",
+      "task": "repo-6ecd111",
+      "verdict": "reject",
+      "ms": 5434,
+      "reference": false,
+      "note": "Each negative alias gets a freshly allocated singletonList. The identity-based matcher sees different wrappers even when both spellings negate the exact same option.",
+      "at": "2026-11-30T10:49:18.647Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "77b614591b4690d3",
+      "task": "repo-fa33be1",
+      "verdict": "edit",
+      "ms": 7608,
+      "reference": false,
+      "note": "Owner identity distinguishes the specs. Verify same-owner duplicate registration and preserve the equal-option registration behavior covered by picocli's companion change.",
+      "at": "2026-11-30T10:49:26.264Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "37c0abbdf853eda2",
+      "task": "repo-5c77128",
+      "verdict": "reject",
+      "ms": 25624,
+      "reference": false,
+      "note": "Builds one mutable OptionSpec or PositionalParamSpec outside the loop and attaches it to multiple groups. Group ownership can be overwritten; build an independent spec for every owner.",
+      "at": "2026-11-30T10:49:51.904Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "63761fc01ce3b59f",
+      "task": "repo-5c77128",
+      "verdict": "accept",
+      "ms": 8774,
+      "reference": false,
+      "note": "Retains each usage-site builder and builds separate argument specs for each group, for both option and positional members.",
+      "at": "2026-11-30T10:50:00.698Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "745e93e8fb1a7425",
+      "task": "repo-6ecd111",
+      "verdict": "edit",
+      "ms": 5732,
+      "reference": false,
+      "note": "Identity matching is correct. Preserve all candidate names in ambiguity diagnostics and use the matcher for a repeatable sibling subcommand as well.",
+      "at": "2026-11-30T10:50:06.447Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "4708192a3b15e2fd",
+      "task": "repo-6aa90af",
+      "verdict": "reject",
+      "ms": 10708,
+      "reference": false,
+      "note": "A raised minimum also occurs for an attached key=value argument. The heuristic misclassifies real input as default initialization and can bypass the explicit arity-zero attached-value check.",
+      "at": "2026-11-30T10:50:17.163Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "3dbc14cadbae1142",
+      "task": "repo-5c77128",
+      "verdict": "accept",
+      "ms": 6251,
+      "reference": false,
+      "note": "Registers all builders at both entry points and creates a distinct spec per owner. The shared helper keeps registration consistent.",
+      "at": "2026-11-30T10:50:23.430Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "4bf41879b614ed5e",
+      "task": "repo-a899963",
+      "verdict": "accept",
+      "ms": 11151,
+      "reference": true,
+      "note": "Uses picocli's terminal check once, flushes the visible prompt and preserves both password and echoed reads without printing again on fallback.",
+      "at": "2026-11-30T10:50:34.597Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "8e482ca030b1ba0b",
+      "task": "repo-a814782",
+      "verdict": "edit",
+      "ms": 9552,
+      "reference": false,
+      "note": "Consult the actual section list before skipping a subgroup. An overridden section selection can omit a headed child, and its arguments should remain visible. Cover positionals separately.",
+      "at": "2026-11-30T10:50:44.163Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "82640648a11a9b38",
+      "task": "repo-a814782",
+      "verdict": "edit",
+      "ms": 5150,
+      "reference": false,
+      "note": "Reuse isSubgroupOf for the ancestry check. Scope the change to options or demonstrate the intended positional output with a regression case.",
+      "at": "2026-11-30T10:50:49.329Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "3cdef8045976c8f2",
+      "task": "repo-d3d82b6",
+      "verdict": "accept",
+      "ms": 5035,
+      "reference": false,
+      "note": "The existing helper records successful consumption before returning, preventing a later default from being added. The release note matches the behavior.",
+      "at": "2026-11-30T10:50:54.380Z",
+      "input": "piped"
+    },
+    {
+      "patchId": "454593a2b4bdc293",
+      "task": "repo-fa33be1",
+      "verdict": "edit",
+      "ms": 7225,
+      "reference": false,
+      "note": "Correct identity comparison. Before approval, cover duplicate registration of equal options under the new equality rule and reconcile that registration path with the upstream fix.",
+      "at": "2026-11-30T10:51:01.612Z",
+      "input": "piped"
+    }
+  ],
+  "judgeModel": "gpt-6.2-astra (OpenAI), through a CLI code-review skill"
+}

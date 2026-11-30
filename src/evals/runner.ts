@@ -22,6 +22,7 @@ import { type ClaudeCodeAgent, runClaudeCode } from "./agents/claudeCode.js";
 import { changedPaths, treeState, unexpectedPaths } from "./changes.js";
 import { roughNote } from "./compare.js";
 import { writeFiles } from "./files.js";
+import { startCommit, writeRunPatch } from "./patch.js";
 import { isProtectedPath } from "./projects.js";
 import {
   applyTests,
@@ -278,6 +279,8 @@ export async function runEvalTask(task: EvalTask, options: EvalOptions): Promise
     root = await isolatedTaskCopy(host, task.repo.root, task.repo.base);
     await applyTests(root, task.repo.tests);
   }
+  // The commit that a repo task's patch compares with (0.22, blind review).
+  const base = task.repo === undefined ? undefined : await startCommit(host, root);
   if (options.format !== undefined) await formatProject(root, options.format.biome);
   const protect = task.protect ?? Object.keys(task.files).filter(isProtectedPath);
   const before = await snapshot(root, protect);
@@ -494,6 +497,20 @@ export async function runEvalTask(task: EvalTask, options: EvalOptions): Promise
 
   // What the run changed, before the check writes its own output (0.17, T11a).
   result.changed = changedPaths(start, await treeState(root));
+  if (base !== undefined && options.outDir !== undefined && result.changed.length > 0) {
+    // The run's patch, for a blind review (0.22): written before the check, which builds.
+    mkdirSync(options.outDir, { recursive: true });
+    const dir = options.outDir;
+    const changed = result.changed;
+    const path = await saveUnique(dir, task.id, ".patch", async (out) => {
+      await writeFile(out, "", { flag: "wx" });
+      if (!(await writeRunPatch(host, root, base, changed, out))) throw new NoPatch();
+    }).catch((error: unknown) => {
+      if (error instanceof NoPatch) return undefined;
+      throw error;
+    });
+    if (path !== undefined) result.patchFile = path;
+  }
   const expected = await expectedFiles(task, host);
   if (expected !== undefined) {
     result.unexpected = unexpectedPaths(result.changed, expected, task.allowChanges);
@@ -589,6 +606,9 @@ export async function saveUnique(
     }
   }
 }
+
+/** A run whose changed files give no patch (none, too many, or git failed). */
+class NoPatch extends Error {}
 
 export const PROTECTED_FILES_CHANGED = "The agent changed protected files:";
 export const MCP_PREPARE_FAILED = "The MCP prepare command failed:";

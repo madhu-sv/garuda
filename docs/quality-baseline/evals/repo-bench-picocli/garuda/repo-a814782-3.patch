@@ -1,0 +1,38 @@
+diff --git a/src/main/java/picocli/CommandLine.java b/src/main/java/picocli/CommandLine.java
+index 83cc780..a3e8795 100644
+--- a/src/main/java/picocli/CommandLine.java
++++ b/src/main/java/picocli/CommandLine.java
+@@ -16157,11 +16157,18 @@ public class CommandLine {
+             StringBuilder sb = new StringBuilder();
+             for (ArgGroupSpec group : groups) {
+                 List<OptionSpec> groupOptions = new ArrayList<OptionSpec>(group.allOptionsNested());
++                List<PositionalParamSpec> groupPositionals = new ArrayList<PositionalParamSpec>(group.allPositionalParametersNested());
++                // options of nested groups that have their own section are shown in that section, even if it is ordered after this group
++                for (ArgGroupSpec other : groups) {
++                    if (other != group && isNestedIn(other, group)) {
++                        groupOptions.removeAll(other.allOptionsNested());
++                        groupPositionals.removeAll(other.allPositionalParametersNested());
++                    }
++                }
+                 if (optionSort != null) { Collections.sort(groupOptions, optionSort); }
+                 groupOptions.removeAll(done);
+                 done.addAll(groupOptions);
+ 
+-                List<PositionalParamSpec> groupPositionals = new ArrayList<PositionalParamSpec>(group.allPositionalParametersNested());
+                 groupPositionals.removeAll(done);
+                 done.addAll(groupPositionals);
+ 
+@@ -16175,6 +16182,13 @@ public class CommandLine {
+             return sb.toString();
+         }
+ 
++        private static boolean isNestedIn(ArgGroupSpec candidate, ArgGroupSpec ancestor) {
++            for (ArgGroupSpec parent = candidate.parentGroup(); parent != null; parent = parent.parentGroup()) {
++                if (parent == ancestor) { return true; }
++            }
++            return false;
++        }
++
+         /** Returns the list of {@code ArgGroupSpec} instances in this command that have a non-{@code null} heading, most deeply nested argument groups first.
+          * @see #optionListGroupSections()
+          * @since 4.4 */

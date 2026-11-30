@@ -95,14 +95,48 @@ export function dependencyChange(diff: string): boolean {
   return false;
 }
 
+/** A JVM test source: the module's folder, then `src/test/<language>/`, then the class's path. */
+const JVM_TEST_SOURCE =
+  /^(?:(.+)\/)?src\/test\/(?:java|kotlin|groovy|scala)\/(.+)\.(?:java|kt|groovy|scala)$/;
+
+/**
+ * Gradle's form of `test` for some test files (pure; 0.22), or undefined when `command` is not a
+ * Gradle test run or no file is a test class. Each class runs in its own module's test task
+ * (`:test` for the root, `:picocli-codegen:test` for a module): a plain `test --tests X` runs in
+ * every module and fails in each one where no test matches the filter. Other files (resources)
+ * need no filter of their own.
+ */
+export function gradleTestTasks(command: string, files: readonly string[]): string | undefined {
+  const words = command.trim().split(/\s+/);
+  if (!/^(\.\/)?(gradlew|gradle)$/.test(words[0] ?? "")) return undefined;
+  const at = words.indexOf("test");
+  if (at < 1) return undefined;
+  const byModule = new Map<string, string[]>();
+  for (const file of files) {
+    const m = JVM_TEST_SOURCE.exec(file);
+    if (m === null) continue;
+    const module = m[1] === undefined ? "" : `:${m[1].split("/").join(":")}`;
+    const name = (m[2] as string).split("/").join(".");
+    byModule.set(module, [...(byModule.get(module) ?? []), name]);
+  }
+  if (byModule.size === 0) return undefined;
+  const tasks = [...byModule].map(([module, names]) =>
+    [`${module}:test`, ...names.map((n) => `--tests ${shellWord(n)}`)].join(" "),
+  );
+  return [...words.slice(0, at), ...tasks, ...words.slice(at + 1)].join(" ");
+}
+
 /**
  * The test command for some test files (pure): `{files}` in the command takes them; pnpm, yarn,
- * npm, node --test, vitest, jest and pytest get them at the end; other commands run whole.
+ * npm, node --test, vitest, jest and pytest get them at the end; Gradle gets one test task per
+ * module with `--tests` filters (0.22); other commands run whole.
  */
 export function scopedTestCommand(command: string, files: readonly string[]): string {
   const list = files.map(shellWord).join(" ");
   if (command.includes("{files}")) return command.replaceAll("{files}", list);
   if (files.length === 0) return command;
+  const gradle = gradleTestTasks(command, files);
+  if (gradle !== undefined) return gradle;
   const c = command.trim();
   if (/^npm (run )?test$/.test(c)) return `${c} -- ${list}`;
   if (
@@ -133,7 +167,7 @@ export function repoPrompt(
 export async function recentCommits(
   executor: Executor,
   root: string,
-  options: { commits?: number; since?: string } = {},
+  options: { commits?: number; since?: string; grep?: string } = {},
 ): Promise<CommitInfo[]> {
   const log = await git(executor, root, [
     "log",
@@ -141,6 +175,10 @@ export async function recentCommits(
     "--format=%H%x00%s%x00%b%x1e",
     `-n${options.commits ?? DEFAULT_COMMITS}`,
     ...(options.since === undefined ? [] : [`--since=${options.since}`]),
+    // 0.22: only commits whose message matches, for example the bug fixes.
+    ...(options.grep === undefined
+      ? []
+      : ["--regexp-ignore-case", "--extended-regexp", `--grep=${options.grep}`]),
     "HEAD",
   ]);
   const out: CommitInfo[] = [];
@@ -325,6 +363,8 @@ export async function runTests(
 export interface BuildOptions {
   commits?: number;
   since?: string;
+  /** 0.22: an extended regular expression that the commit message must match (no case). */
+  grep?: string;
   maxTasks?: number;
   testCommand: string;
   onProgress?: (line: string) => void;
@@ -358,6 +398,7 @@ export async function buildRepoSuite(
   const commits = await recentCommits(executor, root, {
     ...(options.commits === undefined ? {} : { commits: options.commits }),
     ...(options.since === undefined ? {} : { since: options.since }),
+    ...(options.grep === undefined ? {} : { grep: options.grep }),
   });
   const skipped: Record<string, number> = {};
   const skip = (why: string) => {

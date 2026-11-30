@@ -1,0 +1,14 @@
+diff --git a/src/main/java/picocli/CommandLine.java b/src/main/java/picocli/CommandLine.java
+index 1b44089..8603ccc 100644
+--- a/src/main/java/picocli/CommandLine.java
++++ b/src/main/java/picocli/CommandLine.java
+@@ -9383,7 +9383,8 @@ public class CommandLine {
+             }
+ 
+             protected boolean equalsImpl(ArgSpec other) {
+-                return Assert.equals(this.defaultValue, other.defaultValue)
++                return this.commandSpec == other.commandSpec
++                        && Assert.equals(this.defaultValue, other.defaultValue)
+                         && Assert.equals(this.mapFallbackValue, other.mapFallbackValue)
+                         && Assert.equals(this.arity, other.arity)
+                         && Assert.equals(this.hidden, other.hidden)

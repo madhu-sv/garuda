@@ -1,0 +1,14 @@
+diff --git a/src/main/java/picocli/CommandLine.java b/src/main/java/picocli/CommandLine.java
+index 1b44089..3636bf6 100644
+--- a/src/main/java/picocli/CommandLine.java
++++ b/src/main/java/picocli/CommandLine.java
+@@ -9398,7 +9398,8 @@ public class CommandLine {
+                         && Assert.equals(this.parameterConsumer, other.parameterConsumer)
+                         && Assert.equals(this.preprocessor, other.preprocessor)
+                         && this.typeInfo.equals(other.typeInfo)
+-                        && this.scopeType.equals(other.scopeType);
++                        && this.scopeType.equals(other.scopeType)
++                        && this.commandSpec == other.commandSpec; // #2149 identity: avoids recursion into CommandSpec
+             }
+             protected int hashCodeImpl() {
+                 return 17

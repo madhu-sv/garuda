@@ -80,6 +80,11 @@ export interface EvalResult {
    * state; Garuda's folder, git's data and build output left out.
    */
   changed?: string[];
+  /**
+   * A repo task's patch (0.22): the changed files' diff against the task's start, for a blind
+   * review (`garuda eval review`). Absent when the run changed nothing or the task is not a repo task.
+   */
+  patchFile?: string;
   /** The changed files that the task did not need. Absent when its expected files are unknown. */
   unexpected?: string[];
   /** Calls of the `--mcp` server's tools in the run (0.17). Absent without `--mcp`. */

@@ -18,6 +18,7 @@ import {
   buildRepoSuite,
   type CommitInfo,
   dependencyChange,
+  gradleTestTasks,
   loadRepoSuite,
   MAX_TASK_FILES,
   REPO_SUITE_FILE,
@@ -101,6 +102,31 @@ describe("repo tasks: the parts (0.12)", () => {
     expect(scopedTestCommand("make test FILES={files}", ["a", "b"])).toBe("make test FILES=a b");
     expect(scopedTestCommand("mvn -B -q -o test", ["src/test/X.java"])).toBe("mvn -B -q -o test");
     expect(scopedTestCommand("pnpm test && pnpm lint", ["t.js"])).toBe("pnpm test && pnpm lint");
+  });
+
+  it("runs each Gradle test class in its own module's test task (0.22)", () => {
+    const files = [
+      "src/test/java/picocli/ArgGroupTest.java",
+      "src/test/resources/picocli/usage.txt",
+      "picocli-codegen/src/test/java/picocli/codegen/AnnotationTest.java",
+      "src/test/java/picocli/SubcommandTests.java",
+      "libs/core/src/test/kotlin/a/b/CoreTest.kt",
+    ];
+    expect(scopedTestCommand("./gradlew test --offline -q", files)).toBe(
+      "./gradlew :test --tests picocli.ArgGroupTest --tests picocli.SubcommandTests :picocli-codegen:test --tests picocli.codegen.AnnotationTest :libs:core:test --tests a.b.CoreTest --offline -q",
+    );
+    expect(gradleTestTasks("gradle test", ["src/test/java/A.java"])).toBe("gradle :test --tests A");
+    // No test class among the files, not a test task, or not Gradle: no Gradle form.
+    expect(gradleTestTasks("./gradlew test", ["src/test/resources/x.txt"])).toBeUndefined();
+    expect(gradleTestTasks("./gradlew check", ["src/test/java/A.java"])).toBeUndefined();
+    expect(gradleTestTasks("mvn test", ["src/test/java/A.java"])).toBeUndefined();
+    expect(scopedTestCommand("./gradlew test", ["src/test/resources/x.txt"])).toBe(
+      "./gradlew test",
+    );
+    // {files} still wins: the user's own form.
+    expect(scopedTestCommand("./gradlew test {files}", ["src/test/java/A.java"])).toBe(
+      "./gradlew test src/test/java/A.java",
+    );
   });
 
   it("writes the task from the commit message and names the visible tests", () => {
@@ -341,6 +367,63 @@ describe("repo tasks: the suite from git (0.12)", () => {
     expect(result).toMatchObject({ id: task.id, passed: true, stopReason: "done" });
     const list = await git(host, root, ["worktree", "list", "--porcelain"]);
     expect(list.stdout.match(/^worktree /gm)).toHaveLength(1);
+  }, 60_000);
+
+  it("takes only the commits whose message matches --grep (0.22)", async () => {
+    const some = await buildRepoSuite(host, root, {
+      testCommand: "node --test",
+      grep: "ADD (MUL|SUB)",
+    });
+    // Case does not matter; only the two matching commits are candidates.
+    expect(some.suite.tasks.map((t) => t.subject)).toEqual(["Add mul"]);
+    expect(some.checked).toBe(2);
+    const none = await buildRepoSuite(host, root, { testCommand: "node --test", grep: "no such" });
+    expect(none.checked).toBe(0);
+    expect(none.suite.tasks).toEqual([]);
+  }, 60_000);
+
+  it("saves the run's patch for a blind review: the change, not the task's tests (0.22)", async () => {
+    const [task] = repoEvalTasks(suite);
+    if (task === undefined) throw new Error("no task");
+    const outDir = mkdtempSync(join(base, "out-"));
+    const edit = () =>
+      new FakeModelClient([
+        reply([toolUse("read_file", { path: "src/math.js" }, "r1")]),
+        reply([
+          toolUse(
+            "edit_file",
+            {
+              path: "src/math.js",
+              old_string: "exports.add = (a, b) => a + b;",
+              new_string: "exports.add = (a, b) => a + b;\nexports.mul = (a, b) => a * b;",
+            },
+            "e1",
+          ),
+        ]),
+        reply([text("Added mul.")]),
+      ]);
+    const result = await runEvalTask(task, { modelId: "fake", outDir, model: edit });
+    expect(result.passed).toBe(true);
+    expect(result.patchFile).toBe(join(outDir, `${task.id}.patch`));
+    const patch = readFileSync(result.patchFile as string, "utf8");
+    expect(patch).toContain("diff --git a/src/math.js b/src/math.js");
+    expect(patch).toContain("+exports.mul = (a, b) => a * b;");
+    // The task's tests were in the copy from the start: they are not the agent's change.
+    expect(patch).not.toContain("mul.test.js");
+    // A second run gets the next name; a run that changes nothing has no patch.
+    const again = await runEvalTask(task, { modelId: "fake", outDir, model: edit });
+    expect(again.patchFile).toBe(join(outDir, `${task.id}-2.patch`));
+    const idle = await runEvalTask(task, {
+      modelId: "fake",
+      outDir,
+      model: () => new FakeModelClient([reply([text("Nothing to do.")])]),
+    });
+    expect(idle.patchFile).toBeUndefined();
+    expect(
+      readdirSync(outDir)
+        .filter((n) => n.endsWith(".patch"))
+        .sort(),
+    ).toEqual([`${task.id}-2.patch`, `${task.id}.patch`]);
   }, 60_000);
 
   it("fails a repo task when the agent changes the task's tests", async () => {
