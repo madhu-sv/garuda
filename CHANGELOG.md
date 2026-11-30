@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.22.0 (2026-11-30)
+
+The chat redraws cleanly when the window changes size, and Flutter projects get a profile. For
+evals: a blind review of patches (would you merge it as it is?), the first benchmark against
+Claude Code on a real project (10 picocli bug fixes: no clear difference), and a new held-out set
+that Haiku 5.5 passes half the time. The second held-out set is now the `advanced` dev suite.
 
 - Docs: the repo-suite example for Gradle no longer uses `--offline`, and says which JDK to use
   (the picocli benchmark: older commits need plugins that are not in the cache yet).

@@ -1,2 +1,2 @@
 /** The Garuda version. A test checks that it matches package.json. */
-export const VERSION = "0.21.1";
+export const VERSION = "0.22.0";
