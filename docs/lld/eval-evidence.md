@@ -350,6 +350,22 @@ till to pence") gets the whole migration. So the two migrations now have bug-rep
 (the user, 2026-11-24), with the same code, traps and checks: `held-out-pence` names one
 invoice's net, and `held-out-async-store` names one failing test file.
 
+#### Pilot 3 (2026-11-24)
+
+Haiku 5.5, five runs per task, the two bug-report prompts.
+
+| Task | Passes | What failed |
+| --- | --- | --- |
+| `held-out-pence` | 2 of 5 | Each run fixed only some of the README's rules. All three missed the loyalty points; two missed `parsePrice`, and one the CSV and JSON output. One run saw that `parsePrice` was wrong and left it, because no visible test used it. |
+| `held-out-async-store` | 4 of 4 scored | One run wrote `constructor(private readonly kv: AsyncKV)` and checked it with `npx tsx`, which passed. The check runs `node --test`, which strips types and refuses a parameter property. |
+
+The bug-report prompt worked: `held-out-pence` went from 5 of 5 to 2 of 5. The async-store
+failure was the task's fault: nothing in the project said how its tests run. Its README now says
+so ("Node runs the TypeScript as it is, with only its types removed"), and the run does not count.
+
+The six candidates so far: test-count 0/5, deny-links 2/5, kitty-protocol 4/5, dst-report 0/5,
+pence 2/5, async-store 4/4: 12 of 29 scored runs (41%).
+
 A pilot run decides which candidates stay: the aim is a set that Haiku 5.5 passes 30–70%, so that a
 better prompt or agent can show more passes. Every failure is read: a task fault is fixed, not
 counted.

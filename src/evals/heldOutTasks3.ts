@@ -1487,6 +1487,9 @@ const asyncStore: EvalTask = {
       "Storage moves to the new driver in `src/driver.ts`, where every call is asynchronous (a network",
       "round trip in production). `Store` takes a driver, and every function that reads or writes the",
       "store becomes async. The driver itself does not change.",
+      "",
+      "Run the tests with `node --test`. Node runs the TypeScript as it is, with only its types removed:",
+      "it does not run TypeScript syntax that emits code, such as parameter properties or enums.",
     ),
     "package.json": NODE_PKG,
     "src/admin.ts": lines(

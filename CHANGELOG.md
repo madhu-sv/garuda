@@ -14,6 +14,9 @@
   change, so their pilot 1 results no longer count. Two new migrations: `held-out-pence` (float
   pounds to integer pence, with rules only the README states) and `held-out-async-store` (every
   caller of the store becomes async, including those the visible tests do not reach).
+- Evals: pilot 3: `held-out-pence` 2 of 5 with its bug-report prompt (was 5 of 5). One
+  `held-out-async-store` failure was the task's: its README now says the tests run with
+  `node --test`, which removes types only (no parameter properties). Its hash changes.
 - Evals: after pilot 2 (12 of 20), `held-out-pence` and `held-out-async-store` (each 5 of 5) get
   bug-report prompts that name one instance: one invoice's net, and one failing test file. The code,
   traps and checks do not change; the hashes do, so their pilot 2 results no longer count.

@@ -37,7 +37,7 @@ const HELD_OUT_HASHES: Record<string, string> = {
   "held-out-kitty-protocol": "8a97c781d43bf2bbf9826f7f8902f89a8899d49fde07dc624f861265aa971944",
   "held-out-dst-report": "422bca1a8b3e4a7096dd2bd5977374fa7f01757d02936d5b226a3b5949cd6bb0",
   "held-out-pence": "ce8df149e1ae6e7ade18baf12145502bc296755c7c350f00138b48ad5193b2a5",
-  "held-out-async-store": "224cd89d0ee5d122f87b4ce5071b7afb9765f044156a65abac59633dac8e81a0",
+  "held-out-async-store": "a87e68537117830bdd806e76ce2802fe2d523899e8e6e83071c2e8ec5e54054c",
 };
 
 const { status, ready, skipNote } = await toolchainReadiness();
