@@ -1,0 +1,35 @@
+diff --git a/src/main/java/picocli/CommandLine.java b/src/main/java/picocli/CommandLine.java
+index 83cc780..3dcec61 100644
+--- a/src/main/java/picocli/CommandLine.java
++++ b/src/main/java/picocli/CommandLine.java
+@@ -16156,12 +16156,13 @@ public class CommandLine {
+ 
+             StringBuilder sb = new StringBuilder();
+             for (ArgGroupSpec group : groups) {
+-                List<OptionSpec> groupOptions = new ArrayList<OptionSpec>(group.allOptionsNested());
++                List<OptionSpec> groupOptions = new ArrayList<OptionSpec>();
++                List<PositionalParamSpec> groupPositionals = new ArrayList<PositionalParamSpec>();
++                collectSectionArgs(group, true, groupOptions, groupPositionals);
+                 if (optionSort != null) { Collections.sort(groupOptions, optionSort); }
+                 groupOptions.removeAll(done);
+                 done.addAll(groupOptions);
+ 
+-                List<PositionalParamSpec> groupPositionals = new ArrayList<PositionalParamSpec>(group.allPositionalParametersNested());
+                 groupPositionals.removeAll(done);
+                 done.addAll(groupPositionals);
+ 
+@@ -16175,6 +16176,14 @@ public class CommandLine {
+             return sb.toString();
+         }
+ 
++        // subgroups that have their own heading are rendered in their own section, so their args are not collected here
++        private static void collectSectionArgs(ArgGroupSpec group, boolean isRoot, List<OptionSpec> options, List<PositionalParamSpec> positionals) {
++            if (!isRoot && group.heading() != null) { return; }
++            options.addAll(group.options());
++            positionals.addAll(group.positionalParameters());
++            for (ArgGroupSpec sub : group.subgroups()) { collectSectionArgs(sub, false, options, positionals); }
++        }
++
+         /** Returns the list of {@code ArgGroupSpec} instances in this command that have a non-{@code null} heading, most deeply nested argument groups first.
+          * @see #optionListGroupSections()
+          * @since 4.4 */

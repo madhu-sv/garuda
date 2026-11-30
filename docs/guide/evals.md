@@ -303,6 +303,9 @@ with `garuda eval review --resume .garuda/evals/review-<id>`. `review.md` then c
 folders: tests passed, accepted unchanged (with an interval), after edits, rejected, the cost per
 accepted patch, and the review time. A run that failed its tests counts as not accepted.
 
+The first such benchmark, 10 picocli bug fixes against Claude Code, is in
+[Repo benchmark: picocli](../quality-baseline/repo-bench-picocli.md).
+
 Say who reviews with `--reviewer`: `human` (the default), `model` for an AI review, or
 `model-checked` for an AI review whose verdicts a person then checked. Review time appears only
 for a person who reads at the terminal: with a model, or with answers piped in, `review.md` leaves

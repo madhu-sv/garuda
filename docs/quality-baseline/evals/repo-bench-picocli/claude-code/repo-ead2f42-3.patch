@@ -1,0 +1,13 @@
+diff --git a/src/main/java/picocli/CommandLine.java b/src/main/java/picocli/CommandLine.java
+index 5eb87f5..8a881ca 100644
+--- a/src/main/java/picocli/CommandLine.java
++++ b/src/main/java/picocli/CommandLine.java
+@@ -15494,7 +15494,7 @@ public class CommandLine {
+                 Collections.sort(options, optionSort);// iterate in specified sort order
+             }
+             options.removeAll(done);
+-            if (clusterBooleanOptions) { // cluster all short boolean options into a single string
++            if (clusterBooleanOptions && commandSpec.parser().posixClusteredShortOptionsAllowed()) { // cluster all short boolean options into a single string
+                 List<OptionSpec> booleanOptions = new ArrayList<OptionSpec>();
+                 StringBuilder clusteredRequired = new StringBuilder("-");
+                 StringBuilder clusteredOptional = new StringBuilder("-");

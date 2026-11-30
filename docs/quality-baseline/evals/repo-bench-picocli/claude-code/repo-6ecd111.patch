@@ -1,0 +1,111 @@
+diff --git a/src/main/java/picocli/CommandLine.java b/src/main/java/picocli/CommandLine.java
+index 14c7d9e..984dabf 100644
+--- a/src/main/java/picocli/CommandLine.java
++++ b/src/main/java/picocli/CommandLine.java
+@@ -6478,7 +6478,7 @@ public class CommandLine {
+             public CommandLine removeSubcommand(String name) {
+                 String actualName = name;
+                 if (parser().abbreviatedSubcommandsAllowed()) {
+-                    actualName = AbbreviationMatcher.match(commands.keySet(), name, subcommandsCaseInsensitive(), commandLine);
++                    actualName = AbbreviationMatcher.match(commands, name, subcommandsCaseInsensitive(), commandLine).getFullName();
+                 }
+ 
+                 Set<String> removedNames = new TreeSet<String>();
+@@ -13319,7 +13319,7 @@ public class CommandLine {
+ 
+                 // if we find another command, we are done with the current command
+                 if (commandSpec.parser().abbreviatedSubcommandsAllowed()) {
+-                    arg = AbbreviationMatcher.match(commandSpec.subcommands().keySet(), arg, commandSpec.subcommandsCaseInsensitive(), CommandLine.this);
++                    arg = AbbreviationMatcher.match(commandSpec.subcommands(), arg, commandSpec.subcommandsCaseInsensitive(), CommandLine.this).getFullName();
+                 }
+                 if (commandSpec.subcommands().containsKey(arg)) {
+                     CommandLine subcommand = commandSpec.subcommands().get(arg);
+@@ -13344,17 +13344,17 @@ public class CommandLine {
+                 // A single option may be without option parameters, like "-v" or "--verbose" (a boolean value),
+                 // or an option may have one or more option parameters.
+                 // A parameter may be attached to the option.
+-                Set<String> aggregatedOptionNames = new LinkedHashSet<String>();
++                Map<String, Object> aggregatedOptionNames = new LinkedHashMap<String, Object>();
+                 if (commandSpec.parser().abbreviatedOptionsAllowed()) {
+-                    aggregatedOptionNames.addAll(commandSpec.optionsMap().keySet());
+-                    aggregatedOptionNames.addAll(commandSpec.negatedOptionsMap().keySet());
+-                    arg = AbbreviationMatcher.match(aggregatedOptionNames, arg, commandSpec.optionsCaseInsensitive(), CommandLine.this);
++                    aggregatedOptionNames.putAll(commandSpec.optionsMap());
++                    aggregatedOptionNames.putAll(commandSpec.negatedOptionsMap());
++                    arg = AbbreviationMatcher.match(aggregatedOptionNames, arg, commandSpec.optionsCaseInsensitive(), CommandLine.this).getFullName();
+                 }
+                 LookBehind lookBehind = LookBehind.SEPARATE;
+                 int separatorIndex = arg.indexOf(separator);
+                 if (separatorIndex > 0) {
+                     String key = arg.substring(0, separatorIndex);
+-                    key = AbbreviationMatcher.match(aggregatedOptionNames, key, commandSpec.optionsCaseInsensitive(), CommandLine.this); //#1159, #1162
++                    key = AbbreviationMatcher.match(aggregatedOptionNames, key, commandSpec.optionsCaseInsensitive(), CommandLine.this).getFullName(); //#1159, #1162
+                     // be greedy. Consume the whole arg as an option if possible.
+                     if (isStandaloneOption(key) && isStandaloneOption(arg)) {
+                         tracer.warn("Both '%s' and '%s' are valid option names in %s. Using '%s'...%n", arg, key, getCommandName(), arg);
+@@ -14823,8 +14823,8 @@ public class CommandLine {
+                 Map<String, CommandLine> parentSubcommands = parent.getCommandSpec().subcommands();
+                 String fullName = commands;
+                 if (parent.isAbbreviatedSubcommandsAllowed()) {
+-                    fullName = AbbreviationMatcher.match(parentSubcommands.keySet(), fullName,
+-                            parent.isSubcommandsCaseInsensitive(), self);
++                    fullName = AbbreviationMatcher.match(parentSubcommands, fullName,
++                            parent.isSubcommandsCaseInsensitive(), self).getFullName();
+                 }
+                 CommandLine subcommand = parentSubcommands.get(fullName);
+                 if (subcommand != null) {
+@@ -18428,17 +18428,35 @@ public class CommandLine {
+             return str;
+         }
+ 
+-        /** Returns the non-abbreviated name if found, otherwise returns the specified original abbreviation value. */
+-        public static String match(Set<String> set, String abbreviation, boolean caseInsensitive, CommandLine source) {
+-            if (set.contains(abbreviation) || set.isEmpty()) { // return exact match
+-                return abbreviation;
++        /** The result of an abbreviation match: the full (non-abbreviated) name and the value it maps to, if any. */
++        static class MatchResult<T> {
++            private final String fullName;
++            private final T value;
++            MatchResult(String fullName, T value) { this.fullName = fullName; this.value = value; }
++            public String getFullName() { return fullName; }
++            public T getValue() { return value; }
++        }
++
++        /** Returns the non-abbreviated name if found, otherwise returns the specified original abbreviation value.
++         * Names that map to the same value object (aliases) are considered a single match. */
++        public static <T> MatchResult<T> match(Map<String, T> map, String abbreviation, boolean caseInsensitive, CommandLine source) {
++            if (map.containsKey(abbreviation) || map.isEmpty()) { // return exact match
++                return new MatchResult<T>(abbreviation, map.get(abbreviation));
+             }
+             List<String> abbreviatedKeyChunks = splitIntoChunks(abbreviation, caseInsensitive);
+             List<String> candidates = new ArrayList<String>();
+-            for (String key : set) {
+-                List<String> keyChunks = splitIntoChunks(key, caseInsensitive);
++            List<T> candidateValues = new ArrayList<T>();
++            for (Map.Entry<String, T> entry : map.entrySet()) {
++                List<String> keyChunks = splitIntoChunks(entry.getKey(), caseInsensitive);
+                 if (matchKeyChunks(abbreviatedKeyChunks, keyChunks, caseInsensitive)) {
+-                    candidates.add(key);
++                    boolean seen = false;
++                    for (T v : candidateValues) {
++                        if (v == entry.getValue()) { seen = true; break; }
++                    }
++                    if (!seen) {
++                        candidates.add(entry.getKey());
++                        candidateValues.add(entry.getValue());
++                    }
+                 }
+             }
+             if (candidates.size() > 1) {
+@@ -18446,7 +18464,10 @@ public class CommandLine {
+                 throw new ParameterException(source, "Error: '" + abbreviation + "' is not unique: it matches '" +
+                         str.substring(1, str.length() - 1).replace(", ", "', '") + "'");
+             }
+-            return candidates.isEmpty() ? abbreviation : candidates.get(0); // return the original if no match found
++            if (candidates.isEmpty()) { // return the original if no match found
++                return new MatchResult<T>(abbreviation, null);
++            }
++            return new MatchResult<T>(candidates.get(0), candidateValues.get(0));
+         }
+ 
+         private static boolean matchKeyChunks(List<String> abbreviatedKeyChunks, List<String> keyChunks, boolean caseInsensitive) {

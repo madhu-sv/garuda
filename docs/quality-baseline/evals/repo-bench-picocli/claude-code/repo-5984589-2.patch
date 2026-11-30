@@ -1,0 +1,12 @@
+diff --git a/src/main/java/picocli/CommandLine.java b/src/main/java/picocli/CommandLine.java
+index 8c98f74..3b55427 100644
+--- a/src/main/java/picocli/CommandLine.java
++++ b/src/main/java/picocli/CommandLine.java
+@@ -9513,6 +9513,7 @@ public class CommandLine {
+                     setTypeInfo(original.typeInfo);
+                     converters = original.converters;
+                     defaultValue = original.defaultValue;
++                    mapFallbackValue = original.mapFallbackValue;
+                     annotatedElement = original.annotatedElement;
+                     initialValue = original.initialValue;
+                     initialValueState = original.initialValueState;

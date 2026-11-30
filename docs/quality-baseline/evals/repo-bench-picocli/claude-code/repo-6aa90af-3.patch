@@ -1,0 +1,14 @@
+diff --git a/src/main/java/picocli/CommandLine.java b/src/main/java/picocli/CommandLine.java
+index ff19bb7..aa0a55d 100644
+--- a/src/main/java/picocli/CommandLine.java
++++ b/src/main/java/picocli/CommandLine.java
+@@ -14226,7 +14226,8 @@ public class CommandLine {
+             String value = noMoreValues ? null : args.pop();
+             String quotedValue = value;
+             if (commandSpec.parser().trimQuotes() && !alreadyUnquoted) {value = unquote(value);}
+-            Range arity = argSpec.arity().isUnspecified ? derivedArity : argSpec.arity(); // #509
++            boolean initializingDefault = !argSpec.arity().isUnspecified && derivedArity.min > argSpec.arity().min; // #2380 applyDefault forces min >= 1
++            Range arity = argSpec.arity().isUnspecified || initializingDefault ? derivedArity : argSpec.arity(); // #509
+             if (arity.max == 0 && !arity.isUnspecified && lookBehind == LookBehind.ATTACHED_WITH_SEPARATOR) { // #509
+                 throw new MaxValuesExceededException(CommandLine.this, optionDescription("", argSpec, 0) +
+                         " should be specified without '" + value + "' parameter");

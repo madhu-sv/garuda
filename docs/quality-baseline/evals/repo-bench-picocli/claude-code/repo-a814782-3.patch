@@ -1,0 +1,23 @@
+diff --git a/src/main/java/picocli/CommandLine.java b/src/main/java/picocli/CommandLine.java
+index 83cc780..4bfb98a 100644
+--- a/src/main/java/picocli/CommandLine.java
++++ b/src/main/java/picocli/CommandLine.java
+@@ -16158,10 +16158,16 @@ public class CommandLine {
+             for (ArgGroupSpec group : groups) {
+                 List<OptionSpec> groupOptions = new ArrayList<OptionSpec>(group.allOptionsNested());
+                 if (optionSort != null) { Collections.sort(groupOptions, optionSort); }
++                List<PositionalParamSpec> groupPositionals = new ArrayList<PositionalParamSpec>(group.allPositionalParametersNested());
++                // args of nested groups that have their own section are rendered there, regardless of ordering
++                for (ArgGroupSpec other : groups) {
++                    if (other != group && other.isSubgroupOf(group)) {
++                        groupOptions.removeAll(other.allOptionsNested());
++                        groupPositionals.removeAll(other.allPositionalParametersNested());
++                    }
++                }
+                 groupOptions.removeAll(done);
+                 done.addAll(groupOptions);
+-
+-                List<PositionalParamSpec> groupPositionals = new ArrayList<PositionalParamSpec>(group.allPositionalParametersNested());
+                 groupPositionals.removeAll(done);
+                 done.addAll(groupPositionals);
+ 

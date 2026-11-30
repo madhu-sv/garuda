@@ -1,0 +1,24 @@
+diff --git a/RELEASE-NOTES.md b/RELEASE-NOTES.md
+index 279db3c..29e5180 100644
+--- a/RELEASE-NOTES.md
++++ b/RELEASE-NOTES.md
+@@ -23,6 +23,7 @@ Artifacts in this release are signed by Remko Popma (6601 E5C0 8DCC BB96).
+ 
+ ## <a name="4.7.6-fixes"></a> Fixed issues
+ 
++* [#2058] Bugfix: `defaultValue` should not be applied in addition to user-specified value for options with a custom `IParameterConsumer`.
+ * [#2047] DEP: Bump andymckay/append-gist-action from 1fbfbbce708a39bd45846f0955ed5521f2099c6d to 6e8d64427fe47cbacf4ab6b890411f1d67c07f3e
+ * [#2091] DEP: Bump actions/checkout from 3.5.2 to 3.6.0
+ * [#2085] DEP: Bump github/codeql-action from 2.3.5 to 2.21.4
+diff --git a/src/main/java/picocli/CommandLine.java b/src/main/java/picocli/CommandLine.java
+index 0dc6cdc..391b4af 100644
+--- a/src/main/java/picocli/CommandLine.java
++++ b/src/main/java/picocli/CommandLine.java
+@@ -14153,6 +14153,7 @@ public class CommandLine {
+ 
+             if (argSpec.parameterConsumer() != null) {
+                 argSpec.parameterConsumer().consumeParameters(args, argSpec, commandSpec);
++                addToInitialized(argSpec, initialized); // #2058 do not apply default value in addition to consumed values
+                 return args.size() - originalSize;
+             }
+             boolean consumeOnlyOne = commandSpec.parser().aritySatisfiedByAttachedOptionParam() && lookBehind.isAttached();
