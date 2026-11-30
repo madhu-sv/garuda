@@ -10,6 +10,9 @@ The paired 95% interval of the difference reaches from Claude Code 33 points beh
 ahead, so it contains zero. Cost per accepted patch was $0.16 against $0.20, also within the
 interval. Garuda's median run took 62 s, Claude Code's 105 s.
 
+The write-up for readers who use agents is the blog post
+[Green tests, mergeable patches](https://madhu-sv.github.io/garuda/blog/green-tests-mergeable-patches/).
+
 **The review was an AI review that a person checked, not a human review.** The AI was OpenAI's
 `gpt-6.2-astra`, a model from another vendor than the agents' Sonnet 5.5. See
 [The review](#the-review). The raw files are in

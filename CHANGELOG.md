@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Blog: "Green tests, mergeable patches": the picocli benchmark for engineers who use agents. Of 49
+  passing patches, 53% could be merged as they were and 24% were wrong; Garuda and Claude Code
+  show no clear difference.
+- The Homebrew formula in the repository names 0.22.0 and its tarball hash.
+
 ## 0.22.0 (2026-11-30)
 
 The chat redraws cleanly when the window changes size, and Flutter projects get a profile. For
