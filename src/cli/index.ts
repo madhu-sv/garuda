@@ -72,6 +72,8 @@ interface Options {
   at?: string;
   /** The launchd agent started this run (0.7): remove the agent at the end. */
   fromLaunchd?: boolean;
+  /** `garuda jobs recover <job>` (P0 1): finish an interrupted job; keep or again, or neither. */
+  recover?: { choice: "keep" | "again" | undefined };
 }
 
 async function main(): Promise<void> {
@@ -300,6 +302,44 @@ async function main(): Promise<void> {
     );
 
   program
+    .command("jobs")
+    .description(
+      "the scheduled jobs of this project: list them, or status, stop, retry or recover one",
+    )
+    .argument("[action]", "status | stop | retry | recover (none: the list)")
+    .argument("[job-id]", "the job id")
+    .option("--keep", "recover: commit what an interrupted change left, then check and report")
+    .option("--again", "recover: drop what an interrupted change left, and run the change again")
+    .action(
+      async (
+        action: string | undefined,
+        id: string | undefined,
+        options: { keep?: boolean; again?: boolean },
+      ) => {
+        if (action === "recover") {
+          if (id === undefined) {
+            program.error("garuda jobs recover <job-id>");
+            return;
+          }
+          if (options.keep === true && options.again === true) {
+            program.error("Choose one: --keep or --again.");
+          }
+          const choice =
+            options.keep === true ? "keep" : options.again === true ? "again" : undefined;
+          process.exitCode = await start({ job: id, recover: { choice } }, program);
+          return;
+        }
+        const { jobsCommand } = await import("./jobsCommand.js");
+        process.exitCode = await jobsCommand(
+          realpathSync(process.cwd()),
+          action,
+          id,
+          new PlainRenderer(),
+        );
+      },
+    );
+
+  program
     .command("night")
     .description(
       "run this project's night queue (jobs from /schedule), up to 3 at a time, then write one digest",
@@ -366,6 +406,7 @@ async function start(options: Options, program: Command): Promise<number> {
   // A scheduled job (0.7): the runtime works in the job's worktree; the session stays in this project.
   let job: import("./jobCommand.js").PreparedJob | undefined;
   let jobGuard: (() => void) | undefined;
+  let jobStopRequested = false;
   if (options.job !== undefined) {
     const { prepareJob } = await import("./jobCommand.js");
     const prepared = await prepareJob(
@@ -376,9 +417,16 @@ async function start(options: Options, program: Command): Promise<number> {
       undefined,
       { fromLaunchd: options.fromLaunchd === true },
       homedir(),
+      options.recover,
     );
     if (typeof prepared === "number") return prepared;
     job = prepared;
+    // P0 1: `garuda jobs stop` sends SIGTERM. The turn then stops as on Ctrl-C, and the job
+    // records "stopped" with its work committed. Before the turn, the run stops at the turn.
+    process.on("SIGTERM", () => {
+      jobStopRequested = true;
+      process.emit("SIGINT");
+    });
     // From here the job is "running". If Garuda stops before finishJob (a bad model setting, a
     // broken team policy, an error), mark it failed on the way out (0.14.1, review).
     const { failJobSync } = await import("../jobs/job.js");
@@ -665,18 +713,24 @@ async function start(options: Options, program: Command): Promise<number> {
       }
       if (resolved.kind === "prompt") prompt = resolved.prompt;
     }
-    // Proof of work (0.11): the job's tests at its base, before the turn.
-    if (job !== undefined) {
+    // Proof of work (0.11): the job's tests at its base, before the turn. P0 1: a recovery that
+    // has them, or skips the turn, does not run them again.
+    const { phaseOf } = await import("../jobs/job.js");
+    const { skipsTurn } = await import("./jobCommand.js");
+    const skipTurn = job !== undefined && skipsTurn(job);
+    if (job !== undefined && !skipTurn && phaseOf(job.job, "tests-before") === undefined) {
       const { testsBefore } = await import("./jobCommand.js");
       await testsBefore(job, runtime, renderer);
     }
-    const outcome = await runTurnInTerminal(
-      runtime,
-      terminalApprover,
-      output ?? renderer,
-      prompt,
-      exitNow,
-    );
+    if (skipTurn) {
+      await runtime.close();
+      const { finishJob } = await import("./jobCommand.js");
+      await finishJob(job as NonNullable<typeof job>, undefined, runtime, renderer);
+      return 0;
+    }
+    const outcome: TurnOutcome = jobStopRequested
+      ? { kind: "interrupted" }
+      : await runTurnInTerminal(runtime, terminalApprover, output ?? renderer, prompt, exitNow);
     await runtime.close();
     finish(outcome);
     if (job !== undefined) {

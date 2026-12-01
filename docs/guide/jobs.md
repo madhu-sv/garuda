@@ -46,6 +46,25 @@ A plan can run later, with nobody at the keyboard: for example overnight.
   a job that still runs goes on with the normal API. The run prints the batch id and a line per minute
   of waiting.
 
+### When a job stops part way (P0)
+
+A job records each phase as it ends: prepared, tests before, the change, the commit, the checks,
+the report. One runner owns a job at a time: a second `garuda run`, or a second `garuda night`,
+says who holds it and leaves it alone. If Garuda stops during a run (a crash, a kill, a closed
+laptop), the job shows as "interrupted", with its last finished phase.
+
+| Command | What it does |
+| --- | --- |
+| `garuda jobs` | Lists the jobs, with their state and last phase. |
+| `garuda jobs status <id>` | The state, the runner, each finished phase and the next step. |
+| `garuda jobs stop <id>` | Stops a running job. It commits what it has and records "stopped". |
+| `garuda jobs recover <id>` | Finishes an interrupted job from its last phase, with no second commit. |
+| `garuda jobs recover <id> --keep` | The change itself was interrupted: commit what the worktree holds. The verdict says the change did not finish. |
+| `garuda jobs recover <id> --again` | The change itself was interrupted: drop what it left and run the change again. |
+| `garuda jobs retry <id>` | A failed, stopped or interrupted job is scheduled again. The branch keeps its commits. |
+
+None of these needs an edit of the job's JSON.
+
 ### The night shift (0.11)
 
 Each `/schedule` also puts the job in the project's night queue. `garuda night --at 01:00` waits, then

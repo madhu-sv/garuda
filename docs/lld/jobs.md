@@ -62,6 +62,36 @@ checks it again (schema, id, root, rules).
 | `test`, `review` | Proof of work (0.11): the test command run before and after (absent: none); the review (default true). |
 | `status`, `error`, `startedAt`, `endedAt`, `result` | `scheduled` → `running` → `done`, `stopped` (Ctrl-C) or `failed`. A job never stays `running` with nothing running (0.14.1, review): when `garuda run` stops between `prepareJob` and `finishJob`, a process `exit` handler marks it `failed` (`failJobSync`, with `error`); after each night job process, `settleJob` does the same for a killed one. `links` are single folder names in the root; the result: stop reason, steps, tokens, cost, time, session, commit, files with line counts, denied calls, the agent's last answer. |
 
+## The claim, the phases and recovery (wishlist P0 1)
+
+Designed in [jobs-p0.md](jobs-p0.md#1-a-job-that-survives-a-crash); built as follows.
+
+- `jobs/claim.ts`: `claimJob` makes `.garuda/jobs/<id>.lock` with `open(…, "wx")` (pid, host, start,
+  a random token). Of two runners in one tick, one gets `EEXIST`. A claim on this host whose pid is
+  gone (`kill(pid, 0)`: `ESRCH`) is stale and taken over once; a claim from another host never is.
+  The process releases its claims on `exit` (one listener), and `release` removes only its own
+  file (the token). `claimState`: none, held, stale, elsewhere.
+- `job.ts`: `phases` (`prepared`, `tests-before`, `change`, `committed`, `checked`, `reported`),
+  each `{ name, endedAt, detail? }`, saved by `recordPhase` as it ends. `testsBefore` is saved
+  with its phase, and `result` with `change`, so a recovery has the turn's usage and answer.
+- `prepareJob`: the claim first. A job that says "running" with a stale claim is interrupted: a
+  plain run refuses and names `garuda jobs recover` and `retry`. A new run resets the worktree to
+  its branch head and starts a new list of phases.
+- `recoverPlan` (pure): `change` recorded → `resume` (no turn; the missing phases run; a
+  `committed` record means no second commit). Interrupted during the change → the user picks
+  `--keep` (commit what is there; a STOP flag "the change did not finish") or `--again` (reset to the
+  branch, keep `prepared` and `tests-before`, run the turn). No `tests-before` → `again`. No phases
+  (an old job) → refused, with `retry`.
+- `finishJob` takes no outcome in a recovery that skips the turn. Status: `error` → failed,
+  `interrupted` → stopped, otherwise done.
+- `jobs/control.ts`: `shownStatus` ("running" with no live claim is "interrupted", a word for
+  display), `jobStatusText`, `stopJob` (SIGTERM to the claim's pid on this host; the runner turns
+  SIGTERM into its Ctrl-C path, so the turn stops and the job records "stopped"), `retryJob` (failed,
+  stopped or interrupted → scheduled; phases, result and error cleared; the branch kept).
+- `cli/jobsCommand.ts`: `garuda jobs [status|stop|retry] <id>`; `garuda jobs recover <id> [--keep
+  | --again]` runs through the job runner. `/jobs` shows the state and the last phase.
+- `night.ts`: `settleJob` does not fail a job that another runner holds (it lost the claim race).
+
 ## Making a job (`/schedule [HH:MM]`)
 
 - Needs a finished plan: `Runtime.runTurn` keeps the last assistant text of a plan-mode turn that ended
@@ -81,7 +111,8 @@ checks it again (schema, id, root, rules).
 
 ## Running a job (`garuda run <id> [--at HH:MM] [-m model]`)
 
-1. `prepareJob`: load; refuse `running` (a crash leaves it; the message says how to reset) and `done`.
+1. `prepareJob`: load; refuse `done`; claim the job (P0 1, above); refuse an interrupted job
+   unless it is a recovery.
    `--at` waits until the next HH:MM in local time (Ctrl-C cancels; the job stays scheduled).
 2. The worktree: `git worktree add -b <branch> <worktree> <base>` (or the existing branch after an earlier
    run); symlinks for the links.

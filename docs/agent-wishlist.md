@@ -25,7 +25,7 @@ OpenCode V2, and Codex (CLI, desktop and platform), as their documents were on 2
 
 Ship these four as one milestone.
 
-1. **A job that survives a crash.** One runner claims a job, and the claim is atomic. The job
+1. **A job that survives a crash.** *Built (unreleased): [design](lld/jobs-p0.md), [as built](lld/jobs.md#the-claim-the-phases-and-recovery-wishlist-p0-1).* One runner claims a job, and the claim is atomic. The job
    records each phase when it ends: preparation, the first test run, the change, the checks, the
    report. The CLI shows a job's status and can stop, retry and recover it. It reuses the
    worktree, the job file and the session journal that exist today.

@@ -32,6 +32,27 @@ const testRun = z.object({
   tail: z.string(),
 });
 
+/**
+ * The phases of a run (wishlist P0 1, docs/lld/jobs-p0.md), in order. Each is recorded when it
+ * ends, so a crash leaves the last finished phase, and recovery starts after it.
+ */
+export const JOB_PHASES = [
+  "prepared",
+  "tests-before",
+  "change",
+  "committed",
+  "checked",
+  "reported",
+] as const;
+export type JobPhase = (typeof JOB_PHASES)[number];
+
+const phaseRecord = z.object({
+  name: z.enum(JOB_PHASES),
+  endedAt: z.string(),
+  /** prepared: the worktree's HEAD; change: the stop reason; committed: the commit or "none". */
+  detail: z.string().max(200).optional(),
+});
+
 const resultSchema = z.object({
   stopReason: z.string(),
   steps: z.number(),
@@ -156,6 +177,10 @@ const jobSchema = z.object({
   /** The launchd agent that starts the job (macOS), while it is installed. */
   launchd: z.object({ label: z.string(), plist: z.string(), when: z.string() }).optional(),
   status: z.enum(JOB_STATUSES),
+  /** The tests at the base, before the change (0.11; saved with the phase since P0 1). */
+  testsBefore: testRun.optional(),
+  /** The phases this run finished (P0 1). A retry or a new run starts a new list. */
+  phases: z.array(phaseRecord).optional(),
   /** Why a job failed before its turn ended (0.14.1, review). */
   error: z.string().max(2_000).optional(),
   startedAt: z.string().optional(),
@@ -170,6 +195,29 @@ export function parseJob(json: unknown): Job {
   return jobSchema.parse(json);
 }
 export type JobResult = z.infer<typeof resultSchema>;
+export type PhaseRecord = z.infer<typeof phaseRecord>;
+
+/** The last phase the run finished, or undefined. */
+export function lastPhase(job: Job): PhaseRecord | undefined {
+  return job.phases?.at(-1);
+}
+
+/** The record of one phase, when the run finished it. */
+export function phaseOf(job: Job, name: JobPhase): PhaseRecord | undefined {
+  return job.phases?.find((p) => p.name === name);
+}
+
+/** Record that a phase ended, and save the job at once (temp file and rename). */
+export async function recordPhase(job: Job, name: JobPhase, detail?: string): Promise<void> {
+  const phases = (job.phases ?? []).filter((p) => p.name !== name);
+  phases.push({
+    name,
+    endedAt: new Date().toISOString(),
+    ...(detail === undefined ? {} : { detail: detail.slice(0, 200) }),
+  });
+  job.phases = phases;
+  await saveJob(job);
+}
 
 /** A job id that sorts by time: 20260927-2300-a1b2. */
 export function newJobId(now: Date = new Date()): string {
@@ -203,9 +251,16 @@ export function failJobSync(job: Job, error: string): void {
  * After a job process ended: a job that is still "running" never finished (the process was
  * killed, for example at the night shift's 24-hour limit). Mark it failed (0.14.1, review).
  */
-export async function settleJob(root: string, id: string, exitCode: number | null): Promise<void> {
+export async function settleJob(
+  root: string,
+  id: string,
+  exitCode: number | null,
+  /** P0 1: true while another runner holds the job's claim; then it is not ours to fail. */
+  claimedElsewhere: () => boolean = () => false,
+): Promise<void> {
   const job = await loadJob(root, id).catch(() => undefined);
   if (job?.status !== "running") return;
+  if (claimedElsewhere()) return;
   failJobSync(
     job,
     `The job process ended (exit code ${exitCode ?? "none"}) before the job finished. See ${JOBS_DIR}/${id}.log.`,

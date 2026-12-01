@@ -424,6 +424,7 @@ async function jobsCommand(runtime: Runtime, renderer: Renderer, id: string): Pr
     return;
   }
   const jobs = await listJobs(runtime.root);
+  const { jobStateLine } = await import("../../jobs/control.js");
   const { defaultAgentEnv, nightAgentTime } = await import("../../jobs/launchd.js");
   const night = nightAgentTime(runtime.root, defaultAgentEnv());
   const nightLine =
@@ -443,7 +444,8 @@ async function jobsCommand(runtime: Runtime, renderer: Renderer, id: string): Pr
       ...jobs.map((j) => {
         const r = j.result;
         const facts = [
-          j.status,
+          // P0 1: "interrupted" for a run that stopped with no live claim, and the last phase.
+          jobStateLine(j),
           ...(j.status === "scheduled" && j.queue === true && j.launchd === undefined
             ? ["in the night queue"]
             : []),
@@ -457,7 +459,7 @@ async function jobsCommand(runtime: Runtime, renderer: Renderer, id: string): Pr
         ].join(" · ");
         return `  ${j.id}  ${j.title}\n    ${facts}`;
       }),
-      "Details: /jobs <id>. Run one: garuda run <id> [--at HH:MM]. Run the queue: garuda night [--at HH:MM].",
+      "Details: /jobs <id>. Run one: garuda run <id> [--at HH:MM]. Run the queue: garuda night [--at HH:MM]. Status, stop, retry, recover: garuda jobs.",
     ].join("\n"),
   );
 }

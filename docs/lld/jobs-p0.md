@@ -1,6 +1,7 @@
 # Jobs you can trust (wishlist P0): design
 
-Status: designed (2026-12-01), built in four steps, one patch each. The
+Status: designed (2026-12-01), built in four steps, one patch each. Item 1 is built; see
+[jobs.md](jobs.md#the-claim-the-phases-and-recovery-wishlist-p0-1). The
 [wishlist](../agent-wishlist.md) gives the four items and their "done when" tests; this document
 says how. It builds on [jobs](jobs.md) and changes no behaviour of the chat.
 

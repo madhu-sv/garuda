@@ -1,8 +1,18 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Runtime } from "../app/runtime.js";
+import { type Claim, claimJob, holderText } from "../jobs/claim.js";
 import { git as gitCommand, hostCommand, JobGitError } from "../jobs/git.js";
-import { JOBS_DIR, type Job, type JobResult, loadJob, saveJob } from "../jobs/job.js";
+import {
+  JOBS_DIR,
+  type Job,
+  type JobResult,
+  lastPhase,
+  loadJob,
+  phaseOf,
+  recordPhase,
+  saveJob,
+} from "../jobs/job.js";
 import { type AgentEnv, defaultAgentEnv, removeAgent } from "../jobs/launchd.js";
 import {
   jobVerdict,
@@ -53,6 +63,24 @@ export interface PreparedJob {
   deadline?: DeadlineClient;
   /** Proof of work (0.11): the tests at the job's base, before the turn. */
   testsBefore?: TestRun;
+  /** P0 1: this runner's claim on the job; released at the end and on exit. */
+  claim?: Claim;
+  /**
+   * P0 1: a recovery. "resume": the change ended before the crash, so no new turn. "keep": the
+   * change did not end; commit what the worktree holds, with a STOP flag. "again": the worktree
+   * went back to the branch, and the turn runs again.
+   */
+  recover?: RecoverMode;
+}
+
+export type RecoverMode = "resume" | "keep" | "again";
+
+/** What `garuda jobs recover` asks for: keep, again, or (absent) resume only. */
+export type RecoverChoice = "keep" | "again" | undefined;
+
+/** True when a recovery skips the turn: the change ended before, or "keep" takes what is there. */
+export function skipsTurn(prepared: PreparedJob): boolean {
+  return prepared.recover === "resume" || prepared.recover === "keep";
 }
 
 /** Most time for one test run of a job (0.11). */
@@ -69,7 +97,10 @@ export async function testsBefore(
   git: Executor = createExecutor("host").executor,
 ): Promise<void> {
   const { job } = prepared;
-  if (job.test === undefined) return;
+  if (job.test === undefined) {
+    await recordPhase(job, "tests-before", "no test command");
+    return;
+  }
   renderer.info(`Tests before the job: ${job.test}`);
   prepared.testsBefore = await runtime.runCheck(
     job.test,
@@ -77,6 +108,13 @@ export async function testsBefore(
     new AbortController().signal,
   );
   renderer.info(`Tests before the job: ${testSummary(prepared.testsBefore)}`);
+  await resetWorktree(git, job);
+  job.testsBefore = prepared.testsBefore;
+  await recordPhase(job, "tests-before", testSummary(prepared.testsBefore));
+}
+
+/** Put the worktree back at its branch head: no changes, no new files; the links stay. */
+async function resetWorktree(git: Executor, job: Job): Promise<void> {
   await gitCommand(git, job.worktree, ["checkout", "--", "."], { check: false });
   // Keep the links (node_modules, venvs): a symlink is not a folder, so .gitignore's
   // "node_modules/" does not protect it from clean.
@@ -98,7 +136,7 @@ async function proveJob(
     after = await runtime.runCheck(job.test, JOB_TEST_TIMEOUT_MS, signal);
     renderer.info(`Tests after the job: ${testSummary(after)}`);
   }
-  const before = prepared.testsBefore;
+  const before = prepared.testsBefore ?? job.testsBefore;
   const flags = riskFlags({
     result,
     ...(job.test === undefined ? {} : { test: job.test }),
@@ -106,6 +144,12 @@ async function proveJob(
     ...(after === undefined ? {} : { after }),
   });
   if (result.commit === undefined) flags.push({ level: "look", text: "No file changed." });
+  if (prepared.recover === "keep") {
+    flags.push({
+      level: "stop",
+      text: "The change did not finish: Garuda stopped during the turn, and recovery kept what the worktree held.",
+    });
+  }
   const proof: NonNullable<JobResult["proof"]> = {
     verdict: "needs-look",
     ...(before === undefined ? {} : { before }),
@@ -160,8 +204,10 @@ export async function prepareJob(
   launchd: LaunchdRun = {},
   /** Where approvals of project settings are pinned (~). Absent: none, so loosening parts stay off. */
   trustHome?: string,
+  /** P0 1: `garuda jobs recover`: present for a recovery, with the user's choice. */
+  recovery?: { choice: RecoverChoice },
 ): Promise<PreparedJob | number> {
-  const prepared = await prepare(mainRoot, id, at, renderer, git, trustHome);
+  const prepared = await prepare(mainRoot, id, at, renderer, git, trustHome, recovery);
   // A start from the agent that does not run (done, running, broken): the agent goes anyway.
   if (typeof prepared === "number" && launchd.fromLaunchd === true) {
     const job = await loadJob(mainRoot, id).catch(() => undefined);
@@ -183,6 +229,7 @@ async function prepare(
   renderer: Renderer,
   git: Executor,
   trustHome: string | undefined,
+  recovery: { choice: RecoverChoice } | undefined,
 ): Promise<PreparedJob | number> {
   let job: Job;
   try {
@@ -191,36 +238,69 @@ async function prepare(
     renderer.error((error as Error).message);
     return 1;
   }
-  if (job.status === "running") {
-    renderer.error(
-      `Job ${id} is marked as running. If no other garuda runs it, set "status" to "stopped" in ${JOBS_DIR}/${id}.json and try again.`,
-    );
-    return 1;
-  }
-  if (job.status === "done") {
+  if (job.status === "done" && recovery === undefined) {
     renderer.error(`Job ${id} is done. Its report: ${join(JOBS_DIR, `${id}.md`)}`);
     return 1;
   }
+  // P0 1: the claim. One runner owns the job; a claim whose process is gone is taken over.
+  const claimed = await claimJob(mainRoot, id);
+  if (!claimed.ok) {
+    renderer.error(
+      `Job ${id} is running: claimed by ${holderText(claimed.holder)}. \`garuda jobs status ${id}\` shows it; \`garuda jobs stop ${id}\` stops it.`,
+    );
+    return 1;
+  }
+  const claim = claimed.claim;
+  const refuse = (message: string): number => {
+    claim.release();
+    renderer.error(message);
+    return 1;
+  };
+  let recover: RecoverMode | undefined;
+  if (recovery === undefined) {
+    // A job left "running" whose claim was stale: Garuda stopped during the run. Recovery, not a
+    // new run, decides what happens to its work (before P0 1: a hand edit of the JSON).
+    if (job.status === "running") {
+      const last = lastPhase(job)?.name ?? "none";
+      return refuse(
+        `Job ${id} was interrupted (last finished phase: ${last}). \`garuda jobs recover ${id}\` finishes it; \`garuda jobs retry ${id}\` runs it again.`,
+      );
+    }
+  } else {
+    const plan = recoverPlan(job, recovery.choice);
+    if ("problem" in plan) return refuse(plan.problem);
+    recover = plan.mode;
+  }
   if (at !== undefined) {
     const waited = await waitUntil(at, renderer, job);
-    if (waited !== 0) return waited;
+    if (waited !== 0) {
+      claim.release();
+      return waited;
+    }
   }
   try {
     await prepareWorktree(git, job);
   } catch (error) {
     if (!(error instanceof JobGitError)) throw error;
-    renderer.error(`The job's worktree failed: ${error.message}`);
-    return 1;
+    return refuse(`The job's worktree failed: ${error.message}`);
   }
   // The write scope (0.17, T6): no links out of the worktree; folders exist for the sandbox.
   if (job.writeScope !== undefined) {
     const problem = prepareWriteScope(job.worktree, job.writeScope);
     if (problem !== undefined) {
-      renderer.error(
+      return refuse(
         `The job's write scope cannot be used: ${problem}. Fix "writeScope" in ${JOBS_DIR}/${id}.json.`,
       );
-      return 1;
     }
+  }
+  // A new run (also a retry) starts from the branch head: an interrupted run's leftovers go.
+  if (recover === undefined) await resetWorktree(git, job);
+  // P0 1, recovery "again": the turn did not end, so its half-made change goes; the branch's
+  // commits stay. The run then starts from the change, as a new one.
+  if (recover === "again") {
+    await resetWorktree(git, job);
+    job.phases = job.phases?.filter((p) => p.name === "prepared" || p.name === "tests-before");
+    delete job.result;
   }
   // The project's settings that loosen safety apply only when the user approved them (pinned for
   // the main checkout). A job has nobody to ask. Before, a job also took the project's allow rules
@@ -248,8 +328,22 @@ async function prepare(
     },
   };
   job.status = "running";
-  job.startedAt = new Date().toISOString();
+  delete job.error;
+  if (recover === undefined) {
+    // A new run starts a new record of phases.
+    job.startedAt = new Date().toISOString();
+    delete job.phases;
+    delete job.testsBefore;
+    delete job.result;
+    delete job.endedAt;
+  }
   await saveJob(job);
+  if (phaseOf(job, "prepared") === undefined) await recordPhase(job, "prepared", job.base);
+  if (recover !== undefined) {
+    renderer.info(
+      `Recovering job ${job.id} after its last finished phase (${lastPhase(job)?.name ?? "none"}): ${recoverText(recover)}`,
+    );
+  }
   renderer.info(
     `Job ${job.id}: ${job.title}\nBranch ${job.branch} · worktree ${job.worktree}\nApproved: ${job.allow.length === 0 ? "nothing beyond the sandbox" : job.allow.join(", ")}\n${
       job.writeScope === undefined
@@ -257,7 +351,68 @@ async function prepare(
         : `Write scope: ${job.writeScope.length === 0 ? "nothing in the worktree" : job.writeScope.join(", ")} (the OS sandbox enforces it for commands).`
     }`,
   );
-  return { job, root: job.worktree, settings, denied: [], startedAt: Date.now() };
+  return {
+    job,
+    root: job.worktree,
+    settings,
+    denied: job.result?.denied ?? [],
+    startedAt: Date.now(),
+    claim,
+    ...(recover === undefined ? {} : { recover }),
+    ...(job.testsBefore === undefined ? {} : { testsBefore: job.testsBefore }),
+  };
+}
+
+/**
+ * P0 1: how to recover a job, from its last finished phase and the user's choice, or the reason
+ * it cannot be recovered.
+ */
+export function recoverPlan(
+  job: Job,
+  choice: RecoverChoice,
+): { mode: RecoverMode } | { problem: string } {
+  if (job.status === "scheduled") {
+    return { problem: `Job ${job.id} has not run yet. Run it with \`garuda run ${job.id}\`.` };
+  }
+  if (job.status === "done" && phaseOf(job, "reported") !== undefined) {
+    return {
+      problem: `Job ${job.id} finished; nothing to recover. Its report: ${join(JOBS_DIR, `${job.id}.md`)}`,
+    };
+  }
+  if (job.phases === undefined || job.phases.length === 0) {
+    return {
+      problem: `Job ${job.id} has no record of its phases (it ran before Garuda recorded them). \`garuda jobs retry ${job.id}\` runs it again.`,
+    };
+  }
+  if (phaseOf(job, "change") !== undefined) {
+    if (choice !== undefined) {
+      return {
+        problem: `Job ${job.id}'s change ended before Garuda stopped, so there is nothing to keep or run again. Run \`garuda jobs recover ${job.id}\` with no option.`,
+      };
+    }
+    return { mode: "resume" };
+  }
+  if (phaseOf(job, "tests-before") === undefined) {
+    // Nothing of the change exists yet: the run starts again from the tests.
+    return { mode: "again" };
+  }
+  if (choice === undefined) {
+    return {
+      problem: `Job ${job.id} stopped during its change. Choose: \`garuda jobs recover ${job.id} --keep\` commits what the worktree holds (the verdict says the change did not finish), or \`--again\` drops it and runs the change again.`,
+    };
+  }
+  return { mode: choice };
+}
+
+function recoverText(mode: RecoverMode): string {
+  switch (mode) {
+    case "resume":
+      return "the change had ended, so no new turn; the missing phases run now.";
+    case "keep":
+      return "commit what the worktree holds, then the checks and the report.";
+    case "again":
+      return "the half-made change goes, and the change runs again.";
+  }
 }
 
 /** Wait until the next HH:MM (local time). Ctrl-C cancels the wait; the job stays scheduled. */
@@ -305,80 +460,110 @@ class ScopeViolation extends Error {}
 
 export async function finishJob(
   prepared: PreparedJob,
-  outcome: TurnOutcome,
+  /** The turn's outcome. Undefined in a recovery that skips the turn (P0 1). */
+  outcome: TurnOutcome | undefined,
   runtime: Runtime,
   renderer: Renderer,
   git: Executor = createExecutor("host").executor,
   launchd: LaunchdRun = {},
 ): Promise<void> {
+  try {
+    await finish(prepared, outcome, runtime, renderer, git, launchd);
+  } finally {
+    prepared.claim?.release();
+  }
+}
+
+/** The turn's kind as the "change" phase records it: done's stop reason, or the outcome's kind. */
+function changeDetail(outcome: TurnOutcome): string {
+  return outcome.kind === "done" ? outcome.result.stopReason : outcome.kind;
+}
+
+async function finish(
+  prepared: PreparedJob,
+  outcome: TurnOutcome | undefined,
+  runtime: Runtime,
+  renderer: Renderer,
+  git: Executor,
+  launchd: LaunchdRun,
+): Promise<void> {
   const { job } = prepared;
   let scopeFailure: string | undefined;
   const hadAgent = job.launchd !== undefined || launchd.fromLaunchd === true;
   delete job.launchd;
-  const result: JobResult = {
-    stopReason: outcome.kind === "done" ? outcome.result.stopReason : outcome.kind,
-    steps: outcome.kind === "done" ? outcome.result.steps : 0,
-    tokens: runtime.session === undefined ? 0 : totalTokens(runtime.session.usage),
-    ...(runtime.session?.costUsd === undefined ? {} : { costUsd: runtime.session.costUsd }),
-    ...(runtime.session !== undefined && isCostIncomplete(runtime.session)
-      ? { costIncomplete: true }
-      : {}),
-    durationMs: Date.now() - prepared.startedAt,
-    ...(runtime.session === undefined ? {} : { sessionId: runtime.session.id }),
-    files: [],
-    denied: prepared.denied,
-    answer: lastAnswer(runtime),
-    ...(prepared.deadline === undefined
-      ? {}
-      : {
-          modelCalls: {
-            batch: prepared.deadline.calls.primary,
-            normal: prepared.deadline.calls.fallback,
-            slow: prepared.deadline.calls.slow,
-            ...(prepared.deadline.calls.switchedAt === undefined
-              ? {}
-              : { switchedAt: prepared.deadline.calls.switchedAt.toISOString() }),
-          },
-        }),
-    ...(outcome.kind === "error" ? { error: outcome.message } : {}),
-  };
-  try {
-    // The write scope (0.17, T6): a change outside it (the sandbox and the engine should have
-    // stopped it) fails the job, with no commit.
-    const outside = job.writeScope === undefined ? [] : await outsideScope(git, job);
-    if (outside.length > 0) {
-      scopeFailure = `changes outside the approved write scope, so nothing was committed: ${outside.slice(0, 20).join(", ")}${outside.length > 20 ? ", …" : ""}`;
-      result.error = [result.error, scopeFailure].filter(Boolean).join("; ");
-      throw new ScopeViolation();
+  // P0 1: the change's record. A new turn makes it now; a recovery reads it from the job file.
+  let kind: string;
+  let result: JobResult;
+  if (outcome !== undefined) {
+    kind = changeDetail(outcome);
+    result = turnResult(prepared, outcome, runtime);
+    job.result = result;
+    await recordPhase(job, "change", kind);
+  } else if (prepared.recover === "keep") {
+    kind = "stopped during the change";
+    result = turnResult(prepared, { kind: "interrupted" }, runtime);
+    result.stopReason = "crashed";
+    job.result = result;
+    await recordPhase(job, "change", kind);
+  } else {
+    kind = phaseOf(job, "change")?.detail ?? "done";
+    result = job.result ?? turnResult(prepared, { kind: "interrupted" }, runtime);
+  }
+  const interrupted = kind === "interrupted";
+  const failed = kind === "error";
+  const committed = phaseOf(job, "committed");
+  if (committed !== undefined) {
+    // Recovery after the commit: never a second commit.
+    if (committed.detail !== undefined && committed.detail !== "none") {
+      result.commit = committed.detail;
     }
-    const commit = await commitJob(
-      git,
-      job,
-      `Garuda job ${job.id}: ${job.title}${outcome.kind === "done" && outcome.result.stopReason === "done" ? "" : ` (${result.stopReason})`}`,
-    );
-    if (commit !== undefined) result.commit = commit;
-    result.files = await jobChanges(git, job);
-  } catch (error) {
-    if (!(error instanceof ScopeViolation)) {
-      if (!(error instanceof JobGitError)) throw error;
-      result.error = [result.error, `commit: ${error.message}`].filter(Boolean).join("; ");
+    result.files = await jobChanges(git, job).catch(() => result.files);
+  } else {
+    try {
+      // The write scope (0.17, T6): a change outside it (the sandbox and the engine should have
+      // stopped it) fails the job, with no commit.
+      const outside = job.writeScope === undefined ? [] : await outsideScope(git, job);
+      if (outside.length > 0) {
+        scopeFailure = `changes outside the approved write scope, so nothing was committed: ${outside.slice(0, 20).join(", ")}${outside.length > 20 ? ", …" : ""}`;
+        result.error = [result.error, scopeFailure].filter(Boolean).join("; ");
+        throw new ScopeViolation();
+      }
+      const note =
+        prepared.recover === "keep"
+          ? " (recovered: the change did not finish)"
+          : prepared.recover === "resume"
+            ? " (recovered)"
+            : kind === "done"
+              ? ""
+              : ` (${result.stopReason})`;
+      const commit = await commitJob(git, job, `Garuda job ${job.id}: ${job.title}${note}`);
+      if (commit !== undefined) result.commit = commit;
+      result.files = await jobChanges(git, job);
+      job.result = result;
+      await recordPhase(job, "committed", commit ?? "none");
+    } catch (error) {
+      if (!(error instanceof ScopeViolation)) {
+        if (!(error instanceof JobGitError)) throw error;
+        result.error = [result.error, `commit: ${error.message}`].filter(Boolean).join("; ");
+      }
     }
   }
-  if (outcome.kind !== "interrupted") {
+  const checked = phaseOf(job, "checked");
+  if (checked !== undefined && result.proof !== undefined) {
+    // Recovery after the checks: keep their record.
+  } else if (!interrupted) {
     result.proof = await proveJob(prepared, result, runtime, renderer, git);
+    job.result = result;
+    await recordPhase(job, "checked", result.commit ?? "no commit");
   }
-  job.status =
-    outcome.kind === "error" || scopeFailure !== undefined
-      ? "failed"
-      : outcome.kind === "interrupted"
-        ? "stopped"
-        : "done";
+  job.status = failed || scopeFailure !== undefined ? "failed" : interrupted ? "stopped" : "done";
   job.endedAt = new Date().toISOString();
   job.result = result;
   await saveJob(job);
   const report = jobReport(job);
   const file = join(job.root, JOBS_DIR, `${job.id}.md`);
   await writeFile(file, `${report}\n`, { mode: 0o600 });
+  await recordPhase(job, "reported", result.proof?.verdict ?? job.status);
   renderer.info(`\n${report}\n\nReport: ${file}`);
   const verdict =
     result.proof === undefined
@@ -410,7 +595,41 @@ export async function finishJob(
     );
   }
   // Last: when this run came from the agent, unloading it ends this process.
-  if (hadAgent) await removeAgent(git, job, launchd.env ?? defaultAgentEnv());
+  if (hadAgent) {
+    prepared.claim?.release();
+    await removeAgent(git, job, launchd.env ?? defaultAgentEnv());
+  }
+}
+
+/** The result of the turn, before the commit: usage, cost, time, the answer. */
+function turnResult(prepared: PreparedJob, outcome: TurnOutcome, runtime: Runtime): JobResult {
+  return {
+    stopReason: outcome.kind === "done" ? outcome.result.stopReason : outcome.kind,
+    steps: outcome.kind === "done" ? outcome.result.steps : 0,
+    tokens: runtime.session === undefined ? 0 : totalTokens(runtime.session.usage),
+    ...(runtime.session?.costUsd === undefined ? {} : { costUsd: runtime.session.costUsd }),
+    ...(runtime.session !== undefined && isCostIncomplete(runtime.session)
+      ? { costIncomplete: true }
+      : {}),
+    durationMs: Date.now() - prepared.startedAt,
+    ...(runtime.session === undefined ? {} : { sessionId: runtime.session.id }),
+    files: [],
+    denied: prepared.denied,
+    answer: lastAnswer(runtime),
+    ...(prepared.deadline === undefined
+      ? {}
+      : {
+          modelCalls: {
+            batch: prepared.deadline.calls.primary,
+            normal: prepared.deadline.calls.fallback,
+            slow: prepared.deadline.calls.slow,
+            ...(prepared.deadline.calls.switchedAt === undefined
+              ? {}
+              : { switchedAt: prepared.deadline.calls.switchedAt.toISOString() }),
+          },
+        }),
+    ...(outcome.kind === "error" ? { error: outcome.message } : {}),
+  };
 }
 
 function lastAnswer(runtime: Runtime): string {

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Jobs survive a crash (wishlist P0 1). One runner owns a job at a time (a claim file made with
+  `O_EXCL`), so two runners, or two night shifts, never run one job twice. Each phase is recorded
+  as it ends. `garuda jobs` lists the jobs with their state; `garuda jobs status|stop|retry|recover
+  <id>` replaces the hand edit of the job's JSON. `recover` finishes an interrupted job from its
+  last phase with no second commit; when the change itself was interrupted, `--keep` commits what
+  is there (the verdict says it did not finish) and `--again` runs the change again.
 - Design: jobs you can trust, the wishlist's P0 ([docs/lld/jobs-p0.md](docs/lld/jobs-p0.md)): a
   claim and phases so a job survives a crash, limits approved with a hash, a verdict that the
   checks decide, and a budget for the whole job. Built next, one patch per item.
