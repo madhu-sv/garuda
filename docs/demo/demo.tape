@@ -1,0 +1,65 @@
+# The README's demo: Garuda installs, then fixes a failing test.
+# Record it with VHS (https://github.com/charmbracelet/vhs), from the repository's root:
+#
+#   brew install vhs
+#   vhs docs/demo/demo.tape
+#
+# It needs a model key (`garuda setup` once) and runs a real model, so each recording differs a
+# little. docs/demo/README.md has the details.
+
+Output docs/demo/garuda-demo.gif
+Output docs/demo/garuda-demo.mp4
+
+Require node
+Require git
+
+Set Shell "bash"
+Set FontSize 18
+Set Width 1280
+Set Height 760
+Set Padding 24
+Set Theme "Builtin Dark"
+Set TypingSpeed 45ms
+Set WaitTimeout 180s
+
+# The project, out of view.
+Hide
+Type "bash docs/demo/setup.sh /tmp/garuda-demo && cd /tmp/garuda-demo && clear"
+Enter
+Show
+
+# 1. Install.
+Type "npm install -g @garuda-agent/garuda"
+Sleep 400ms
+Enter
+Wait+Screen /added \d+ package|changed \d+ package|up to date/
+Sleep 1s
+Type "garuda --version"
+Enter
+Wait+Screen /\d+\.\d+\.\d+/
+Sleep 1.5s
+
+# 2. A project with a failing test.
+Type "clear && npm test"
+Enter
+Wait+Screen /# fail 1/
+Sleep 2.5s
+
+# 3. Ask Garuda to fix it. It reads the code, shows the change, and asks first.
+Type "clear && garuda -m claude-haiku-5-5"
+Enter
+Wait+Screen /claude-haiku-5-5/
+Sleep 1.5s
+Type "npm test fails. Find the cause and fix it."
+Sleep 500ms
+Enter
+Wait+Screen /Allow once/
+Sleep 3s
+Type "y"
+
+# 4. It runs the tests in the OS sandbox and says what it changed.
+Wait+Screen /# fail 0|2 passed|tests? passed/
+Sleep 4s
+Type "/exit"
+Enter
+Sleep 1s

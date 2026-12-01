@@ -80,7 +80,13 @@ function rewriteLinks(text, source) {
     .map((line) => {
       if (/^\s*```/.test(line)) fence = !fence;
       if (fence) return line;
-      return line.replace(/\]\(([^)\s]+)\)/g, (all, href) => {
+      // An image in the repository (the README's demo): the file itself, not GitHub's page for it.
+      const images = line.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (all, alt, href) => {
+        if (/^(https?:|\/)/.test(href)) return all;
+        const target = posix.normalize(posix.join(posix.dirname(source), href));
+        return `![${alt}](${GITHUB}/raw/main/${target})`;
+      });
+      return images.replace(/\]\(([^)\s]+)\)/g, (all, href) => {
         if (/^(https?:|mailto:|#|\/)/.test(href)) return all;
         const [path, anchor] = href.split("#");
         const target = posix.normalize(posix.join(posix.dirname(source), path));

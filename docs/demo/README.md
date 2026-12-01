@@ -1,0 +1,23 @@
+# The README's demo
+
+`garuda-demo.gif` at the top of the README shows Garuda as a new user meets it: the install, a
+project with a failing test, and one task. Garuda reads the code, finds the bug, shows the diff and
+asks before it edits; the edit is allowed once (`y`), and Garuda runs the tests in the OS sandbox.
+
+It is recorded with [VHS](https://github.com/charmbracelet/vhs) from `demo.tape`, so it can be
+recorded again for each release with one command:
+
+```sh
+brew install vhs            # once; it brings ttyd and ffmpeg
+garuda setup                # once, if this machine has no model key yet
+vhs docs/demo/demo.tape     # writes garuda-demo.gif and garuda-demo.mp4 here
+```
+
+- `setup.sh` makes the demo project in `/tmp/garuda-demo`: a cart whose `total` takes the discount
+  off in pounds, not percent, and a test that catches it.
+- The recording runs a real model (Haiku 5.5), so the steps and the wording differ a little each
+  time. If a `Wait` in the tape times out, the screen did not show what it waits for: run the task
+  by hand in `/tmp/garuda-demo` once and change the pattern in the tape.
+- The install step installs the published version from npm, so record after the release is on npm.
+- Keep the GIF under about 10 MB, so the README loads fast. `garuda-demo.mp4` is for the website
+  and social posts.

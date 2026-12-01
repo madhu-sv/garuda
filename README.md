@@ -9,6 +9,8 @@ and edits your code, runs commands in an OS sandbox, and keeps an audit log of i
 decisions. It works with Claude and with OpenAI-compatible models, local ones too. This is version
 0.22.0. Release notes: [CHANGELOG.md](CHANGELOG.md).
 
+![Garuda installs with npm, then fixes a failing test: it reads the code, shows the diff, asks before it edits, and runs the tests in the OS sandbox](docs/demo/garuda-demo.gif)
+
 ## What Garuda does on your machine
 
 - `read_file`, `glob` and `grep` run with no question.
