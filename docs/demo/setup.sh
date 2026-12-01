@@ -13,6 +13,9 @@ cat > package.json <<'JSON'
   "scripts": { "test": "node --test" }
 }
 JSON
+# npm checks for a newer npm on each run. In the sandbox that check asks to reach the registry,
+# and Garuda passes only allowlisted variables to commands, so turn it off in the project.
+printf 'update-notifier=false\nfund=false\n' > .npmrc
 cat > src/cart.js <<'JS'
 /** The total of a cart in pounds, after a percentage discount. */
 export function total(items, discountPercent = 0) {

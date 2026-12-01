@@ -23,7 +23,9 @@ python3 docs/demo/record.py    # writes garuda-demo.gif (and garuda-demo.mp4) he
   copies of your key, model settings and tour state. Your agents, skills, MCP servers and settings
   stay out of the demo, and the copy is deleted at the end.
 - `setup.sh` makes the demo project in `/tmp/garuda-demo`: a cart whose `total` takes the discount
-  off in pounds, not percent, and a test that catches it.
+  off in pounds, not percent, and a test that catches it. Its `.npmrc` turns off npm's update
+  check: in the sandbox, that check asks to reach `registry.npmjs.org`, and Garuda passes only
+  allowlisted variables to commands, so `NPM_CONFIG_UPDATE_NOTIFIER` cannot turn it off.
 - The recording runs a real model (Haiku 5.5; `DEMO_MODEL` picks another), so the steps and the
   wording differ a little each time. If a wait times out, the script prints the last output.
 - The install step installs the published version from npm, so record after the release is on npm.
