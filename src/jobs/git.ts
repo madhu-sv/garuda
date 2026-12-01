@@ -41,7 +41,13 @@ export async function hostCommand(
   executor: Executor,
   cwd: string,
   argv: readonly string[],
-  options: { check?: boolean; signal?: AbortSignal; env?: Record<string, string> } = {},
+  options: {
+    check?: boolean;
+    signal?: AbortSignal;
+    env?: Record<string, string>;
+    /** Default: git's time limit. */
+    timeoutMs?: number;
+  } = {},
 ): Promise<GitResult> {
   const policy: ExecPolicy = {
     root: cwd,
@@ -51,7 +57,7 @@ export async function hostCommand(
     denyReadPaths: [],
     network: false,
     envAllowlist: [...DEFAULT_ENV_ALLOWLIST],
-    timeoutMs: GIT_TIMEOUT_MS,
+    timeoutMs: options.timeoutMs ?? GIT_TIMEOUT_MS,
     maxOutputBytes: 5_000_000,
   };
   const command = argv.map(shellWord).join(" ");

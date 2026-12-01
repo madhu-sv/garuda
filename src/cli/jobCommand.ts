@@ -4,6 +4,7 @@ import type { Runtime } from "../app/runtime.js";
 import { type Claim, claimJob, holderText } from "../jobs/claim.js";
 import { git as gitCommand, hostCommand, JobGitError } from "../jobs/git.js";
 import {
+  changedLimits,
   JOBS_DIR,
   type Job,
   type JobResult,
@@ -26,7 +27,9 @@ import {
 } from "../jobs/proof.js";
 import { jobReport } from "../jobs/text.js";
 import {
+  type CloneFolder,
   cleanArgs,
+  cloneFolder,
   commitJob,
   jobChanges,
   outsideScope,
@@ -206,8 +209,10 @@ export async function prepareJob(
   trustHome?: string,
   /** P0 1: `garuda jobs recover`: present for a recovery, with the user's choice. */
   recovery?: { choice: RecoverChoice },
+  /** P0 2, for tests: how a folder is cloned. */
+  clone: CloneFolder = cloneFolder,
 ): Promise<PreparedJob | number> {
-  const prepared = await prepare(mainRoot, id, at, renderer, git, trustHome, recovery);
+  const prepared = await prepare(mainRoot, id, at, renderer, git, trustHome, recovery, clone);
   // A start from the agent that does not run (done, running, broken): the agent goes anyway.
   if (typeof prepared === "number" && launchd.fromLaunchd === true) {
     const job = await loadJob(mainRoot, id).catch(() => undefined);
@@ -230,6 +235,7 @@ async function prepare(
   git: Executor,
   trustHome: string | undefined,
   recovery: { choice: RecoverChoice } | undefined,
+  clone: CloneFolder,
 ): Promise<PreparedJob | number> {
   let job: Job;
   try {
@@ -271,6 +277,18 @@ async function prepare(
     if ("problem" in plan) return refuse(plan.problem);
     recover = plan.mode;
   }
+  // P0 2: the limits must be the ones the user approved, before anything in the worktree changes.
+  const changed = changedLimits(job);
+  if (changed !== undefined && changed.length > 0) {
+    return refuse(
+      `Job ${id}'s limits changed after approval: ${changed.join(", ")}. Run /schedule again, or approve the job as it is now: garuda jobs approve ${id}`,
+    );
+  }
+  if (changed === undefined) {
+    renderer.warn(
+      `Job ${id} has no record of approved limits (it was made before Garuda kept one). It runs as before; \`garuda jobs approve ${id}\` records one.`,
+    );
+  }
   if (at !== undefined) {
     const waited = await waitUntil(at, renderer, job);
     if (waited !== 0) {
@@ -278,8 +296,9 @@ async function prepare(
       return waited;
     }
   }
+  let prepared: Awaited<ReturnType<typeof prepareWorktree>>;
   try {
-    await prepareWorktree(git, job);
+    prepared = await prepareWorktree(git, job, undefined, clone);
   } catch (error) {
     if (!(error instanceof JobGitError)) throw error;
     return refuse(`The job's worktree failed: ${error.message}`);
@@ -312,7 +331,10 @@ async function prepare(
   });
   if (gate.notice !== undefined) renderer.info(gate.notice);
   const project = gate.settings;
-  const links = job.links.map((name) => join(job.root, name));
+  // P0 2: each job's own clone of node_modules and the venvs (or, with no clone, the checkout's
+  // folder, shared, as before). The job's commands may write there: tool caches.
+  const links = prepared.links.map((l) => l.path);
+  const shared = prepared.links.filter((l) => l.mode === "link").map((l) => l.name);
   // The network allowlist (0.13) is the one approved with the job, not the project's current one.
   const { network: _projectNetwork, ...projectRest } = project;
   const settings: Settings = {
@@ -323,7 +345,7 @@ async function prepare(
     maxSteps: job.maxSteps,
     sandbox: {
       ...project.sandbox,
-      // Linked folders (node_modules …) live in the checkout: tools may write their caches there.
+      // The folders' copies (or the shared links): tools may write their caches there.
       writePaths: [...(project.sandbox?.writePaths ?? []), ...links],
     },
   };
@@ -345,7 +367,11 @@ async function prepare(
     );
   }
   renderer.info(
-    `Job ${job.id}: ${job.title}\nBranch ${job.branch} · worktree ${job.worktree}\nApproved: ${job.allow.length === 0 ? "nothing beyond the sandbox" : job.allow.join(", ")}\n${
+    `Job ${job.id}: ${job.title}\nBranch ${job.branch} · worktree ${job.worktree}\n${
+      shared.length === 0
+        ? ""
+        : `Shared with your checkout (this file system cannot clone them): ${shared.join(", ")}. Jobs that run at the same time write to the same folders.\n`
+    }Approved: ${job.allow.length === 0 ? "nothing beyond the sandbox" : job.allow.join(", ")}\n${
       job.writeScope === undefined
         ? "Write scope: none. Commands may write anywhere in the worktree."
         : `Write scope: ${job.writeScope.length === 0 ? "nothing in the worktree" : job.writeScope.join(", ")} (the OS sandbox enforces it for commands).`

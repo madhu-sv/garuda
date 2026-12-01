@@ -304,9 +304,9 @@ async function main(): Promise<void> {
   program
     .command("jobs")
     .description(
-      "the scheduled jobs of this project: list them, or status, stop, retry or recover one",
+      "the scheduled jobs of this project: list them, or status, stop, retry, recover or approve one",
     )
-    .argument("[action]", "status | stop | retry | recover (none: the list)")
+    .argument("[action]", "status | stop | retry | recover | approve (none: the list)")
     .argument("[job-id]", "the job id")
     .option("--keep", "recover: commit what an interrupted change left, then check and report")
     .option("--again", "recover: drop what an interrupted change left, and run the change again")

@@ -1,6 +1,6 @@
 # Jobs you can trust (wishlist P0): design
 
-Status: designed (2026-12-01), built in four steps, one patch each. Item 1 is built; see
+Status: designed (2026-12-01), built in four steps, one patch each. Items 1 and 2 are built; see
 [jobs.md](jobs.md#the-claim-the-phases-and-recovery-wishlist-p0-1). The
 [wishlist](../agent-wishlist.md) gives the four items and their "done when" tests; this document
 says how. It builds on [jobs](jobs.md) and changes no behaviour of the chat.
@@ -75,8 +75,10 @@ Jobs from before this change have no record; they run as today, and the report s
 approved (an old job)".
 
 **Writes to the whole worktree.** `/schedule` proposes a scope as today. When it has none, the
-question says "Write scope: the whole worktree" as its own line, and "Yes" records
-`writeScope: ["."]`. So "absent" means only an old job, and "." means a choice.
+"Yes" choice itself says "it may write anywhere in its worktree", and the job records
+`writeAnywhere: true` (a limit, so it is in the hash). So a job with no scope and no
+`writeAnywhere` is an old job, and `writeAnywhere` is a choice. (The first draft used
+`writeScope: ["."]`; a scope entry may not be the root, so a separate field is clearer.)
 
 **Shared folders.** Today each link (`node_modules`, `.venv`, `venv`) is a symlink to the
 checkout's folder, and the sandbox may write there, so parallel jobs share one writable folder.
@@ -85,9 +87,10 @@ has it: an APFS clone on macOS (`cp -cR`), `cp -R --reflink=auto` on Linux. A cl
 no disk and is the job's own, so a build may write its caches (`node_modules/.vite`, `.cache`)
 and parallel jobs never share them. The copy is out of the commit, as links are today
 (`NEVER_COMMIT` plus the link names), and the copies are sandbox write paths even under a narrow
-write scope, as the links' real paths are today. When a copy fails (a file system with no clones and no room),
-the job falls back to a read-only link and says so in its first lines; a build that then writes
-there fails with a sandbox denial, and the report names the path.
+write scope, as the links' real paths are today. When the file system cannot clone (ext4, for example), the job
+falls back to today's shared, writable link and says so in its first lines. A full byte copy is
+not a fallback: a large `node_modules` would make it slow and big. (The first draft fell back to a
+read-only link; that would break every build on such a file system that writes a cache.)
 
 **The checks run under the job's limits.** They do today: `runtime.runCheck` uses the job's
 execution policy, write scope included. The design adds a test that proves it, and the checks of

@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -131,6 +131,22 @@ const jobSchema = z.object({
       }),
     )
     .optional(),
+  /**
+   * Wishlist P0 2: the user chose a job with no write scope, so its commands may write anywhere in
+   * the worktree. Absent with no scope: an old job.
+   */
+  writeAnywhere: z.literal(true).optional(),
+  /**
+   * Wishlist P0 2: the limits the user approved, and their hash. `prepareJob` stops a job whose
+   * limits changed since. Absent: an old job (it runs, with a note).
+   */
+  approved: z
+    .object({
+      at: z.string(),
+      hash: z.string().regex(/^[0-9a-f]{64}$/),
+      limits: z.record(z.string(), z.unknown()),
+    })
+    .optional(),
   onUnapproved: z.literal("deny-and-continue"),
   /** "01:00" (local time) for `garuda run --at`, when the user gave one. */
   at: z
@@ -196,6 +212,56 @@ export function parseJob(json: unknown): Job {
 }
 export type JobResult = z.infer<typeof resultSchema>;
 export type PhaseRecord = z.infer<typeof phaseRecord>;
+
+/**
+ * The limits of a job that the user approves (wishlist P0 2), in a fixed order, with absent ones
+ * left out. Later limits (checks, budget) join this list; an old approval stays valid while they
+ * are absent.
+ */
+export const LIMIT_FIELDS = [
+  "allow",
+  "writeScope",
+  "writeAnywhere",
+  "network",
+  "links",
+  "test",
+  "maxSteps",
+] as const;
+
+export function jobLimits(job: Job): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const field of LIMIT_FIELDS) {
+    const value = (job as Record<string, unknown>)[field];
+    if (value !== undefined) out[field] = value;
+  }
+  return out;
+}
+
+export function limitsHash(limits: Record<string, unknown>): string {
+  const ordered = LIMIT_FIELDS.filter((f) => f in limits).map((f) => [f, limits[f]]);
+  return createHash("sha256").update(JSON.stringify(ordered)).digest("hex");
+}
+
+/** Record the user's approval of the job's limits as they are now. */
+export function approveLimits(job: Job, now: Date = new Date()): void {
+  const limits = jobLimits(job);
+  job.approved = { at: now.toISOString(), hash: limitsHash(limits), limits };
+}
+
+/**
+ * The limits that changed since the approval: undefined when the job has no approval (an old job),
+ * [] when nothing changed. A record whose hash does not match its own limits counts as changed.
+ */
+export function changedLimits(job: Job): string[] | undefined {
+  if (job.approved === undefined) return undefined;
+  const now = jobLimits(job);
+  const then = job.approved.limits;
+  const changed = LIMIT_FIELDS.filter(
+    (f) => JSON.stringify(now[f]) !== JSON.stringify(then[f]),
+  ) as string[];
+  if (changed.length === 0 && limitsHash(then) !== job.approved.hash) changed.push("approved");
+  return changed;
+}
 
 /** The last phase the run finished, or undefined. */
 export function lastPhase(job: Job): PhaseRecord | undefined {

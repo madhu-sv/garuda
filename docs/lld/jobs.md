@@ -54,6 +54,8 @@ checks it again (schema, id, root, rules).
 | `root`, `base`, `branch`, `worktree` | The checkout; the start commit; `garuda/job-<id>`; `~/.garuda/worktrees/<project>-<hash>/<id>`. |
 | `model` | The chat's model at scheduling time; `garuda run -m` overrides it. |
 | `allow` | Permission rules for this job only, in the settings format. |
+| `writeAnywhere` | (P0 2) `true`: the user chose a job with no write scope (the "Yes" choice says it may write anywhere in its worktree). Absent with no scope: an old job. |
+| `approved` | (P0 2) `{ at, hash, limits }`: the limits at approval (`allow`, `writeScope`, `writeAnywhere`, `network`, `links`, `test`, `maxSteps`; `jobLimits`) and the SHA-256 of them in that order. `prepareJob` stops a job whose limits differ (`changedLimits` names the fields; a record whose hash does not match its own limits counts as changed), before the worktree changes. `garuda jobs approve <id>` shows the limits and records a new approval. Absent: an old job, which runs with a note. |
 | `writeScope` | (0.17, review T6) The paths in the worktree that the job may change: `src/` is a folder, `README.md` one file. `/schedule` proposes it (`proposeWriteScope`: the static prefix of each `edit_file`/`write_file` rule, and the build folders of the marker files) and the question shows it. Entries are relative, not the root, no `..`, not `.git`/`.garuda`, no link (`scopeEntryProblem`, `prepareWriteScope`). Absent: the whole worktree (a job from before 0.17, or a rule with no folder); the run's first lines say so. |
 | `onUnapproved` | `deny-and-continue` (the only mode in 0.7). |
 | `at`, `maxSteps`, `links` | The time given to `/schedule`; the step limit (100); linked ignored folders. |
@@ -105,7 +107,13 @@ Designed in [jobs-p0.md](jobs-p0.md#1-a-job-that-survives-a-crash); built as fol
   them (`git stash create`, then `commit-tree` on its tree: the branch history stays linear, and the user's
   stash list and checkout do not change). Untracked files are counted (not Garuda's own) and named in the
   question.
-- Links: `node_modules`, `.venv`, `venv` when they exist in the checkout.
+- Links: `node_modules`, `.venv`, `venv` when they exist in the checkout. Since P0 2 each job gets
+  its own copy-on-write clone in its worktree (`prepareWorktree`, `cloneFolder`: `cp -cR` on macOS,
+  `cp -R --reflink=always` on Linux), and the sandbox may write the clone, so parallel jobs never
+  share a cache. Where the file system cannot clone, a symlink to the checkout's folder as before,
+  writable and shared, and the run's first lines say so. `git add` leaves out the folders: with an
+  exclude pathspec, or none when git ignores the existing folder (`add` fails on a pathspec that
+  names an existing ignored folder).
 - One question shows the title, model, base, branch, links and the rules; "Yes" writes the file and prints
   `garuda run <id> [--at HH:MM]`.
 

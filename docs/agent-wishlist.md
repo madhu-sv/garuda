@@ -33,7 +33,7 @@ Ship these four as one milestone.
    change, or after its commit, keeps its worktree and shows its last finished phase. You can
    recover it without a hand edit of its JSON and without a second commit.
    [Job runner](../src/cli/jobCommand.ts), [Job state](../src/jobs/job.ts)
-2. **A job's limits, approved with the job.** The job records the paths it may write, the hosts
+2. **A job's limits, approved with the job.** *Built (unreleased): [design](lld/jobs-p0.md#2-a-jobs-limits-approved-with-the-job), [as built](lld/jobs.md#the-job-file).* The job records the paths it may write, the hosts
    it may reach and the tools it may use. Writes to the whole worktree need an explicit choice.
    Shared dependency folders are read-only, or the job gets its own cache where a build must
    write. The change and the checks run under the same approved limits.

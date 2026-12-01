@@ -16,7 +16,9 @@ A plan can run later, with nobody at the keyboard: for example overnight.
 
 - The job asks nothing. Reads, commands in the sandbox and the calls in its list are allowed; any other call
   is denied, and the job goes on and reports it. You can edit the list (`"allow"`) in
-  `.garuda/jobs/<id>.json` before the run.
+  `.garuda/jobs/<id>.json` before the run, then approve it again with `garuda jobs approve <id>`:
+  a job whose limits (its list, write scope, network, folders, test command or steps) changed
+  since you approved them stops before it starts, and says which ones changed.
 - The write scope (0.17): `/schedule` also proposes `"writeScope"`, the paths in the worktree that the
   job may change: the folders and files of the plan's `edit_file` and `write_file` rules, and the
   build folders of the project (`target/`, `build/`, `dist/` …). The question shows it. The OS sandbox
@@ -27,7 +29,11 @@ A plan can run later, with nobody at the keyboard: for example overnight.
   (proof of work), and a job never runs a command outside the sandbox, whatever its rules say. A test
   that writes a file outside the scope (for example `coverage.txt` in the root) fails; add a folder
   for it to `"writeScope"`. An edit through a symbolic link must reach a path in the scope too.
-- A job needs git and the OS sandbox. `node_modules` and `.venv` are linked from your checkout.
+- A job needs git and the OS sandbox. Each job gets its own copy of `node_modules` and `.venv` from
+  your checkout: a copy-on-write clone, which costs almost no disk, so jobs that run at the same
+  time never share a build cache. Where the file system cannot clone (ext4, for example), the job
+  links to your checkout's folder instead, as before, and its first lines say so. With no write
+  scope, the "Yes" choice of `/schedule` says that the job may write anywhere in its worktree.
 - At the end Garuda commits the changes on the job branch (no git hooks run) and writes a report:
   `.garuda/jobs/<id>.md`, also shown by `/jobs <id>`. Review with `git diff`, then `git merge
   garuda/job-<id>`, and remove the worktree.
@@ -62,6 +68,7 @@ laptop), the job shows as "interrupted", with its last finished phase.
 | `garuda jobs recover <id> --keep` | The change itself was interrupted: commit what the worktree holds. The verdict says the change did not finish. |
 | `garuda jobs recover <id> --again` | The change itself was interrupted: drop what it left and run the change again. |
 | `garuda jobs retry <id>` | A failed, stopped or interrupted job is scheduled again. The branch keeps its commits. |
+| `garuda jobs approve <id>` | Shows the job's limits and approves them as they are now, after an edit of the job file. |
 
 None of these needs an edit of the job's JSON.
 

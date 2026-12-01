@@ -18,11 +18,13 @@ import {
   recoverPlan,
   testsBefore,
 } from "../src/cli/jobCommand.js";
+import { jobsCommand } from "../src/cli/jobsCommand.js";
 import { claimJob, claimPath, claimState } from "../src/jobs/claim.js";
 import { jobStatusText, retryJob, shownStatus, stopJob } from "../src/jobs/control.js";
 import { createJob } from "../src/jobs/create.js";
 import { git } from "../src/jobs/git.js";
-import { type Job, loadJob, saveJob, settleJob } from "../src/jobs/job.js";
+import { changedLimits, type Job, loadJob, saveJob, settleJob } from "../src/jobs/job.js";
+import { commitJob } from "../src/jobs/worktree.js";
 import { FakeModelClient, reply, text, toolUse } from "../src/model/fake.js";
 import { AutoApprover } from "../src/permissions/autoApprover.js";
 import { JOB_DENIAL } from "../src/permissions/engine.js";
@@ -346,5 +348,159 @@ describe("job control (P0 1)", () => {
     expect(shownStatus(job)).toBe("interrupted");
     expect(await stopJob(root, id, (pid) => killed.push(pid))).toContain("interrupted");
     expect(killed).toHaveLength(1);
+  });
+});
+
+describe("limits approved with the job (P0 2)", () => {
+  const copyClone = async (_executor: unknown, source: string, target: string) => {
+    const { cpSync } = await import("node:fs");
+    cpSync(source, target, { recursive: true, verbatimSymlinks: true });
+    return true;
+  };
+  const noClone = async () => false;
+
+  it("records the approval; a changed limit stops the job before its worktree exists", async () => {
+    const { root, id } = await newJob();
+    const job = await loadJob(root, id);
+    expect(job.approved?.hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(changedLimits(job)).toEqual([]);
+    job.allow.push("bash(curl *)");
+    job.network = ["example.com"];
+    await saveJob(job);
+    expect(changedLimits(job)).toEqual(["allow", "network"]);
+    const errors: string[] = [];
+    const code = await prepareJob(
+      root,
+      id,
+      undefined,
+      { ...quiet, error: (t: string) => errors.push(t) },
+      host,
+    );
+    expect(code).toBe(1);
+    expect(errors.join("\n")).toContain("limits changed after approval: allow, network");
+    expect(errors.join("\n")).toContain(`garuda jobs approve ${id}`);
+    expect(existsSync(job.worktree)).toBe(false);
+    expect(claimState(root, id)).toBe("none");
+
+    // `garuda jobs approve`: No keeps it stopped; Yes records the new limits.
+    const lines: string[] = [];
+    const say = { ...quiet, info: (t: string) => lines.push(t) };
+    expect(await jobsCommand(root, "approve", id, say, async () => false)).toBe(1);
+    expect(lines.join("\n")).toContain("Changed since the approval: allow, network.");
+    expect(await jobsCommand(root, "approve", id, say, async () => true)).toBe(0);
+    expect(changedLimits(await loadJob(root, id))).toEqual([]);
+    const p = await prepared(root, id);
+    p.claim?.release();
+  });
+
+  it("a forged approval record counts as changed; an old job runs with a note", async () => {
+    const { root, id } = await newJob();
+    const job = await loadJob(root, id);
+    if (job.approved === undefined) throw new Error("no approval");
+    job.approved.hash = "0".repeat(64);
+    expect(changedLimits(job)).toEqual(["approved"]);
+    delete job.approved;
+    await saveJob(job);
+    const warnings: string[] = [];
+    const p = await prepareJob(
+      root,
+      id,
+      undefined,
+      { ...quiet, warn: (t: string) => warnings.push(t) },
+      host,
+    );
+    expect(typeof p).not.toBe("number");
+    expect(warnings.join("\n")).toContain("no record of approved limits");
+    if (typeof p !== "number") p.claim?.release();
+  });
+
+  it("no write scope is a choice: the question says so, and the job records it", async () => {
+    const { root, home } = await repo();
+    const labels: string[] = [];
+    const created = await createJob({
+      root,
+      executor: new SandboxedHost(),
+      approver: {
+        ask: async (request) => {
+          labels.push(request.labels?.once ?? "");
+          return "once";
+        },
+      },
+      plan: {
+        request: "Fix",
+        plan: "1. Fix it.\n\n```permissions\nedit_file(**/*.js)\n```",
+        sessionId: "s",
+      },
+      modelId: "fake",
+      home,
+      signal: new AbortController().signal,
+    });
+    if (!created.ok) throw new Error(created.text);
+    expect(created.job.writeScope).toBeUndefined();
+    expect(created.job.writeAnywhere).toBe(true);
+    expect(labels[0]).toContain("may write anywhere in its worktree");
+    expect(created.job.approved?.limits.writeAnywhere).toBe(true);
+  });
+
+  it("each job gets its own copy of node_modules; with no clone, a shared link and a note", async () => {
+    const { root } = await repo();
+    write(root, { "node_modules/dep/index.js": "module.exports = 1;\n" });
+    writeFileSync(join(root, ".gitignore"), ".garuda/sessions/\nnode_modules/\n");
+    await git(host, root, ["commit", "-qam", "ignore node_modules"]);
+    const make = async () => {
+      const created = await createJob({
+        root,
+        executor: new SandboxedHost(),
+        approver: new AutoApprover("once"),
+        plan: { request: "Fix add", plan: PLAN, sessionId: "s1" },
+        modelId: "fake",
+        signal: new AbortController().signal,
+      });
+      if (!created.ok) throw new Error(created.text);
+      return created.job.id;
+    };
+    const a = await make();
+    const b = await make();
+    const pa = await prepareJob(
+      root,
+      a,
+      undefined,
+      quiet,
+      host,
+      {},
+      undefined,
+      undefined,
+      copyClone,
+    );
+    const infos: string[] = [];
+    const pb = await prepareJob(
+      root,
+      b,
+      undefined,
+      { ...quiet, info: (t: string) => infos.push(t) },
+      host,
+      {},
+      undefined,
+      undefined,
+      noClone,
+    );
+    if (typeof pa === "number" || typeof pb === "number") throw new Error("not prepared");
+    const { lstatSync } = await import("node:fs");
+    const copyA = join(pa.job.worktree, "node_modules");
+    expect(lstatSync(copyA).isSymbolicLink()).toBe(false);
+    expect(lstatSync(join(pb.job.worktree, "node_modules")).isSymbolicLink()).toBe(true);
+    expect(infos.join("\n")).toContain("Shared with your checkout");
+    // A cache written in job A's copy reaches neither the checkout nor job A's commit.
+    write(copyA, { ".vite/deps.json": "{}" });
+    expect(existsSync(join(root, "node_modules/.vite"))).toBe(false);
+    expect(pa.settings.sandbox?.writePaths).toContain(realpathSync(copyA));
+    expect(pb.settings.sandbox?.writePaths).toContain(realpathSync(join(root, "node_modules")));
+    write(pa.job.worktree, { "src/math.js": "export const add = (a, b) => a + b;\n" });
+    await commitJob(host, pa.job, "test");
+    const tree = (await git(host, root, ["ls-tree", "-r", "--name-only", pa.job.branch])).stdout;
+    expect(tree).toContain("src/math.js");
+    expect(tree).not.toContain("node_modules");
+    pa.claim?.release();
+    pb.claim?.release();
   });
 });

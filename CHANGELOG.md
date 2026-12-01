@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Jobs run under the limits you approved (wishlist P0 2). `/schedule` records the limits and their
+  hash; a job whose list, write scope, network, folders, test command or steps changed since then
+  stops before it starts, names the fields, and `garuda jobs approve <id>` approves it again. With
+  no write scope, the "Yes" choice says the job may write anywhere in its worktree. Each job gets
+  its own copy-on-write clone of `node_modules` and the venvs, so parallel jobs never share a
+  cache; where the file system cannot clone, the shared link stays, with a note.
 - Jobs survive a crash (wishlist P0 1). One runner owns a job at a time (a claim file made with
   `O_EXCL`), so two runners, or two night shifts, never run one job twice. Each phase is recorded
   as it ends. `garuda jobs` lists the jobs with their state; `garuda jobs status|stop|retry|recover
