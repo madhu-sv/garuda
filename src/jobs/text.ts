@@ -118,19 +118,38 @@ export function jobReport(job: Job): string {
 
 /** The proof-of-work sections of the report (0.11): verdict, tests, risk flags, review. */
 function proofLines(job: Job, proof: NonNullable<NonNullable<Job["result"]>["proof"]>): string[] {
-  const out = [
-    "## Verdict",
-    "",
+  const head =
     proof.verdict === "ready"
-      ? "**Ready to merge**: the tests pass, nothing stops it, and the review found no blocker."
-      : "**Needs a look**: see the flags and the review below before you merge.",
+      ? "**Ready to merge**: every required check passed, nothing stops it, and the review found no blocker."
+      : proof.verdict === "saved"
+        ? "**Saved on a branch**: the job stopped before it finished. Its work is on the branch for you to finish or drop; it is not ready to merge."
+        : "**Needs a look**: see what is open, the flags and the review below before you merge.";
+  const out = ["## Verdict", "", head];
+  if (proof.open !== undefined && proof.open.length > 0) {
+    out.push("", "Open:", ...proof.open.map((o) => `- ${o}`));
+  }
+  if (proof.checks !== undefined && proof.checks.length > 0) {
+    out.push(
+      "",
+      "## Checks",
+      "",
+      `On commit ${proof.checkedCommit === undefined ? "(unknown)" : proof.checkedCommit.slice(0, 12)}:`,
+      "",
+    );
+    for (const c of proof.checks) {
+      out.push(
+        `- ${c.id}${c.required ? "" : " (optional)"}: \`${c.run}\`: before ${testSummary(c.before)}; after ${testSummary(c.after)}.`,
+      );
+    }
+  }
+  out.push(
     "",
     "## Tests",
     "",
     job.test === undefined
       ? 'No test command (set "test" in the job file).'
       : `\`${job.test}\`: before the job ${testSummary(proof.before)}; after it ${testSummary(proof.after)}.`,
-  ];
+  );
   if (proof.after !== undefined && !passed(proof.after)) {
     out.push("", "```text", proof.after.tail, "```");
   }
@@ -142,7 +161,8 @@ function proofLines(job: Job, proof: NonNullable<NonNullable<Job["result"]>["pro
       proof.review.costUsd === undefined
         ? ""
         : ` (${formatCost({ usd: proof.review.costUsd, incomplete: proof.reviewCostIncomplete === true })})`;
-    out.push("", `## Review by a principal engineer${cost}`, "", proof.review.text);
+    const by = proof.reviewModel === undefined ? "" : `, ${proof.reviewModel}`;
+    out.push("", `## Review by a principal engineer${by}${cost}`, "", proof.review.text);
   } else if (proof.reviewError !== undefined) {
     out.push("", "## Review", "", `The review failed: ${proof.reviewError}`);
   }

@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseTestCount } from "../app/receipt.js";
 import { JOBS_DIR, type Job, listJobs } from "./job.js";
-import { noTestsRan } from "./proof.js";
+import { noTestsRan, verdictText } from "./proof.js";
 import { formatCost, jobCost, sumCosts } from "./text.js";
 
 /**
@@ -42,13 +42,11 @@ export function jobLine(job: Job, paint: BriefPaint): string {
   const ok = job.status === "done" && verdict === "ready";
   const mark = ok ? paint("green", "✓") : paint("red", "✗");
   const what =
-    verdict === "ready"
-      ? "ready to merge"
-      : verdict === "needs-look"
-        ? "needs a look"
-        : job.status === "done"
-          ? "done, no verdict"
-          : job.status;
+    verdict !== undefined
+      ? verdictText(verdict)
+      : job.status === "done"
+        ? "done, no verdict"
+        : job.status;
   const title = job.title.length > 32 ? `${job.title.slice(0, 31)}…` : job.title;
   return `  ${mark} ${title.padEnd(32)}  ${what.padEnd(16)}  ${testsText(job).padEnd(26)}  ${paint("dim", job.branch)}`;
 }

@@ -148,6 +148,22 @@ export class ModelState {
     return out;
   }
 
+  /**
+   * P0 3: a client for another model, for one side request (a job's review), with its price. The
+   * main model does not change. Throws when the model cannot be used.
+   */
+  async sideModel(
+    spec: string,
+  ): Promise<{ client: ModelClient; price: Price | undefined; spec: string }> {
+    if (spec === this.modelId) return { client: await this.client(), price: this.price, spec };
+    const choices = this.choices;
+    if (choices === undefined) throw new Error("This Garuda cannot use a second model.");
+    assertModelAllowedByPolicy(this.policy, spec);
+    const resolved = choices.resolve(aliasModel(spec) ?? spec);
+    assertModelAllowedByPolicy(this.policy, resolved.spec);
+    return { client: await resolved.model(), price: resolved.info.price, spec: resolved.spec };
+  }
+
   async setModel(
     ref: string,
     session: Session | undefined,

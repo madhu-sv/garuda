@@ -40,7 +40,7 @@ Ship these four as one milestone.
    *Done when:* a job with a narrow write scope still builds. Jobs that run in parallel write to
    separate caches. A job whose limits changed since approval stops, and says why and what to do.
    [Jobs guide](guide/jobs.md), [Job runner](../src/cli/jobCommand.ts)
-3. **A "ready" verdict that the checks decide.** The approved plan records the outcome the user
+3. **A "ready" verdict that the checks decide.** *Built (unreleased): [design](lld/jobs-p0.md#3-a-ready-verdict-that-the-checks-decide), [as built](lld/jobs.md#proof-of-work-jobsproofts-011).* The approved plan records the outcome the user
    asked for and the checks that must pass. The test runs before and after stay, and so does the
    review. A required check that fails, or did not run, stops a "ready" verdict. "Saved on a
    branch" and "ready to merge" are two different results, and the report names the commit that

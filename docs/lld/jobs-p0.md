@@ -1,6 +1,6 @@
 # Jobs you can trust (wishlist P0): design
 
-Status: designed (2026-12-01), built in four steps, one patch each. Items 1 and 2 are built; see
+Status: designed (2026-12-01), built in four steps, one patch each. Items 1 to 3 are built; see
 [jobs.md](jobs.md#the-claim-the-phases-and-recovery-wishlist-p0-1). The
 [wishlist](../agent-wishlist.md) gives the four items and their "done when" tests; this document
 says how. It builds on [jobs](jobs.md) and changes no behaviour of the chat.
@@ -125,6 +125,7 @@ after. "Saved on a branch" and "ready to merge" are two different results in the
 digest and the notification.
 
 **The review model.** `reviewModel` in the job (default: the job's model). The report names it.
+A model that cannot be used is a failed review, so the verdict is never "ready".
 The picocli benchmark found a judge from another vendor stricter than the person who checked it,
 so the user may want one.
 

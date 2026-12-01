@@ -88,7 +88,14 @@ On macOS, `/schedule HH:MM` asks whether launchd should start **the whole night 
 
 ### Proof of work (0.11)
 
-Each job report starts with a verdict: **Ready to merge** or **Needs a look**. It rests on three things:
+Each job report starts with a verdict: **Ready to merge**, **Needs a look**, or **Saved on a branch**
+(the job stopped before it finished: a limit, Ctrl-C, a crash). It rests on these things:
+
+- **Checks.** The test command is the check `tests`. A plan can add more in a ```` ```checks ````
+  block, one `id: command` per line, for example `types: npx tsc --noEmit`; an id that ends in `?`
+  is optional. `/schedule` shows them. Each check runs in the sandbox under the job's limits, at the
+  base and again on the job's commit, and the report names that commit. A required check that
+  fails or does not run means "Needs a look", whatever the review says.
 
 - **Tests before and after.** Garuda finds the test command (a `test` script in `package.json`, run with
   pnpm, yarn or npm by the lock file; else the Maven, Gradle or pytest command; else `node --test` when
@@ -102,7 +109,10 @@ Each job report starts with a verdict: **Ready to merge** or **Needs a look**. I
   results and the flags, and answers `VERDICT: ready | needs a look` with findings. It costs one model
   call (shown in the report); `"review": false` in the job file turns it off.
 
-A STOP flag always means "Needs a look"; otherwise the review decides.
+A job that stopped is "Saved on a branch", never "Ready to merge". A failed required check, a branch
+that changed after the checks ran, a STOP flag or a failed review means "Needs a look", and the
+report lists what is open. Otherwise the review decides. `"reviewModel"` in the job file lets
+another model review the diff, for example one from another vendor; the report names it.
 
 ## The morning brief (0.18.1)
 

@@ -61,6 +61,8 @@ checks it again (schema, id, root, rules).
 | `at`, `maxSteps`, `links` | The time given to `/schedule`; the step limit (100); linked ignored folders. |
 | `queue` | In the project's night queue (0.11); `/schedule` sets it. |
 | `network` | The network allowlist (0.13) in effect in the chat at `/schedule` (the question shows it). The run uses it, not the project's current list, with no consent question; other hosts are denied and appear in the report's denied calls. Absent: no network. |
+| `checks`, `checksBefore` | (P0 3) The checks that decide "ready": `{ id, run, required }`. `/schedule` makes the test command the check `tests` and adds the plan's ```` ```checks ```` block (`planChecks`: one `id: command` per line; an id that ends in `?` is optional). Absent (an old job): the test command alone (`jobChecks`). The other checks run at the base too; `checksBefore` keeps those runs. `checks` is a limit, so it is in the approval hash. |
+| `reviewModel` | (P0 3) The model that reviews the diff (`Runtime.askModel(…, modelSpec)` through `ModelState.sideModel`, with that model's price). Default: the job's model. A model that cannot be used is a failed review. |
 | `test`, `review` | Proof of work (0.11): the test command run before and after (absent: none); the review (default true). |
 | `status`, `error`, `startedAt`, `endedAt`, `result` | `scheduled` → `running` → `done`, `stopped` (Ctrl-C) or `failed`. A job never stays `running` with nothing running (0.14.1, review): when `garuda run` stops between `prepareJob` and `finishJob`, a process `exit` handler marks it `failed` (`failJobSync`, with `error`); after each night job process, `settleJob` does the same for a killed one. `links` are single folder names in the root; the result: stop reason, steps, tokens, cost, time, session, commit, files with line counts, denied calls, the agent's last answer. |
 
@@ -215,8 +217,15 @@ response: batch responses at half the token price.
   counts as "needs a look". A failed review is recorded (`reviewError`), never an error of the job,
   and the verdict is "needs a look" (Codex review of 1370184: before, a clean job with a failed review
   said "ready to merge", although nobody reviewed it).
-- `jobVerdict`: a failed review or any STOP flag → needs a look; else the review's verdict; with no review, ready only
-  with no flag. The result keeps `proof` (verdict, test runs with the last 30 lines, flags, review text
+- The verdict (P0 3, `decideVerdict`, pure), in order: a turn that did not end `done` → `saved`
+  ("saved on a branch", never "ready"); a required check that failed, timed out or did not run
+  (`checkPassed`: the check `tests` must also have run tests), a branch head that is not the commit
+  the checks ran on (`checkedCommit`; checked again in a recovery), a STOP flag, a failed or
+  negative review, or no review with flags → needs a look; else ready. `open` lists the reasons in
+  words; the report shows them under the verdict, with a Checks section (each check before and
+  after, on the named commit). `verdictText` gives the words for the report, the digest, the brief,
+  `/jobs` and the notification. `jobVerdict` (flags and review only) stays for callers with no
+  checks. The result keeps `proof` (verdict, test runs with the last 30 lines, flags, review text
   and cost). The report puts Verdict, Tests, Risk flags and the review first; the notification says
   "ready to merge" or "needs a look".
 - The builder's role is in `jobPrompt`: a staff engineer, small focused changes, tests for each change.

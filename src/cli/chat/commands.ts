@@ -425,6 +425,7 @@ async function jobsCommand(runtime: Runtime, renderer: Renderer, id: string): Pr
   }
   const jobs = await listJobs(runtime.root);
   const { jobStateLine } = await import("../../jobs/control.js");
+  const { verdictText } = await import("../../jobs/proof.js");
   const { defaultAgentEnv, nightAgentTime } = await import("../../jobs/launchd.js");
   const night = nightAgentTime(runtime.root, defaultAgentEnv());
   const nightLine =
@@ -450,9 +451,7 @@ async function jobsCommand(runtime: Runtime, renderer: Renderer, id: string): Pr
             ? ["in the night queue"]
             : []),
           ...(j.at === undefined || j.status !== "scheduled" ? [] : [`at ${j.at}`]),
-          ...(r?.proof === undefined
-            ? []
-            : [r.proof.verdict === "ready" ? "ready to merge" : "needs a look"]),
+          ...(r?.proof === undefined ? [] : [verdictText(r.proof.verdict)]),
           ...(r === undefined ? [] : [`${r.files.length} file(s)`]),
           ...(r?.costUsd === undefined ? [] : [`$${r.costUsd.toFixed(2)}`]),
           ...(r === undefined || r.denied.length === 0 ? [] : [`${r.denied.length} denied`]),

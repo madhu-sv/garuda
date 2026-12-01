@@ -23,7 +23,16 @@ import { claimJob, claimPath, claimState } from "../src/jobs/claim.js";
 import { jobStatusText, retryJob, shownStatus, stopJob } from "../src/jobs/control.js";
 import { createJob } from "../src/jobs/create.js";
 import { git } from "../src/jobs/git.js";
-import { changedLimits, type Job, loadJob, saveJob, settleJob } from "../src/jobs/job.js";
+import {
+  approveLimits,
+  changedLimits,
+  type Job,
+  loadJob,
+  planChecks,
+  saveJob,
+  settleJob,
+} from "../src/jobs/job.js";
+import { decideVerdict, verdictText } from "../src/jobs/proof.js";
 import { commitJob } from "../src/jobs/worktree.js";
 import { FakeModelClient, reply, text, toolUse } from "../src/model/fake.js";
 import { AutoApprover } from "../src/permissions/autoApprover.js";
@@ -314,7 +323,8 @@ describe("phases and recovery (P0 1)", () => {
     expect(await commitsOnBranch(root, kept)).toBe(1);
     const message = (await git(host, root, ["log", "-1", "--format=%s", kept.branch])).stdout;
     expect(message).toContain("recovered: the change did not finish");
-    expect(kept.result?.proof?.verdict).toBe("needs-look");
+    // P0 3: a job that stopped is "saved on a branch", never "ready".
+    expect(kept.result?.proof?.verdict).toBe("saved");
     expect(
       kept.result?.proof?.flags.some((f) => f.level === "stop" && /did not finish/.test(f.text)),
     ).toBe(true);
@@ -502,5 +512,164 @@ describe("limits approved with the job (P0 2)", () => {
     expect(tree).not.toContain("node_modules");
     pa.claim?.release();
     pb.claim?.release();
+  });
+});
+
+describe("checks decide the verdict (P0 3)", () => {
+  const run = (exitCode: number, tail = "1 passed") => ({
+    exitCode,
+    timedOut: false,
+    durationMs: 1000,
+    tail,
+  });
+  const tests = { id: "tests", run: "npm test", required: true };
+
+  it("orders the rules: stopped is saved; a failed, skipped or stale check is a look; else ready", () => {
+    const ok = { ...tests, after: run(0, "# pass 2") };
+    expect(decideVerdict({ flags: [], checks: [ok], test: "npm test", review: "ready" })).toEqual({
+      verdict: "ready",
+      open: [],
+    });
+    expect(
+      decideVerdict({
+        stopped: "max_steps",
+        flags: [],
+        checks: [ok],
+        test: "npm test",
+        review: "ready",
+      }).verdict,
+    ).toBe("saved");
+    const failed = decideVerdict({
+      flags: [],
+      checks: [ok, { id: "types", run: "tsc", required: true, after: run(2) }],
+      test: "npm test",
+      review: "ready",
+    });
+    expect(failed.verdict).toBe("needs-look");
+    expect(failed.open[0]).toContain('"types" failed');
+    const skipped = decideVerdict({
+      flags: [],
+      checks: [{ id: "lint", run: "eslint .", required: true }],
+      review: "ready",
+    });
+    expect(skipped.open).toEqual(['The required check "lint" did not run.']);
+    // An optional check may fail.
+    expect(
+      decideVerdict({
+        flags: [],
+        checks: [ok, { id: "lint", run: "eslint .", required: false, after: run(1) }],
+        test: "npm test",
+        review: "ready",
+      }).verdict,
+    ).toBe("ready");
+    // The test command must run tests; another check only has to pass.
+    expect(
+      decideVerdict({
+        flags: [],
+        checks: [{ ...tests, after: run(0, "# tests 0") }],
+        test: "npm test",
+        review: "ready",
+      }).verdict,
+    ).toBe("needs-look");
+    const moved = decideVerdict({
+      flags: [],
+      checks: [ok],
+      test: "npm test",
+      review: "ready",
+      moved: true,
+    });
+    expect(moved.open).toEqual([
+      "The branch changed after the checks ran: they did not check its last commit.",
+    ]);
+    expect(
+      decideVerdict({ flags: [], checks: [ok], review: "ready", reviewFailed: true }).verdict,
+    ).toBe("needs-look");
+    expect(verdictText("saved")).toBe("saved on a branch");
+  });
+
+  it("reads a plan's checks block", () => {
+    const plan =
+      "1. x\n\n```checks\ntypes: npx tsc --noEmit\n- lint?: npx eslint .\nnot a check\ntypes: again\n```";
+    expect(planChecks(plan)).toEqual({
+      checks: [
+        { id: "types", run: "npx tsc --noEmit", required: true },
+        { id: "lint", run: "npx eslint .", required: false },
+      ],
+      problems: ["not a check", "types: again"],
+    });
+  });
+
+  it("a whole run: a failing required check gives a look, on the commit the report names", async () => {
+    const { root, id } = await newJob();
+    const job = await loadJob(root, id);
+    job.checks = [
+      { id: "has-plus", run: "grep -q 'a + b' src/math.js", required: true },
+      { id: "no-wip", run: "! grep -q wip src/math.js", required: true },
+      { id: "fails", run: "false", required: true },
+    ];
+    approveLimits(job);
+    await saveJob(job);
+    const p = await prepared(root, id);
+    const runtime = await runtimeFor(p, root, editModel());
+    await testsBefore(p, runtime, quiet, host);
+    const result = await runtime.runTurn(p.job.prompt, new AbortController().signal);
+    await finishJob(p, { kind: "done", result }, runtime, quiet, host);
+    const done = await loadJob(root, id);
+    const proof = done.result?.proof;
+    expect(done.checksBefore?.["has-plus"]?.exitCode).toBe(1);
+    expect(proof?.checks?.map((c) => [c.id, c.after?.exitCode])).toEqual([
+      ["has-plus", 0],
+      ["no-wip", 0],
+      ["fails", 1],
+    ]);
+    const head = (await git(host, root, ["rev-parse", done.branch])).stdout.trim();
+    expect(proof?.checkedCommit).toBe(head);
+    expect(proof?.verdict).toBe("needs-look");
+    expect(proof?.open).toEqual(
+      expect.arrayContaining([expect.stringContaining('"fails" failed')]),
+    );
+    const report = readFileSync(join(root, ".garuda/jobs", `${id}.md`), "utf8");
+    expect(report).toContain(`On commit ${head.slice(0, 12)}:`);
+    expect(report).toContain("- fails: `false`: before");
+
+    // The branch moves after the checks; a recovery from "checked" sees it.
+    write(done.worktree, { "src/other.js": "export {};\n" });
+    await git(host, done.worktree, ["add", "-A"]);
+    await git(host, done.worktree, [
+      "-c",
+      "user.name=x",
+      "-c",
+      "user.email=x@x",
+      "commit",
+      "-qm",
+      "later",
+    ]);
+    done.status = "running";
+    done.phases = done.phases?.filter((x) => x.name !== "reported");
+    await saveJob(done);
+    crash(root, id);
+    const r = await prepared(root, id, "resume");
+    await finishJob(r, undefined, await runtimeFor(r, root, new FakeModelClient([])), quiet, host);
+    const after = await loadJob(root, id);
+    expect(after.result?.proof?.open).toEqual(
+      expect.arrayContaining([expect.stringContaining("changed after the checks")]),
+    );
+  });
+
+  it("a review model that cannot be used is a failed review, never ready", async () => {
+    const { root, id } = await newJob();
+    const job = await loadJob(root, id);
+    job.review = true;
+    job.reviewModel = "no-such-model";
+    await saveJob(job);
+    const p = await prepared(root, id);
+    const runtime = await runtimeFor(p, root, editModel());
+    await testsBefore(p, runtime, quiet, host);
+    const result = await runtime.runTurn(p.job.prompt, new AbortController().signal);
+    await finishJob(p, { kind: "done", result }, runtime, quiet, host);
+    const proof = (await loadJob(root, id)).result?.proof;
+    expect(proof?.reviewModel).toBe("no-such-model");
+    expect(proof?.reviewError).toBeDefined();
+    expect(proof?.verdict).toBe("needs-look");
   });
 });

@@ -9,6 +9,7 @@ import {
   type Job,
   jobPath,
   newJobId,
+  planChecks,
   planPermissions,
   planTitle,
   saveJob,
@@ -99,6 +100,12 @@ export async function createJob(
     throw error;
   }
   const { rules, problems } = planPermissions(options.plan.plan);
+  // P0 3: the checks that decide "ready": the test command, then the plan's ```checks block.
+  const planned = planChecks(options.plan.plan);
+  const checks = [
+    ...(options.test === undefined ? [] : [{ id: "tests", run: options.test, required: true }]),
+    ...planned.checks.filter((c) => c.id !== "tests" && c.run !== options.test),
+  ];
   const proposed = proposeWriteScope(rules, options.root);
   const id = newJobId(options.now);
   const links = linkCandidates(options.root);
@@ -123,6 +130,7 @@ export async function createJob(
     maxSteps: options.maxSteps ?? DEFAULT_JOB_MAX_STEPS,
     links,
     ...(options.test === undefined ? {} : { test: options.test }),
+    ...(checks.length === 0 ? {} : { checks }),
     ...(options.network === undefined || options.network.length === 0
       ? {}
       : { network: [...options.network] }),
@@ -159,6 +167,12 @@ export async function createJob(
     options.test === undefined
       ? 'Proof of work: no test command found (set "test" in the job file); a principal-engineer review of the diff (one model call).'
       : `Proof of work: \`${options.test}\` runs in the sandbox before and after the job; a principal-engineer review of the diff (one model call).`,
+    checks.length === 0
+      ? '"Ready to merge" needs no check to pass: there is none. The flags and the review decide.'
+      : `"Ready to merge" needs these checks to pass on the job's commit: ${checks.map((c) => `${c.id}${c.required ? "" : " (optional)"}: \`${c.run}\``).join("; ")}.`,
+    ...(planned.problems.length === 0
+      ? []
+      : [`Not checks, left out: ${planned.problems.join("; ")}`]),
     "Night shift: the job joins this project's queue; `garuda night` runs the queue (up to 3 jobs at a time) and writes one digest.",
   ].join("\n");
   const choice = await options.approver.ask(

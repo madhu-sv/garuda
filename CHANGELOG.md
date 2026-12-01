@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Job verdicts that the checks decide (wishlist P0 3). A job has checks: its test command as
+  `tests`, plus a plan's ```` ```checks ```` block (`types: npx tsc --noEmit`). Each runs before and on
+  the job's commit, and the report names that commit. A required check that fails or does not
+  run, or a branch that moved after the checks, gives "needs a look" with what is open in words. A
+  job that stopped is "saved on a branch", never "ready". `reviewModel` lets another model review.
 - Jobs run under the limits you approved (wishlist P0 2). `/schedule` records the limits and their
   hash; a job whose list, write scope, network, folders, test command or steps changed since then
   stops before it starts, names the fields, and `garuda jobs approve <id>` approves it again. With

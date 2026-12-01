@@ -4,10 +4,12 @@ import type { Runtime } from "../app/runtime.js";
 import { type Claim, claimJob, holderText } from "../jobs/claim.js";
 import { git as gitCommand, hostCommand, JobGitError } from "../jobs/git.js";
 import {
+  type CheckResult,
   changedLimits,
   JOBS_DIR,
   type Job,
   type JobResult,
+  jobChecks,
   lastPhase,
   loadJob,
   phaseOf,
@@ -16,7 +18,7 @@ import {
 } from "../jobs/job.js";
 import { type AgentEnv, defaultAgentEnv, removeAgent } from "../jobs/launchd.js";
 import {
-  jobVerdict,
+  decideVerdict,
   parseReview,
   reviewerSystem,
   reviewPrompt,
@@ -24,6 +26,7 @@ import {
   stackOf,
   type TestRun,
   testSummary,
+  verdictText,
 } from "../jobs/proof.js";
 import { jobReport } from "../jobs/text.js";
 import {
@@ -101,6 +104,8 @@ export async function testsBefore(
 ): Promise<void> {
   const { job } = prepared;
   if (job.test === undefined) {
+    await otherChecksBefore(job, runtime, renderer);
+    await resetWorktree(git, job);
     await recordPhase(job, "tests-before", "no test command");
     return;
   }
@@ -111,9 +116,26 @@ export async function testsBefore(
     new AbortController().signal,
   );
   renderer.info(`Tests before the job: ${testSummary(prepared.testsBefore)}`);
+  await otherChecksBefore(job, runtime, renderer);
   await resetWorktree(git, job);
   job.testsBefore = prepared.testsBefore;
   await recordPhase(job, "tests-before", testSummary(prepared.testsBefore));
+}
+
+/** P0 3: the checks other than the test command, at the base: a record for the report. */
+async function otherChecksBefore(job: Job, runtime: Runtime, renderer: Renderer): Promise<void> {
+  const others = jobChecks(job).filter((c) => c.run !== job.test);
+  if (others.length === 0) return;
+  const runs: Record<string, TestRun> = {};
+  for (const check of others) {
+    runs[check.id] = await runtime.runCheck(
+      check.run,
+      JOB_TEST_TIMEOUT_MS,
+      new AbortController().signal,
+    );
+    renderer.info(`Check "${check.id}" before the job: ${testSummary(runs[check.id])}`);
+  }
+  job.checksBefore = runs;
 }
 
 /** Put the worktree back at its branch head: no changes, no new files; the links stay. */
@@ -153,11 +175,30 @@ async function proveJob(
       text: "The change did not finish: Garuda stopped during the turn, and recovery kept what the worktree held.",
     });
   }
+  // P0 3: every check after the commit, under the job's limits, on the commit the report names.
+  const checks: CheckResult[] = [];
+  for (const check of jobChecks(job)) {
+    if (check.run === job.test) {
+      checks.push({
+        ...check,
+        ...(before === undefined ? {} : { before }),
+        ...(after === undefined ? {} : { after }),
+      });
+      continue;
+    }
+    const run = await runtime.runCheck(check.run, JOB_TEST_TIMEOUT_MS, signal);
+    renderer.info(`Check "${check.id}" after the job: ${testSummary(run)}`);
+    const was = job.checksBefore?.[check.id];
+    checks.push({ ...check, ...(was === undefined ? {} : { before: was }), after: run });
+  }
+  const checkedCommit = await branchHead(git, job);
   const proof: NonNullable<JobResult["proof"]> = {
     verdict: "needs-look",
     ...(before === undefined ? {} : { before }),
     ...(after === undefined ? {} : { after }),
     flags,
+    ...(checks.length === 0 ? {} : { checks }),
+    ...(checkedCommit === undefined ? {} : { checkedCommit }),
   };
   if (job.review !== false && result.commit !== undefined) {
     renderer.info("Reviewing the diff (a principal engineer's review)…");
@@ -168,6 +209,7 @@ async function proveJob(
           check: false,
         })
       ).stdout;
+      if (job.reviewModel !== undefined) proof.reviewModel = job.reviewModel;
       const answer = await runtime.askModel(
         reviewerSystem(stackOf(result.files, runtime.profiles)),
         reviewPrompt({
@@ -180,6 +222,7 @@ async function proveJob(
           diff,
         }),
         signal,
+        job.reviewModel,
       );
       const parsed = parseReview(answer.text);
       proof.review = {
@@ -193,8 +236,38 @@ async function proveJob(
     if ((runtime.session?.unreportedTokens ?? 0) > unreportedBefore)
       proof.reviewCostIncomplete = true;
   }
-  proof.verdict = jobVerdict(flags, proof.review?.verdict, proof.reviewError !== undefined);
+  settleVerdict(proof, result, job, false);
   return proof;
+}
+
+/** P0 3: decide the verdict from the checks, the flags and the review, and keep what is open. */
+function settleVerdict(
+  proof: NonNullable<JobResult["proof"]>,
+  result: JobResult,
+  job: Job,
+  moved: boolean,
+): void {
+  const decided = decideVerdict({
+    ...(result.stopReason === "done" ? {} : { stopped: result.stopReason }),
+    flags: proof.flags,
+    checks: proof.checks ?? [],
+    ...(job.test === undefined ? {} : { test: job.test }),
+    review: proof.review?.verdict,
+    reviewFailed: proof.reviewError !== undefined,
+    moved,
+  });
+  proof.verdict = decided.verdict;
+  if (decided.open.length > 0) proof.open = decided.open;
+  else delete proof.open;
+}
+
+/** The job branch's head commit, or undefined when git cannot say. */
+async function branchHead(git: Executor, job: Job): Promise<string | undefined> {
+  const head = await gitCommand(git, job.root, ["rev-parse", "--verify", "--quiet", job.branch], {
+    check: false,
+  });
+  const out = head.stdout.trim();
+  return head.exitCode === 0 && out !== "" ? out : undefined;
 }
 
 /** Load the job, wait for --at, make its worktree, and build its settings. A number = exit code. */
@@ -576,7 +649,13 @@ async function finish(
   }
   const checked = phaseOf(job, "checked");
   if (checked !== undefined && result.proof !== undefined) {
-    // Recovery after the checks: keep their record.
+    // Recovery after the checks: keep their record, unless the branch moved since (P0 3).
+    const head = await branchHead(git, job);
+    const moved =
+      result.proof.checkedCommit !== undefined &&
+      head !== undefined &&
+      head !== result.proof.checkedCommit;
+    settleVerdict(result.proof, result, job, moved);
   } else if (!interrupted) {
     result.proof = await proveJob(prepared, result, runtime, renderer, git);
     job.result = result;
@@ -591,12 +670,7 @@ async function finish(
   await writeFile(file, `${report}\n`, { mode: 0o600 });
   await recordPhase(job, "reported", result.proof?.verdict ?? job.status);
   renderer.info(`\n${report}\n\nReport: ${file}`);
-  const verdict =
-    result.proof === undefined
-      ? ""
-      : result.proof.verdict === "ready"
-        ? ", ready to merge"
-        : ", needs a look";
+  const verdict = result.proof === undefined ? "" : `, ${verdictText(result.proof.verdict)}`;
   const note = `Garuda: job ${job.id} ${job.status}${verdict} (${result.files.length} file(s) changed)`;
   if (process.stdout.isTTY) {
     process.stdout.write(
