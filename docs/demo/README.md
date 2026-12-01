@@ -13,6 +13,10 @@ garuda setup                # once, if this machine has no model key yet
 vhs docs/demo/demo.tape     # writes garuda-demo.gif and garuda-demo.mp4 here
 ```
 
+- Garuda runs as a new user meets it: with a clean `HOME` (`/tmp/garuda-demo-home`) that holds only
+  copies of your key, model settings and tour state. Your agents, skills, MCP servers and settings
+  stay out of the demo, and the copy is deleted at the end. The window is 1000 pixels tall: the
+  edit question and its diff must fit below the banner, or the chat cannot draw it.
 - `setup.sh` makes the demo project in `/tmp/garuda-demo`: a cart whose `total` takes the discount
   off in pounds, not percent, and a test that catches it.
 - The recording runs a real model (Haiku 5.5), so the steps and the wording differ a little each

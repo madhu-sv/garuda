@@ -14,9 +14,11 @@ Require node
 Require git
 
 Set Shell "bash"
-Set FontSize 18
+# Tall enough for the banner, the conversation and the edit question with its diff: Ink cannot
+# draw a live region taller than the rows left on the screen.
+Set FontSize 16
 Set Width 1280
-Set Height 760
+Set Height 1000
 Set Padding 24
 Set Theme "Builtin Dark"
 Set TypingSpeed 45ms
@@ -24,8 +26,12 @@ Set WaitTimeout 180s
 
 # The project, out of view. npm installs into a throwaway folder that comes first on PATH, so the
 # demo's install is real but leaves your own Garuda (npm or Homebrew) as it is.
+# Garuda runs with a clean home, as a new user's: only the key, the model settings and the tour
+# state are copied in, not your agents, skills, MCP servers or settings. Deleted at the end.
 Hide
 Type "export NPM_CONFIG_PREFIX=/tmp/garuda-demo-npm PATH=/tmp/garuda-demo-npm/bin:$PATH && rm -rf /tmp/garuda-demo-npm && hash -r"
+Enter
+Type "rm -rf /tmp/garuda-demo-home && mkdir -p /tmp/garuda-demo-home/.garuda && chmod 700 /tmp/garuda-demo-home/.garuda && for f in credentials models.json ui.json; do [ -f ~/.garuda/$f ] && cp -p ~/.garuda/$f /tmp/garuda-demo-home/.garuda/; done; export HOME=/tmp/garuda-demo-home"
 Enter
 Type "bash docs/demo/setup.sh /tmp/garuda-demo && cd /tmp/garuda-demo && clear"
 Enter
@@ -69,3 +75,8 @@ Sleep 4s
 Type "/exit"
 Enter
 Sleep 1s
+
+# Remove the copied key.
+Hide
+Type "rm -rf /tmp/garuda-demo-home"
+Enter
