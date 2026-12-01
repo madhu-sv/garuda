@@ -52,6 +52,20 @@ A plan can run later, with nobody at the keyboard: for example overnight.
   a job that still runs goes on with the normal API. The run prints the batch id and a line per minute
   of waiting.
 
+### A budget for a job (P0)
+
+Add a budget to a job file, then approve it with `garuda jobs approve <id>`:
+
+```json
+"budget": { "tokens": 2000000, "minutes": 45, "costUsd": 3 }
+```
+
+Each limit is optional. Tokens count the whole job: its turn, its subagents and the review. The
+time starts with the run. The cost limit stops a model call that could pass it. At a limit, the
+job commits its work so far, runs the checks, and reports "Saved on a branch" with the limit it
+hit. A model with no price cannot keep a cost limit; the report says so, and a cost with usage that
+was not measured is shown as a minimum.
+
 ### When a job stops part way (P0)
 
 A job records each phase as it ends: prepared, tests before, the change, the commit, the checks,

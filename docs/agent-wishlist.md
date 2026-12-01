@@ -50,7 +50,7 @@ Ship these four as one milestone.
    *Done when:* a stopped run, a required check that failed or was skipped, or a diff that changed
    after the checks cannot give "ready". The report names the check or condition that is still
    open. [Jobs guide](guide/jobs.md), [Proof](../src/jobs/proof.ts)
-4. **A budget for the whole job.** The shared token budget covers one turn today. Extend it to
+4. **A budget for the whole job.** *Built (unreleased): [design](lld/jobs-p0.md#4-a-budget-for-the-whole-job), [as built](lld/jobs.md#the-job-file).* The shared token budget covers one turn today. Extend it to
    the whole job: subagents, retries and the review. Add limits on time and cost. Record usage
    that could not be measured. At the limit, save the work so far.
    *Done when:* a job that hits its budget gives a partial result that you can review, with the

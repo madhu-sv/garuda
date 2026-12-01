@@ -1,6 +1,7 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Runtime } from "../app/runtime.js";
+import { type BudgetLimit, budgetStopReason } from "../jobs/budget.js";
 import { type Claim, claimJob, holderText } from "../jobs/claim.js";
 import { git as gitCommand, hostCommand, JobGitError } from "../jobs/git.js";
 import {
@@ -77,9 +78,19 @@ export interface PreparedJob {
    * went back to the branch, and the turn runs again.
    */
   recover?: RecoverMode;
+  /** P0 4: the budget's state in this run. */
+  budget?: JobBudgetState;
 }
 
 export type RecoverMode = "resume" | "keep" | "again";
+
+/** P0 4: what the runner knows about the job's budget while it runs. */
+export interface JobBudgetState {
+  /** The limit that stopped the job, once one did. */
+  stop?: BudgetLimit;
+  /** The model has no price, so a cost limit cannot be kept. */
+  unpriced?: boolean;
+}
 
 /** What `garuda jobs recover` asks for: keep, again, or (absent) resume only. */
 export type RecoverChoice = "keep" | "again" | undefined;
@@ -416,6 +427,12 @@ async function prepare(
     allow: [...project.allow, ...job.allow.map((rule) => parseRule(rule))],
     ...(job.writeScope === undefined ? {} : { writeScope: job.writeScope }),
     maxSteps: job.maxSteps,
+    // P0 4: the job's token budget is the session's: the turn, its subagents and the review.
+    ...(job.budget?.tokens === undefined
+      ? {}
+      : {
+          tokenBudget: Math.min(job.budget.tokens, project.tokenBudget ?? Number.POSITIVE_INFINITY),
+        }),
     sandbox: {
       ...project.sandbox,
       // The folders' copies (or the shared links): tools may write their caches there.
@@ -608,6 +625,15 @@ async function finish(
     kind = phaseOf(job, "change")?.detail ?? "done";
     result = job.result ?? turnResult(prepared, { kind: "interrupted" }, runtime);
   }
+  // P0 4: a limit stopped the job: its work is committed and checked; the verdict is "saved".
+  const stop = prepared.budget?.stop;
+  if (stop !== undefined && outcome !== undefined && outcome.kind !== "error") {
+    kind = budgetStopReason(stop);
+    result.stopReason = kind;
+    result.budgetStop = stop;
+    await recordPhase(job, "change", kind);
+  }
+  if (prepared.budget?.unpriced === true) result.costUnpriced = true;
   const interrupted = kind === "interrupted";
   const failed = kind === "error";
   const committed = phaseOf(job, "committed");

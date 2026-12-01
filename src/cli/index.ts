@@ -407,6 +407,7 @@ async function start(options: Options, program: Command): Promise<number> {
   let job: import("./jobCommand.js").PreparedJob | undefined;
   let jobGuard: (() => void) | undefined;
   let jobStopRequested = false;
+  let jobCostGuard: import("../jobs/budget.js").CostGuard | undefined;
   if (options.job !== undefined) {
     const { prepareJob } = await import("./jobCommand.js");
     const prepared = await prepareJob(
@@ -427,6 +428,20 @@ async function start(options: Options, program: Command): Promise<number> {
       jobStopRequested = true;
       process.emit("SIGINT");
     });
+    // P0 4: the job's time limit, from the start of the run. At the limit the turn stops as on
+    // Ctrl-C; the job then commits, checks and reports, with "budget: minutes".
+    const minutes = prepared.job.budget?.minutes;
+    if (minutes !== undefined) {
+      prepared.budget = prepared.budget ?? {};
+      setTimeout(
+        () => {
+          (prepared.budget as NonNullable<typeof prepared.budget>).stop ??= "minutes";
+          jobStopRequested = true;
+          process.emit("SIGINT");
+        },
+        Math.round(minutes * 60_000),
+      ).unref();
+    }
     // From here the job is "running". If Garuda stops before finishJob (a bad model setting, a
     // broken team policy, an error), mark it failed on the way out (0.14.1, review).
     const { failJobSync } = await import("../jobs/job.js");
@@ -517,10 +532,25 @@ async function start(options: Options, program: Command): Promise<number> {
     // The audit log lives in ~/.garuda/audit, keyed by the project (a job: its main checkout, not
     // the worktree that is deleted after the job).
     audit: { dir: auditDirFor(job?.job.root ?? root) },
-    model:
-      job?.job.batch === true && resolved.createBatch !== undefined
-        ? () => jobBatchClient(job as NonNullable<typeof job>, resolved, renderer)
-        : () => resolved.create(),
+    model: async () => {
+      const client =
+        job?.job.batch === true && resolved.createBatch !== undefined
+          ? await jobBatchClient(job as NonNullable<typeof job>, resolved, renderer)
+          : await resolved.create();
+      // P0 4: a job's cost limit refuses a model call that could pass it.
+      const limit = job?.job.budget?.costUsd;
+      if (job === undefined || limit === undefined) return client;
+      const { CostGuard } = await import("../jobs/budget.js");
+      const guard = new CostGuard(
+        client,
+        limit,
+        () => runtime.session?.costUsd ?? 0,
+        resolved.info.price,
+      );
+      job.budget = { ...job.budget, ...(guard.unpriced ? { unpriced: true } : {}) };
+      jobCostGuard = guard;
+      return guard;
+    },
     modelInfo: resolved.info,
     ...(resolved.maxTokens === undefined ? {} : { maxTokens: resolved.maxTokens }),
     ...(sub === undefined
@@ -731,6 +761,20 @@ async function start(options: Options, program: Command): Promise<number> {
     const outcome: TurnOutcome = jobStopRequested
       ? { kind: "interrupted" }
       : await runTurnInTerminal(runtime, terminalApprover, output ?? renderer, prompt, exitNow);
+    // P0 4: a budget stop of the loop is the job's cost limit, or its token limit.
+    if (
+      job !== undefined &&
+      outcome.kind === "done" &&
+      outcome.result.stopReason === "token_budget"
+    ) {
+      const stop =
+        jobCostGuard?.stopped === true
+          ? "cost"
+          : job.job.budget?.tokens !== undefined
+            ? "tokens"
+            : undefined;
+      if (stop !== undefined) job.budget = { ...job.budget, stop };
+    }
     await runtime.close();
     finish(outcome);
     if (job !== undefined) {

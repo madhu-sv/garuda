@@ -1,7 +1,8 @@
 # Jobs you can trust (wishlist P0): design
 
-Status: designed (2026-12-01), built in four steps, one patch each. Items 1 to 3 are built; see
-[jobs.md](jobs.md#the-claim-the-phases-and-recovery-wishlist-p0-1). The
+Status: built (2026-12-01), in four steps, one patch each; see
+[jobs.md](jobs.md#the-claim-the-phases-and-recovery-wishlist-p0-1). Where the build differs from
+this design, the text says so. The
 [wishlist](../agent-wishlist.md) gives the four items and their "done when" tests; this document
 says how. It builds on [jobs](jobs.md) and changes no behaviour of the chat.
 
@@ -139,17 +140,18 @@ that is still open.
 has no time or cost limit, and a job that hits a limit ends as a plain error.
 
 **The budget.** The job gets `budget: { tokens?, minutes?, costUsd? }`, approved with the job
-(it is in the hash). `/schedule` proposes defaults from the settings (`jobs.budget`), and none is
-required.
+(it is in the hash). None is required. (As built: `/schedule` sets no budget; you add one in the
+job file and approve it with `garuda jobs approve <id>`. Defaults from the settings come later.)
 
 - **Tokens.** One `TokenBudget` for the job: the turn, its subagents and the review all reserve
   from it (the review already reserves from the session's budget; the job's budget becomes the
   session's).
 - **Time.** A timer from the claim. At the limit, it aborts the turn's signal; the job then commits
   what it has and runs the checks (they have their own time limit), so the result can be reviewed.
-- **Cost.** After each model call, the runner adds the call's cost. When the next call could pass
-  the limit (the call's reservation at the model's price), the call is refused with the same stop
-  as tokens. Usage with no reported cost counts as "unmeasured" and the report shows it; it never
+- **Cost.** A model client wrapper (`CostGuard`) refuses a call when the cost so far plus the
+  call's most (its whole input at the input price, its largest answer at the output price) could
+  pass the limit. The refusal ends the loop as the token budget does, and the job records
+  `budget: cost`. A model with no price cannot keep the limit: the report says so. Usage with no reported cost counts as "unmeasured" and the report shows it; it never
   counts as zero.
 - **At a limit.** The stop reason is `budget: tokens|minutes|cost`. The work so far is committed
   ("(stopped at the budget)" in the message), the checks run, and the verdict is "saved on a

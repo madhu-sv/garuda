@@ -19,6 +19,7 @@ import {
   testsBefore,
 } from "../src/cli/jobCommand.js";
 import { jobsCommand } from "../src/cli/jobsCommand.js";
+import { CostGuard, maxRequestCost } from "../src/jobs/budget.js";
 import { claimJob, claimPath, claimState } from "../src/jobs/claim.js";
 import { jobStatusText, retryJob, shownStatus, stopJob } from "../src/jobs/control.js";
 import { createJob } from "../src/jobs/create.js";
@@ -671,5 +672,109 @@ describe("checks decide the verdict (P0 3)", () => {
     expect(proof?.reviewModel).toBe("no-such-model");
     expect(proof?.reviewError).toBeDefined();
     expect(proof?.verdict).toBe("needs-look");
+  });
+});
+
+describe("a budget for the whole job (P0 4)", () => {
+  const price = { input: 3, output: 15, cacheRead: 0.3, cacheWrite: 3.75 };
+
+  it("the cost guard refuses a call that could pass the limit; with no price it cannot", async () => {
+    const request = {
+      system: "s",
+      messages: [
+        { role: "user" as const, content: [{ type: "text" as const, text: "x".repeat(4000) }] },
+      ],
+      tools: [],
+      maxTokens: 1000,
+    };
+    // 1000 tokens in at $3/M and 1000 out at $15/M: about $0.018.
+    expect(maxRequestCost(request, price)).toBeCloseTo(0.018, 3);
+    const inner = new FakeModelClient([reply([text("ok")])]);
+    const tight = new CostGuard(inner, 0.01, () => 0, price);
+    await expect(async () => {
+      for await (const _ of tight.stream(request)) {
+        // drain
+      }
+    }).rejects.toThrow(/cost limit/);
+    expect(tight.stopped).toBe(true);
+    const loose = new CostGuard(
+      new FakeModelClient([reply([text("ok")])]),
+      0.01,
+      () => 0,
+      undefined,
+    );
+    expect(loose.unpriced).toBe(true);
+    for await (const _ of loose.stream(request)) {
+      // drain
+    }
+    expect(loose.stopped).toBe(false);
+  });
+
+  it("the budget is a limit, and its tokens become the session's budget", async () => {
+    const { root, id } = await newJob();
+    const job = await loadJob(root, id);
+    job.budget = { tokens: 50_000, minutes: 30, costUsd: 1 };
+    await saveJob(job);
+    expect(changedLimits(job)).toEqual(["budget"]);
+    approveLimits(job);
+    await saveJob(job);
+    const p = await prepared(root, id);
+    expect(p.settings.tokenBudget).toBe(50_000);
+    p.claim?.release();
+  });
+
+  it("at the cost limit the work so far is committed, checked and saved on a branch", async () => {
+    const { root, id } = await newJob();
+    const job = await loadJob(root, id);
+    job.budget = { costUsd: 0.5 };
+    approveLimits(job);
+    await saveJob(job);
+    const p = await prepared(root, id);
+    // Two calls fit; the third (the answer) would pass the limit.
+    let calls = 0;
+    const guard = new CostGuard(editModel(), 0.5, () => (calls++ < 2 ? 0 : 10), price);
+    const runtime = await Runtime.create({
+      root: p.root,
+      modelId: "fake",
+      model: async () => guard,
+      approver: new AutoApprover("deny"),
+      store: new FileSessionStore(root),
+      settings: p.settings,
+      unattended: { reason: JOB_DENIAL, onDeny: () => {} },
+      mcp: false,
+      hooks: false,
+      profiles: [],
+    });
+    await testsBefore(p, runtime, quiet, host);
+    const result = await runtime.runTurn(p.job.prompt, new AbortController().signal);
+    expect(result.stopReason).toBe("token_budget");
+    expect(guard.stopped).toBe(true);
+    p.budget = { stop: "cost" };
+    await finishJob(p, { kind: "done", result }, runtime, quiet, host);
+    const done = await loadJob(root, id);
+    expect(done.result?.stopReason).toBe("budget: cost");
+    expect(done.result?.budgetStop).toBe("cost");
+    expect(done.result?.commit).toMatch(/^[0-9a-f]{40}$/);
+    expect(done.result?.proof?.verdict).toBe("saved");
+    const report = readFileSync(join(root, ".garuda/jobs", `${id}.md`), "utf8");
+    expect(report).toContain("Stopped at the budget's cost limit");
+    expect(report).toContain("- Budget: cost");
+  });
+
+  it("at the time limit the turn stops; the job commits, checks and saves what it has", async () => {
+    const { root, id } = await newJob();
+    const p = await prepared(root, id);
+    const runtime = await runtimeFor(p, root, editModel());
+    await testsBefore(p, runtime, quiet, host);
+    write(p.job.worktree, { "src/math.js": "export const add = (a, b) => a + b;\n" });
+    p.budget = { stop: "minutes" };
+    await finishJob(p, { kind: "interrupted" }, runtime, quiet, host);
+    const done = await loadJob(root, id);
+    expect(done.status).toBe("done");
+    expect(done.result?.stopReason).toBe("budget: minutes");
+    expect(done.result?.commit).toMatch(/^[0-9a-f]{40}$/);
+    expect(done.result?.proof).toBeDefined();
+    expect(done.result?.proof?.verdict).toBe("saved");
+    expect(done.phases?.find((x) => x.name === "change")?.detail).toBe("budget: minutes");
   });
 });

@@ -1731,6 +1731,10 @@ export class Runtime {
       });
     } catch (error) {
       if (!(error instanceof BudgetExhausted)) throw error;
+      // P0 4: a job's cost limit says so itself.
+      if (error.message.startsWith("The job's cost limit")) {
+        throw new Error(`${error.message} The review did not run; review the diff yourself.`);
+      }
       throw new Error(
         "The session's token budget has no room for the review request. Raise limits.tokenBudget, or review the diff yourself.",
       );

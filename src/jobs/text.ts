@@ -76,6 +76,17 @@ export function jobReport(job: Job): string {
   lines.push(
     `- Steps: ${r.steps} · tokens: ${Math.round(r.tokens / 100) / 10}k · cost: ${cost(r.costUsd, r.costIncomplete === true)} · time: ${Math.round(r.durationMs / 1000)} s`,
   );
+  if (job.budget !== undefined) lines.push(`- Budget: ${budgetLine(job.budget, r)}`);
+  if (r.budgetStop !== undefined) {
+    lines.push(
+      `- Stopped at the budget's ${r.budgetStop} limit: the work so far is on the branch, checked, and not ready to merge.`,
+    );
+  }
+  if (r.costUnpriced === true) {
+    lines.push(
+      "- The cost limit was not kept: the model has no price, so no call's cost was known.",
+    );
+  }
   if (r.sessionId !== undefined) lines.push(`- Session: ${r.sessionId}`);
   if (r.modelCalls !== undefined) {
     const m = r.modelCalls;
@@ -167,4 +178,25 @@ function proofLines(job: Job, proof: NonNullable<NonNullable<Job["result"]>["pro
     out.push("", "## Review", "", `The review failed: ${proof.reviewError}`);
   }
   return out;
+}
+
+/** P0 4: the budget and what the job used of it. A cost with unmeasured usage is a minimum. */
+function budgetLine(budget: NonNullable<Job["budget"]>, r: NonNullable<Job["result"]>): string {
+  const parts: string[] = [];
+  if (budget.tokens !== undefined) {
+    parts.push(
+      `tokens ${Math.round(r.tokens / 100) / 10}k of ${Math.round(budget.tokens / 100) / 10}k`,
+    );
+  }
+  if (budget.minutes !== undefined) {
+    parts.push(`time ${Math.round(r.durationMs / 60_000)} of ${budget.minutes} min`);
+  }
+  if (budget.costUsd !== undefined) {
+    parts.push(
+      `cost ${cost(r.costUsd, r.costIncomplete === true)} of $${budget.costUsd.toFixed(2)}`,
+    );
+  }
+  if (r.costIncomplete === true)
+    parts.push("some usage was not measured, so the cost is a minimum");
+  return parts.join(" · ");
 }

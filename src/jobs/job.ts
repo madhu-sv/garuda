@@ -85,6 +85,9 @@ const resultSchema = z.object({
   denied: z.array(z.object({ tool: z.string(), target: z.string() })),
   answer: z.string(),
   error: z.string().optional(),
+  /** P0 4: the limit the job stopped at, and a cost limit that no price could keep. */
+  budgetStop: z.enum(["tokens", "minutes", "cost"]).optional(),
+  costUnpriced: z.boolean().optional(),
   /** With the Batch API: requests per API, and when the job switched to the normal API. */
   modelCalls: z
     .object({
@@ -216,6 +219,21 @@ const jobSchema = z.object({
   /** P0 3: the other checks' runs at the base, before the change (a record only). */
   checksBefore: z.record(z.string(), testRun).optional(),
   review: z.boolean().optional(),
+  /**
+   * P0 4: the budget for the whole job: tokens (the turn, its subagents, the review), minutes (from
+   * the start of the run) and cost in USD. Each is optional; approved with the job.
+   */
+  budget: z
+    .object({
+      tokens: z.number().int().min(10_000).optional(),
+      minutes: z
+        .number()
+        .min(1)
+        .max(24 * 60)
+        .optional(),
+      costUsd: z.number().positive().optional(),
+    })
+    .optional(),
   /** P0 3: the model that reviews the diff. Default: the job's model. */
   reviewModel: z.string().min(1).optional(),
   /**
@@ -261,6 +279,7 @@ export const LIMIT_FIELDS = [
   "links",
   "test",
   "checks",
+  "budget",
   "maxSteps",
 ] as const;
 

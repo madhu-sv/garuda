@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A budget for the whole job (wishlist P0 4): `"budget": { "tokens", "minutes", "costUsd" }` in a job
+  file, approved with the job. Tokens cover the turn, its subagents and the review; the time starts
+  with the run; the cost limit stops a model call that could pass it. At a limit the job commits,
+  checks and reports "saved on a branch" with the limit, its usage, and usage it could not measure.
 - Job verdicts that the checks decide (wishlist P0 3). A job has checks: its test command as
   `tests`, plus a plan's ```` ```checks ```` block (`types: npx tsc --noEmit`). Each runs before and on
   the job's commit, and the report names that commit. A required check that fails or does not
