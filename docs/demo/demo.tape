@@ -45,7 +45,8 @@ Sleep 1.5s
 # 2. A project with a failing test.
 Type "clear && npm test"
 Enter
-Wait+Screen /# fail 1/
+# Node prints `ℹ fail 1` on a terminal and `# fail 1` elsewhere: match both.
+Wait+Screen /fail 1/
 Sleep 2.5s
 
 # 3. Ask Garuda to fix it. It reads the code, shows the change, and asks first.
@@ -56,12 +57,14 @@ Sleep 1.5s
 Type "npm test fails. Find the cause and fix it."
 Sleep 500ms
 Enter
-Wait+Screen /Allow once/
+# The chat's first choice for an edit is "Yes, once" (the `y` key).
+Wait+Screen /Yes, once/
 Sleep 3s
 Type "y"
 
 # 4. It runs the tests in the OS sandbox and says what it changed.
-Wait+Screen /# fail 0|2 passed|tests? passed/
+# The receipt after the task: "Tests  npm test ✓ passed (2 tests)".
+Wait+Screen /✓ passed|fail 0/
 Sleep 4s
 Type "/exit"
 Enter

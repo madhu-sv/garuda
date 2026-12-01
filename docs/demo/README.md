@@ -16,7 +16,8 @@ vhs docs/demo/demo.tape     # writes garuda-demo.gif and garuda-demo.mp4 here
 - `setup.sh` makes the demo project in `/tmp/garuda-demo`: a cart whose `total` takes the discount
   off in pounds, not percent, and a test that catches it.
 - The recording runs a real model (Haiku 5.5), so the steps and the wording differ a little each
-  time. If a `Wait` in the tape times out, the screen did not show what it waits for: run the task
+  time. The tape waits for words on the screen: the model in the banner, the edit question's
+  "Yes, once", and the receipt's `✓ passed` when the task is done. If a `Wait` in the tape times out, the screen did not show what it waits for: run the task
   by hand in `/tmp/garuda-demo` once and change the pattern in the tape.
 - The install step installs the published version from npm, so record after the release is on npm.
   It installs into `/tmp/garuda-demo-npm` (a hidden `NPM_CONFIG_PREFIX`, first on `PATH`), so your
