@@ -19,5 +19,8 @@ vhs docs/demo/demo.tape     # writes garuda-demo.gif and garuda-demo.mp4 here
   time. If a `Wait` in the tape times out, the screen did not show what it waits for: run the task
   by hand in `/tmp/garuda-demo` once and change the pattern in the tape.
 - The install step installs the published version from npm, so record after the release is on npm.
+  It installs into `/tmp/garuda-demo-npm` (a hidden `NPM_CONFIG_PREFIX`, first on `PATH`), so your
+  own Garuda, from npm or Homebrew, does not change. Without that, npm refuses to overwrite
+  Homebrew's `garuda` (`EEXIST`, found in the first recording).
 - Keep the GIF under about 10 MB, so the README loads fast. `garuda-demo.mp4` is for the website
   and social posts.

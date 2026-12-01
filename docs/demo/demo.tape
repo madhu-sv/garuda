@@ -22,8 +22,11 @@ Set Theme "Builtin Dark"
 Set TypingSpeed 45ms
 Set WaitTimeout 180s
 
-# The project, out of view.
+# The project, out of view. npm installs into a throwaway folder that comes first on PATH, so the
+# demo's install is real but leaves your own Garuda (npm or Homebrew) as it is.
 Hide
+Type "export NPM_CONFIG_PREFIX=/tmp/garuda-demo-npm PATH=/tmp/garuda-demo-npm/bin:$PATH && rm -rf /tmp/garuda-demo-npm && hash -r"
+Enter
 Type "bash docs/demo/setup.sh /tmp/garuda-demo && cd /tmp/garuda-demo && clear"
 Enter
 Show
