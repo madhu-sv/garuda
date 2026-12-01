@@ -36,7 +36,7 @@ command is `garuda`. Homebrew installs the same npm package through the tap
 5. Check the package: `npm pack @garuda-agent/garuda@<version>`; its gitHead is the merge commit,
    and it holds `native/bin/garuda-reap`. Its sha256 goes into the formula.
 6. Update the Homebrew formula (below).
-7. Record the README's demo again (`vhs docs/demo/demo.tape`), so it shows the new version: see
+7. Record the README's demo again (`python3 docs/demo/record.py`), so it shows the new version: see
    [docs/demo/README.md](demo/README.md).
 
 ## The first publish (done for 0.14.1)
