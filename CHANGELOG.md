@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Dependencies (Dependabot #94 and #89): the Anthropic SDK 1.14 and undici 8.13 (Garuda's Claude
+  client; checked with a live run), the ACP SDK 2.12, Biome 2.6.9, vite 8.4, vitest 5.1.2, and the
+  website's Astro 7.4.13. All minor or patch versions; see docs/security-deps.md.
+- Docs: the README names version 0.22.0, the mobile LLD's status says the Flutter profile shipped in
+  0.22.0, `docs/security-deps.md` lists the 0.22 updates, and `biome.json` names the 2.6.9 schema.
 - Blog: "Green tests, mergeable patches": the picocli benchmark for engineers who use agents. Of 49
   passing patches, 53% could be merged as they were and 24% were wrong; Garuda and Claude Code
   show no clear difference.
