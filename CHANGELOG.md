@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- README: a short demo at the top (`docs/demo/garuda-demo.gif`): Garuda installs, then fixes a
+  failing test, shows the diff, asks before it edits, and runs the tests in the sandbox. People who
+  tried Garuda asked to see it work before reading the docs. `docs/demo/record.py` records it with
+  asciinema and agg, so each release can record it again with one command. On the website, an
+  image in a synced doc now points at the file itself (GitHub's `/raw/` address), not at GitHub's
+  page for it, which showed as a broken image.
 - Security: `cross-spawn` 7.1.2 (through the MCP client), for GHSA-ghv9-86vm-4v8m, a command
   injection on Windows when a batch file starts. Garuda does not support native Windows, so it was
   not exposed; the audit failed on it. A lockfile refresh, no code change.
