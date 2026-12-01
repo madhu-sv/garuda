@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Sandbox: no update checks. A sandboxed command gets `NPM_CONFIG_UPDATE_NOTIFIER=false` and
+  `NO_UPDATE_NOTIFIER=1`, so npm's weekly check for a newer npm no longer asks "Let a command reach
+  registry.npmjs.org?" before `npm test`. Found when the README demo was recorded. An allowlisted
+  value of your own wins.
 - Design: goals and SuperAgent mode ([docs/lld/goals.md](docs/lld/goals.md)). Plan mode helps turn
   a request into a goal file with a checkable outcome, what must not break, limits and skills; a
   readiness check decides when it can run; a goal run works in rounds until the goal's checks

@@ -56,7 +56,10 @@ optionally `track(policy)` (0.17, macOS: see "Escaped processes on macOS" below)
 - `spawn` with `detached: true`: the command leads its own process group. A timeout, Ctrl-C (abort
   signal) or `shutdown()` signals the whole group: SIGTERM, then SIGKILL after 2 s. After the main
   process exits, the group gets SIGKILL too, so background children do not stay.
-- Environment: only the allowlisted variables of Garuda's environment, plus `options.env`.
+- Environment: only the allowlisted variables of Garuda's environment, plus `options.env`. A sandboxed
+  command also gets `NPM_CONFIG_UPDATE_NOTIFIER=false` and `NO_UPDATE_NOTIFIER=1`
+  (`SANDBOX_QUIET_ENV`, 0.22.x): without them, npm's weekly update check asked to reach
+  `registry.npmjs.org` before a plain `npm test`. An allowlisted value of the same name wins.
 - Output: `OutputCapture` keeps the start and the end of each stream within `maxOutputBytes` and cuts
   the middle; the start shows what ran, the end shows how it finished.
 - `start()` registers the process group in the same set, so `shutdown()` also stops MCP servers.

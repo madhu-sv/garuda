@@ -296,11 +296,27 @@ export function proxyEnv(
 }
 
 /**
+ * Update checks off for a sandboxed command (0.22.x): npm (and pnpm) check the registry for a newer
+ * version about once a week, and the `update-notifier` package does the same for many CLIs. In the
+ * sandbox each check asked "Let a command reach registry.npmjs.org?" before `npm test`, found when
+ * the README demo was recorded. A user's own allowlisted value wins.
+ */
+export const SANDBOX_QUIET_ENV: Readonly<Record<string, string>> = {
+  NPM_CONFIG_UPDATE_NOTIFIER: "false",
+  NO_UPDATE_NOTIFIER: "1",
+};
+
+/**
  * A command's environment: the allowlisted variables, the proxy's, and for a sandboxed command
- * the sandbox's own Gradle daemon registry in `GRADLE_OPTS` (T14), after any other options.
+ * no update checks and the sandbox's own Gradle daemon registry in `GRADLE_OPTS` (T14), after any
+ * other options.
  */
 export function commandEnv(policy: ExecPolicy): Record<string, string> {
-  const env = { ...allowedEnv(policy.envAllowlist), ...proxyEnv(policy) };
+  const env = {
+    ...(policy.sandbox ? SANDBOX_QUIET_ENV : {}),
+    ...allowedEnv(policy.envAllowlist),
+    ...proxyEnv(policy),
+  };
   if (!policy.sandbox || policy.gradleRegistry === undefined) return env;
   const registry = `-Dorg.gradle.daemon.registry.base=${policy.gradleRegistry}`;
   env.GRADLE_OPTS = env.GRADLE_OPTS === undefined ? registry : `${env.GRADLE_OPTS} ${registry}`;
