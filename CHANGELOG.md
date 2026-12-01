@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Security: `cross-spawn` 7.1.2 (through the MCP client), for GHSA-ghv9-86vm-4v8m, a command
+  injection on Windows when a batch file starts. Garuda does not support native Windows, so it was
+  not exposed; the audit failed on it. A lockfile refresh, no code change.
 - Dependencies (Dependabot #94 and #89): the Anthropic SDK 1.14 and undici 8.13 (Garuda's Claude
   client; checked with a live run), the ACP SDK 2.12, Biome 2.6.9, vite 8.4, vitest 5.1.2, and the
   website's Astro 7.4.13. All minor or patch versions; see docs/security-deps.md.

@@ -107,3 +107,9 @@ After 0.22.0 (Dependabot, #94 and #89), all minor or patch versions:
   stylesheet; they are warnings, not errors, and `biome check` still passes.
 - The website's `astro` 7.4.12 → 7.4.13. It brings in the `rolldown` bundler with its platform
   builds, a build-time tool only. The 69 built pages are the same, except the generator tag.
+- `cross-spawn` 7.0.6 → 7.1.2 (through `@modelcontextprotocol/client`, which starts stdio MCP
+  servers): [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) (critical),
+  command injection on Windows when it starts a batch file. Garuda does not support native Windows,
+  so its users were not exposed; the Audit workflow failed on it all the same. The MCP client's
+  range (`^7.0.5`) already allows the fixed versions, so a lockfile refresh fixed it, with no
+  override (`pnpm update cross-spawn --depth Infinity`).
