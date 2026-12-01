@@ -37,6 +37,7 @@ Low-level design documents:
 | Custom slash commands | `src/commands/` | [commands.md](lld/commands.md) |
 | LSP diagnostics | `src/lsp/` | [lsp.md](lld/lsp.md) |
 | Undo | `src/undo/`, `src/session/undo.ts` | [undo.md](lld/undo.md) |
+| Goals and SuperAgent mode (designed): goals from plan mode, the readiness check, goal runs | `src/goals/` (planned) | [goals.md](lld/goals.md) |
 | Init and migration | `src/init/` | [init.md](lld/init.md) |
 | Skills | `src/skills/` | [skills.md](lld/skills.md) |
 | Evals | `src/evals/` | [evals.md](lld/evals.md) |

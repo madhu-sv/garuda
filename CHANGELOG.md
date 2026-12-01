@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Design: goals and SuperAgent mode ([docs/lld/goals.md](docs/lld/goals.md)). Plan mode helps turn
+  a request into a goal file with a checkable outcome, what must not break, limits and skills; a
+  readiness check decides when it can run; a goal run works in rounds until the goal's checks
+  pass, and ends at a branch for review. Designed only; nothing is built yet.
 - README: a short demo at the top (`docs/demo/garuda-demo.gif`): Garuda installs, then fixes a
   failing test, shows the diff, asks before it edits, and runs the tests in the sandbox. People who
   tried Garuda asked to see it work before reading the docs. `docs/demo/record.py` records it with
