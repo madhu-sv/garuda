@@ -79,3 +79,37 @@ The three majors that Dependabot opened (#25, #26, #27), each checked against it
   API that 2.x keeps. Its optional peer `@modelcontextprotocol/server` is loaded only by an
   experimental entry that Garuda does not use.
 - Tests only: `@modelcontextprotocol/server` 2.3.1 → 2.4.0, to match that peer.
+
+## 0.22 updates
+
+Three majors, each checked against its migration notes. `pnpm audit --prod` finds nothing after
+them.
+
+- `ink` 7 → 8 (the chat). ink 8 parses the terminal's focus sequences and swallows them before
+  `useInput`, so Garuda now reads them from stdin beside ink (`watchFocus`). Shift+Enter still adds
+  a new line.
+- `tsup` 8.5 → 9 (build only). The build output is unchanged; its Node floor (22.18) is met by
+  Garuda's `engines`.
+- `vscode-jsonrpc` 9 → 10 (loaded only when a language server starts). Garuda uses only its stable
+  core (`createMessageConnection`, the stream reader and writer, `CancellationTokenSource`), so the
+  update needed no code change; the LSP tests pass.
+
+After 0.22.0 (Dependabot, #94 and #89), all minor or patch versions:
+
+- `@anthropic-ai/sdk` 1.8.0 → 1.14.0 and `undici` 8.12.4 → 8.13.1 (Garuda's Claude client). The
+  request tests pass, and a live run on Haiku 5.5 streamed, reported its usage and cost, and read
+  76% of its tokens from the prompt cache.
+- `@agentclientprotocol/sdk` 2.6.0 → 2.12.0. It is pinned to an exact version because Dependabot
+  keeps the form of the first pin (#69), not for a known problem. The ACP tests pass.
+- `@inquirer/prompts` 8.8.1, `vscode-jsonrpc` 10.0.2; build and test tools: `@biomejs/biome` 2.6.9,
+  vite 8.4.0, vitest 5.1.2, and the Node and React types.
+- Biome 2.6.9 adds a CSS check (descending specificity) with three warnings in the website's
+  stylesheet; they are warnings, not errors, and `biome check` still passes.
+- The website's `astro` 7.4.12 → 7.4.13. It brings in the `rolldown` bundler with its platform
+  builds, a build-time tool only. The 69 built pages are the same, except the generator tag.
+- `cross-spawn` 7.0.6 → 7.1.2 (through `@modelcontextprotocol/client`, which starts stdio MCP
+  servers): [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m) (critical),
+  command injection on Windows when it starts a batch file. Garuda does not support native Windows,
+  so its users were not exposed; the Audit workflow failed on it all the same. The MCP client's
+  range (`^7.0.5`) already allows the fixed versions, so a lockfile refresh fixed it, with no
+  override (`pnpm update cross-spawn --depth Infinity`).

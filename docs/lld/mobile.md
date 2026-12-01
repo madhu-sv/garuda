@@ -1,7 +1,7 @@
 # Mobile apps (T14): design
 
 Status: parts 0, 1, 2, 4, 6 and 7 built (0.20.1, 0.20.2 and 0.21); the Flutter profile (part 3)
-built after 0.21.1, without Flutter eval tasks yet; code intelligence (part 5) later. The sections "The problem" and "Findings" describe 0.20.0, before the
+in 0.22.0, without Flutter eval tasks yet; code intelligence (part 5) later. The sections "The problem" and "Findings" describe 0.20.0, before the
 work. The measurement is below.
 
 ## The problem
