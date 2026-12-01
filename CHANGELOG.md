@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Chat: `/exit` and `/quit` end the chat as Ctrl-D does. The screen keeps the conversation and the
+  session line, with no "/exit" line, no input box and no footer left behind.
 - Sandbox: no update checks. A sandboxed command gets `NPM_CONFIG_UPDATE_NOTIFIER=false` and
   `NO_UPDATE_NOTIFIER=1`, so npm's weekly check for a newer npm no longer asks "Let a command reach
   registry.npmjs.org?" before `npm test`. Found when the README demo was recorded. An allowlisted
