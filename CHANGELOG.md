@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Design: jobs you can trust, the wishlist's P0 ([docs/lld/jobs-p0.md](docs/lld/jobs-p0.md)): a
+  claim and phases so a job survives a crash, limits approved with a hash, a verdict that the
+  checks decide, and a budget for the whole job. Built next, one patch per item.
 - Chat: `/exit` and `/quit` end the chat as Ctrl-D does. The screen keeps the conversation and the
   session line, with no "/exit" line, no input box and no footer left behind.
 - Sandbox: no update checks. A sandboxed command gets `NPM_CONFIG_UPDATE_NOTIFIER=false` and
