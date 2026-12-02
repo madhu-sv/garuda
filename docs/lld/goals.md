@@ -1,7 +1,8 @@
 # Goals and SuperAgent mode: design
 
-Status: designed (2026-12-01). Nothing here is built yet. The open questions at the end need the
-user's decisions before the build starts.
+Status: designed (2026-12-01); the user's decisions of 2026-12-02 are in
+[Decisions](#decisions). Nothing here is built yet. The jobs it builds on (the wishlist's P0) are
+built.
 
 ## The problem
 
@@ -63,14 +64,14 @@ the whole job. This design builds on that milestone and does not repeat it.
 sequenceDiagram
   participant U as User
   participant P as Plan mode
-  participant G as .garuda/goals/#lt;id#gt;.md
-  participant R as garuda run --goal #lt;id#gt;
-  participant B as Branch garuda/goal-#lt;id#gt;
+  participant G as goals/#lt;use-case#gt;_goals.md
+  participant R as garuda run --goal #lt;use-case#gt;
+  participant B as Branch garuda/goal-#lt;use-case#gt;
   U->>P: a request ("add CSV export")
   P->>P: read the code, draft the goal
   P->>U: one question at a time, until the readiness check passes
-  P->>G: goal file (status draft)
-  U->>G: approve (status approved, hash recorded)
+  P->>G: goal file
+  U->>G: approve (the hash goes into .garuda, not into the file)
   U->>R: run now, at a time, or in the night queue
   R->>B: worktree, rounds: change, checks, feedback
   R->>B: commit, report with the evidence
@@ -78,16 +79,37 @@ sequenceDiagram
   U->>B: review, then merge by hand or open the pull request
 ```
 
-## The goal file
+## The goal files
 
-`<root>/.garuda/goals/<id>.md`: Markdown with a frontmatter block, so a person can read and edit
-it, and a parser can check it. The user may edit it until approval. A change after approval
-removes the approval.
+Goals live in a `goals/` folder at the project's root, in git with the code, so you can review and
+change a goal like code, and a branch can carry its own goals:
+
+```
+goals/
+  goals.md               the global goal: what holds for every use case
+  csv-export_goals.md    one use case: one goal, one branch
+  auth-retry_goals.md
+```
+
+- **`goals.md`, the global goal.** The project's outcome, what must not break anywhere, the shared
+  limits and checks, and the order of the use cases. It never runs by itself. It is optional.
+- **`<use-case>_goals.md`, a use case.** One checkable goal: its outcome, examples, risks, checks,
+  skills and budget. The use case's name is the part before `_goals.md` (`csv-export`): a–z, 0–9
+  and hyphens. It is complete on its own, so it can go to a subagent on its own branch.
+- **What a use case takes from the global goal.** Its checks and risks add to the global ones.
+  For a limit that both set (write scope, network, budget), the narrower one wins: a use case can
+  tighten a global limit, never loosen it. The readiness check reads the two files together.
+- **No run state in the files.** A goal file holds what you want, not what happened: no status, no
+  approval, no results. So a run makes no change to the files in git. A run's state is a job in
+  `.garuda/jobs/`, and an approval is in `.garuda/goals/approved.json` (local, out of git): the
+  path, the SHA-256 of the use-case file and of `goals.md`, and the time. A change to either file
+  removes the approval.
+
+A use-case file is Markdown with a frontmatter block, so a person can read and edit it, and a
+parser can check it:
 
 ```markdown
 ---
-id: 20261201-1430-a1b2
-status: draft            # draft, ready, approved, running, done, blocked, failed
 title: CSV export for the orders report
 base: main
 budget: { minutes: 60, cost_usd: 3.00, rounds: 6 }
@@ -131,8 +153,9 @@ Rules for the file:
 - **Checks are commands.** They run in the sandbox under the goal's limits. A check may name a
   test that does not exist yet: the run must write it, and the report shows that test's diff
   first, so the reviewer reads the check before the code.
-- **The goal's limits are the job's limits.** `write_scope`, `network` and the rules map one to one
-  to the job file's `writeScope`, `network` and `allow`.
+- **The goal's limits are the job's limits.** `write_scope`, `network`, `checks` and `budget` map
+  one to one to the job file's `writeScope`, `network`, `checks` and `budget` (all built in P0), so
+  a goal run uses the job's approval hash, checks and verdict as they are.
 
 ## The readiness check
 
@@ -176,25 +199,35 @@ The skill is written for Garuda. It does not copy any other skill.
 - **The run sees only those skills.** The skill tool's list is the goal's list, so the review and
   the report can name every instruction the agent had.
 
-## The goal run (`garuda run --goal <id>`)
+## The goal run (`garuda run --goal <use-case>`)
 
 A goal run is a job with a goal. It uses the job's worktree, branch, sandbox, limits, test runs and
 review, plus rounds:
 
-1. **Before.** Load the goal; refuse one that is not approved, or whose file changed since
-   approval. Run the required checks once at the base and record the results.
-2. **A round.** One turn with the goal as the task and the last round's failures as input. Then
+1. **Before.** Load the goal and `goals.md`; refuse a goal that is not approved, or whose files
+   changed since approval. Run the required checks once at the base and record the results.
+2. **Tests first (decision 3).** The first round writes a test for each risk under "What must not
+   break" that names a new test, and nothing else. The run then checks that each new test fails
+   on the code as it is, or passes where the risk is about behaviour that must stay the same. A new
+   test that passes where it should fail checks nothing: the run asks the model to fix it once,
+   then goes on and the report flags it. The report shows these tests first.
+3. **A round.** One turn with the goal as the task and the last round's failures as input. Then
    run every check. Record each round: the diff stat, the checks, the cost.
-3. **The end.** The run ends on the first of these:
+4. **The end.** The run ends on the first of these:
    - **Done:** every required check passed in the last round.
    - **Budget:** minutes, cost or rounds ran out. The work so far stays on the branch.
    - **No progress:** two rounds in a row with the same failing checks and no new change.
    - **Blocked:** the agent needs a decision. It ends the round with a question in a set format,
      and the report shows it first.
-4. **After.** The commit, the checks once more on that commit, the review, and the verdict.
+5. **After.** The commit, the checks once more on that commit, the review, and the verdict.
+
+`garuda run --goal all` runs the use cases in the order that `goals.md` gives, one at a time, each
+on its own branch; a use case that ends "needs a look" or "saved" stops the ones after it. Running
+use cases in parallel, each in its own worktree, is the wishlist's P2 item 9, and comes later.
 
 **The verdict.** "Ready" needs all of: every required check passed on the final commit, no STOP
-flag, and a review that says "ready". Anything else is "needs a look" or "blocked". The report
+flag, and a review that says "ready". Anything else is "needs a look" or "saved on a branch"
+(the job verdicts of P0 3), or "blocked" with the question. The report
 names the check or condition that is still open.
 
 ## The report and the pull request
@@ -217,9 +250,9 @@ to the default branch.
 
 - Everything in [jobs](jobs.md#safety) holds: the OS sandbox, the write scope, no command outside
   the sandbox, the approver that denies, no hooks in commits.
-- The goal file is input from the user, but a repository can hold one. A goal from the repository
-  needs the user's approval in this checkout, like a project skill: the approval records the
-  file's hash.
+- Goal files are in git, so a clone or a pull can bring one. Every goal needs your approval in this
+  checkout, like a project skill: the approval records the files' hashes in `.garuda/`, never in
+  the files.
 - Checks run in the sandbox under the goal's limits, so a check cannot do what the agent cannot.
 - A pull request needs `gh` and the user's login. The run calls git and `gh` outside the sandbox,
   as host commands, with only a push of the goal's branch and `pr create --draft`.
@@ -239,27 +272,53 @@ less review time, than the same task as one line?
 - **Honest limits.** The person who answers the interview also reviews the patches. The review is
   blind to the arm, but the reviewer wrote the goals. A second reviewer makes it stronger.
 
+## SuperAgent mode
+
+SuperAgent mode is the guided way to make goals; `garuda run --goal` is the way to run one. Both
+names stay (decision 4): the mode in the chat and the docs, the flag in the CLI.
+
+- **Start.** `garuda superagent`, or `/superagent` in the chat. The footer shows `SUPERAGENT`. Like
+  plan mode, it reads and asks, and it writes only under `goals/`.
+- **An existing project.** It reads the code, `AGENTS.md` and the tests first, then interviews you
+  with the `goal-ready` skill: one question at a time, each with a proposed answer. It writes
+  `goals.md` when there is none, and one `<use-case>_goals.md` per use case, each ready by the
+  program's rules. It splits a large request into several use cases.
+- **A new project** (an empty folder, or one with no code). There is nothing to read, so it asks
+  more: what the product does and for whom, the language and stack, how it is tested, and what is
+  out of scope. Then it writes:
+  - `goals.md`: the outcome, the stack, what must hold in every change, and the order;
+  - a first use case, `skeleton_goals.md`: a project that builds, with one test that passes, and
+    the test and build commands as its checks. Every later goal can then name real checks;
+  - the next use cases, in order.
+
+  A job needs a git repository with a commit. So, with your OK, SuperAgent mode runs `git init`
+  and commits the `goals/` folder as the first commit.
+- **Then.** It shows each goal for approval, and offers to run the first one now, at a time, or in
+  the night queue. It never runs a goal that you did not approve.
+
+## Decisions
+
+The user's decisions of 2026-12-02:
+
+1. **For one developer first:** the user, on their own repositories. No approvals by more than one
+   person; the draft pull request stays optional.
+2. **Goal files in a `goals/` folder:** small `<use-case>_goals.md` files that can go to subagents,
+   and an optional global `goals.md`. In git with the code (the design's choice: the user named a
+   visible folder; add `goals/` to `.gitignore` to keep goals local).
+3. **Tests first, yes:** the first round writes the tests for the risks and checks that they fail
+   where they should, before the code changes.
+4. **Both names:** SuperAgent mode is the guided way to make goals, also for brand-new projects;
+   `garuda run --goal` runs one.
+
 ## The order of work
 
 | Step | What | Done when |
 | --- | --- | --- |
-| 0 | The wishlist's P0 milestone. | Its four "done when" items hold. |
-| 1 | The goal file, its parser and `goals/ready.ts`. | A goal with any of the 7 problems is refused, with the problem named; tests for each. |
-| 2 | The `goal-ready` skill and plan mode's goal output. | From 5 requests of different sizes, plan mode gives goals that pass the program, and splits the large one. |
-| 3 | Skills in goals: the choice, the pin, the filtered list. | A changed skill stops the run; the report lists the skills used. |
-| 4 | The goal run: rounds, the end rules, the verdict. | A seeded task whose first attempt fails a check passes in round 2; a task that cannot pass stops on "no progress". |
-| 5 | The report and the draft pull request. | The report's first screen shows the verdict, the tests and the risks. |
-| 6 | The measurement. | The results are published, also if they show no difference. |
-
-## Open questions
-
-1. **Who is it for first?** One developer on their own repositories, or a team that gives it a
-   backlog at night? A team needs goal files in the repository, approvals by more than one person,
-   and the pull request; one developer needs none of these.
-2. **Where do goal files live?** `.garuda/goals/` (local, out of git), or a folder in git, so a
-   team can review goals like code?
-3. **The tests for what must not break.** Should the run write the tests for each risk first, and
-   check that they fail where they should, before it changes the code? This matches the "test
-   before done" experiment, but costs a round.
-4. **The name.** "SuperAgent mode" in the docs and the CLI, or `garuda run --goal` with no mode
-   name?
+| 0 | The wishlist's P0 milestone. | Built (#100). Its live check on macOS is still to do. |
+| 1 | The goal files, their parser, the global merge and `goals/ready.ts`. | A goal with any of the 7 problems is refused, with the problem named; a use case cannot loosen a global limit; tests for each. |
+| 2 | The `goal-ready` skill and SuperAgent mode for an existing project. | From 5 requests of different sizes, it writes goals that pass the program, and splits the large one. |
+| 3 | SuperAgent mode for a new project. | From an empty folder, it writes `goals.md`, `skeleton_goals.md` and the next goals, makes the first commit, and the skeleton goal runs to "ready". |
+| 4 | Skills in goals: the choice, the pin, the filtered list. | A changed skill stops the run; the report lists the skills used. |
+| 5 | The goal run: tests first, rounds, the end rules, `--goal all`. | A seeded task whose risk test fails first, then passes; a task whose first attempt fails a check passes in round 2; a task that cannot pass stops on "no progress". |
+| 6 | The report and the draft pull request. | The report's first screen shows the verdict, the tests and the risks. |
+| 7 | The measurement. | The results are published, also if they show no difference. |

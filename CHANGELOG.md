@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Design: the user's decisions on goals ([docs/lld/goals.md](docs/lld/goals.md#decisions)). Goals live
+  in `goals/` in git: an optional global `goals.md` and small `<use-case>_goals.md` files that can go
+  to subagents; approvals stay local. Goal runs write the risk tests first. SuperAgent mode is the
+  guided way to make goals, also for a brand-new project; `garuda run --goal` runs one.
 - A budget for the whole job (wishlist P0 4): `"budget": { "tokens", "minutes", "costUsd" }` in a job
   file, approved with the job. Tokens cover the turn, its subagents and the review; the time starts
   with the run; the cost limit stops a model call that could pass it. At a limit the job commits,
