@@ -86,6 +86,47 @@ describe("project memory", () => {
     expect(file).not.toContain("sk-ant");
   });
 
+  it("a fact that changes replaces the old line; the question shows both (the 'I moved' case)", async () => {
+    const dir = join(root, "moved");
+    mkdirSync(dir, { recursive: true });
+    const context = toolContext(dir);
+    await call(context, "remember", { fact: "Tests run with: npm test" });
+    await call(context, "remember", { fact: "Layout: code in src/" });
+    await call(context, "remember", { fact: "Layout: tests in test/" });
+    // The same subject of two words or more: the old line goes.
+    const r = await call(context, "remember", { fact: "Tests run with: pnpm test" });
+    expect(r.content).toContain("It replaces 1 older line(s): - Tests run with: npm test");
+    let file = readFileSync(join(dir, MEMORY_FILE), "utf8");
+    expect(file).toContain("- Tests run with: pnpm test");
+    expect(file).not.toContain("npm test\n- ");
+    expect(file).not.toMatch(/^- Tests run with: npm test$/m);
+    // A one-word subject ("Layout:") can head several true facts: both stay.
+    expect(file.match(/^- Layout:/gm)).toHaveLength(2);
+    // The model names a line that the new fact makes wrong.
+    await call(context, "remember", {
+      fact: "Layout: code in lib/",
+      replaces: ["- Layout: code in src/"],
+    });
+    file = readFileSync(join(dir, MEMORY_FILE), "utf8");
+    expect(file).not.toContain("code in src/");
+    expect(file).toContain("- Layout: tests in test/");
+    expect(file).toContain("- Layout: code in lib/");
+
+    // The approval question shows the line that goes, then the new one.
+    const previews: string[] = [];
+    const { AutoApprover } = await import("../src/permissions/autoApprover.js");
+    const { PermissionEngine } = await import("../src/permissions/engine.js");
+    const approver = new AutoApprover((req) => {
+      previews.push(req.preview);
+      return "deny";
+    });
+    const asking = toolContext(dir, { permissions: new PermissionEngine({ root: dir, approver }) });
+    await call(asking, "remember", { fact: "Tests run with: bun test" });
+    expect(previews).toEqual(["- - Tests run with: pnpm test\n+ - Tests run with: bun test"]);
+    // Denied: nothing changed.
+    expect(readFileSync(join(dir, MEMORY_FILE), "utf8")).toContain("- Tests run with: pnpm test");
+  });
+
   it("asks for approval, and shows the fact", async () => {
     const approvals: string[] = [];
     const { AutoApprover } = await import("../src/permissions/autoApprover.js");
