@@ -54,13 +54,48 @@ checks it again (schema, id, root, rules).
 | `root`, `base`, `branch`, `worktree` | The checkout; the start commit; `garuda/job-<id>`; `~/.garuda/worktrees/<project>-<hash>/<id>`. |
 | `model` | The chat's model at scheduling time; `garuda run -m` overrides it. |
 | `allow` | Permission rules for this job only, in the settings format. |
+| `writeAnywhere` | (P0 2) `true`: the user chose a job with no write scope (the "Yes" choice says it may write anywhere in its worktree). Absent with no scope: an old job. |
+| `approved` | (P0 2) `{ at, hash, limits }`: the limits at approval (`allow`, `writeScope`, `writeAnywhere`, `network`, `links`, `test`, `maxSteps`; `jobLimits`) and the SHA-256 of them in that order. `prepareJob` stops a job whose limits differ (`changedLimits` names the fields; a record whose hash does not match its own limits counts as changed), before the worktree changes. `garuda jobs approve <id>` shows the limits and records a new approval. Absent: an old job, which runs with a note. |
 | `writeScope` | (0.17, review T6) The paths in the worktree that the job may change: `src/` is a folder, `README.md` one file. `/schedule` proposes it (`proposeWriteScope`: the static prefix of each `edit_file`/`write_file` rule, and the build folders of the marker files) and the question shows it. Entries are relative, not the root, no `..`, not `.git`/`.garuda`, no link (`scopeEntryProblem`, `prepareWriteScope`). Absent: the whole worktree (a job from before 0.17, or a rule with no folder); the run's first lines say so. |
 | `onUnapproved` | `deny-and-continue` (the only mode in 0.7). |
 | `at`, `maxSteps`, `links` | The time given to `/schedule`; the step limit (100); linked ignored folders. |
 | `queue` | In the project's night queue (0.11); `/schedule` sets it. |
 | `network` | The network allowlist (0.13) in effect in the chat at `/schedule` (the question shows it). The run uses it, not the project's current list, with no consent question; other hosts are denied and appear in the report's denied calls. Absent: no network. |
+| `checks`, `checksBefore` | (P0 3) The checks that decide "ready": `{ id, run, required }`. `/schedule` makes the test command the check `tests` and adds the plan's ```` ```checks ```` block (`planChecks`: one `id: command` per line; an id that ends in `?` is optional). Absent (an old job): the test command alone (`jobChecks`). The other checks run at the base too; `checksBefore` keeps those runs. `checks` is a limit, so it is in the approval hash. |
+| `budget` | (P0 4) `{ tokens?, minutes?, costUsd? }`, a limit (in the hash). Tokens become the session's `tokenBudget` (the turn, its subagents and the review). Minutes: a timer from the start of the run stops the turn as Ctrl-C does. Cost: `CostGuard` (`jobs/budget.ts`) wraps the model client and refuses a call whose most (`maxRequestCost`) could pass the limit. At a limit, `finishJob` records `budget: <limit>` as the stop reason and the `change` phase, commits, runs the checks, and the verdict is `saved`. The result keeps `budgetStop`, and `costUnpriced` when the model has no price; the report has a Budget line with what the job used, and says when the cost is a minimum. |
+| `reviewModel` | (P0 3) The model that reviews the diff (`Runtime.askModel(…, modelSpec)` through `ModelState.sideModel`, with that model's price). Default: the job's model. A model that cannot be used is a failed review. |
 | `test`, `review` | Proof of work (0.11): the test command run before and after (absent: none); the review (default true). |
 | `status`, `error`, `startedAt`, `endedAt`, `result` | `scheduled` → `running` → `done`, `stopped` (Ctrl-C) or `failed`. A job never stays `running` with nothing running (0.14.1, review): when `garuda run` stops between `prepareJob` and `finishJob`, a process `exit` handler marks it `failed` (`failJobSync`, with `error`); after each night job process, `settleJob` does the same for a killed one. `links` are single folder names in the root; the result: stop reason, steps, tokens, cost, time, session, commit, files with line counts, denied calls, the agent's last answer. |
+
+## The claim, the phases and recovery (wishlist P0 1)
+
+Designed in [jobs-p0.md](jobs-p0.md#1-a-job-that-survives-a-crash); built as follows.
+
+- `jobs/claim.ts`: `claimJob` makes `.garuda/jobs/<id>.lock` with `open(…, "wx")` (pid, host, start,
+  a random token). Of two runners in one tick, one gets `EEXIST`. A claim on this host whose pid is
+  gone (`kill(pid, 0)`: `ESRCH`) is stale and taken over once; a claim from another host never is.
+  The process releases its claims on `exit` (one listener), and `release` removes only its own
+  file (the token). `claimState`: none, held, stale, elsewhere.
+- `job.ts`: `phases` (`prepared`, `tests-before`, `change`, `committed`, `checked`, `reported`),
+  each `{ name, endedAt, detail? }`, saved by `recordPhase` as it ends. `testsBefore` is saved
+  with its phase, and `result` with `change`, so a recovery has the turn's usage and answer.
+- `prepareJob`: the claim first. A job that says "running" with a stale claim is interrupted: a
+  plain run refuses and names `garuda jobs recover` and `retry`. A new run resets the worktree to
+  its branch head and starts a new list of phases.
+- `recoverPlan` (pure): `change` recorded → `resume` (no turn; the missing phases run; a
+  `committed` record means no second commit). Interrupted during the change → the user picks
+  `--keep` (commit what is there; a STOP flag "the change did not finish") or `--again` (reset to the
+  branch, keep `prepared` and `tests-before`, run the turn). No `tests-before` → `again`. No phases
+  (an old job) → refused, with `retry`.
+- `finishJob` takes no outcome in a recovery that skips the turn. Status: `error` → failed,
+  `interrupted` → stopped, otherwise done.
+- `jobs/control.ts`: `shownStatus` ("running" with no live claim is "interrupted", a word for
+  display), `jobStatusText`, `stopJob` (SIGTERM to the claim's pid on this host; the runner turns
+  SIGTERM into its Ctrl-C path, so the turn stops and the job records "stopped"), `retryJob` (failed,
+  stopped or interrupted → scheduled; phases, result and error cleared; the branch kept).
+- `cli/jobsCommand.ts`: `garuda jobs [status|stop|retry] <id>`; `garuda jobs recover <id> [--keep
+  | --again]` runs through the job runner. `/jobs` shows the state and the last phase.
+- `night.ts`: `settleJob` does not fail a job that another runner holds (it lost the claim race).
 
 ## Making a job (`/schedule [HH:MM]`)
 
@@ -75,13 +110,20 @@ checks it again (schema, id, root, rules).
   them (`git stash create`, then `commit-tree` on its tree: the branch history stays linear, and the user's
   stash list and checkout do not change). Untracked files are counted (not Garuda's own) and named in the
   question.
-- Links: `node_modules`, `.venv`, `venv` when they exist in the checkout.
+- Links: `node_modules`, `.venv`, `venv` when they exist in the checkout. Since P0 2 each job gets
+  its own copy-on-write clone in its worktree (`prepareWorktree`, `cloneFolder`: `cp -cR` on macOS,
+  `cp -R --reflink=always` on Linux), and the sandbox may write the clone, so parallel jobs never
+  share a cache. Where the file system cannot clone, a symlink to the checkout's folder as before,
+  writable and shared, and the run's first lines say so. `git add` leaves out the folders: with an
+  exclude pathspec, or none when git ignores the existing folder (`add` fails on a pathspec that
+  names an existing ignored folder).
 - One question shows the title, model, base, branch, links and the rules; "Yes" writes the file and prints
   `garuda run <id> [--at HH:MM]`.
 
 ## Running a job (`garuda run <id> [--at HH:MM] [-m model]`)
 
-1. `prepareJob`: load; refuse `running` (a crash leaves it; the message says how to reset) and `done`.
+1. `prepareJob`: load; refuse `done`; claim the job (P0 1, above); refuse an interrupted job
+   unless it is a recovery.
    `--at` waits until the next HH:MM in local time (Ctrl-C cancels; the job stays scheduled).
 2. The worktree: `git worktree add -b <branch> <worktree> <base>` (or the existing branch after an earlier
    run); symlinks for the links.
@@ -176,8 +218,15 @@ response: batch responses at half the token price.
   counts as "needs a look". A failed review is recorded (`reviewError`), never an error of the job,
   and the verdict is "needs a look" (Codex review of 1370184: before, a clean job with a failed review
   said "ready to merge", although nobody reviewed it).
-- `jobVerdict`: a failed review or any STOP flag → needs a look; else the review's verdict; with no review, ready only
-  with no flag. The result keeps `proof` (verdict, test runs with the last 30 lines, flags, review text
+- The verdict (P0 3, `decideVerdict`, pure), in order: a turn that did not end `done` → `saved`
+  ("saved on a branch", never "ready"); a required check that failed, timed out or did not run
+  (`checkPassed`: the check `tests` must also have run tests), a branch head that is not the commit
+  the checks ran on (`checkedCommit`; checked again in a recovery), a STOP flag, a failed or
+  negative review, or no review with flags → needs a look; else ready. `open` lists the reasons in
+  words; the report shows them under the verdict, with a Checks section (each check before and
+  after, on the named commit). `verdictText` gives the words for the report, the digest, the brief,
+  `/jobs` and the notification. `jobVerdict` (flags and review only) stays for callers with no
+  checks. The result keeps `proof` (verdict, test runs with the last 30 lines, flags, review text
   and cost). The report puts Verdict, Tests, Risk flags and the review first; the notification says
   "ready to merge" or "needs a look".
 - The builder's role is in `jobPrompt`: a staff engineer, small focused changes, tests for each change.

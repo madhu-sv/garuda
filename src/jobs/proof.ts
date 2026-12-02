@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import { noTestsReason, parseTestCount } from "../app/receipt.js";
 import type { LanguageProfile } from "../lang/profiles.js";
-import type { JobResult } from "./job.js";
+import type { CheckResult, JobResult, JobVerdict } from "./job.js";
 
 /**
  * Proof of work (0.11, W2). A job's report shows the tests before and after the job, risk flags
@@ -283,16 +283,94 @@ export function parseReview(text: string): { verdict: Verdict; text: string } {
 }
 
 /**
- * The job's verdict: "ready" only when nothing stops it and the review (when there is one) says so.
- * A review that was asked for but failed is never "ready" (Codex review of 1370184): nobody looked.
+ * P0 3: a check passed. The test command (the check "tests") must also have run tests (review,
+ * 2026-11); another check only has to end with exit code 0 in time.
+ */
+export function checkPassed(check: Pick<CheckResult, "id" | "after">, test?: string): boolean {
+  const run = check.after;
+  if (run === undefined || run.timedOut || run.exitCode !== 0) return false;
+  return check.id === "tests" || (test !== undefined && test === (check as CheckResult).run)
+    ? passed(run)
+    : true;
+}
+
+/** P0 3: what the verdict rests on. */
+export interface VerdictInput {
+  /** The turn did not end done: stopped, a limit, a crash, an error. */
+  stopped?: string;
+  flags: readonly RiskFlag[];
+  checks: readonly CheckResult[];
+  /** The job's test command, to know which check is "tests". */
+  test?: string;
+  review: Verdict | undefined;
+  reviewFailed?: boolean;
+  /** The branch head is not the commit the checks ran on. */
+  moved?: boolean;
+}
+
+/**
+ * The job's verdict (P0 3, docs/lld/jobs-p0.md), in this order: a stopped job is "saved" on its
+ * branch, never "ready"; a failed, skipped or stale required check, a STOP flag, a failed or
+ * negative review gives "needs a look"; else "ready". `open` says, in words, what keeps it from
+ * "ready". A review that was asked for but failed is never "ready" (Codex review of 1370184).
+ */
+export function decideVerdict(input: VerdictInput): { verdict: JobVerdict; open: string[] } {
+  const open: string[] = [];
+  if (input.stopped !== undefined) {
+    open.push(`The job stopped before it finished (${input.stopped}).`);
+  }
+  for (const c of input.checks) {
+    if (!c.required || checkPassed(c, input.test)) continue;
+    open.push(
+      c.after === undefined
+        ? `The required check "${c.id}" did not run.`
+        : `The required check "${c.id}" failed: ${testSummary(c.after)}.`,
+    );
+  }
+  if (input.moved === true) {
+    open.push("The branch changed after the checks ran: they did not check its last commit.");
+  }
+  for (const f of input.flags) {
+    if (f.level === "stop" && !(input.stopped !== undefined && /did not finish/.test(f.text))) {
+      open.push(f.text);
+    }
+  }
+  if (input.reviewFailed === true) open.push("The review failed, so nobody reviewed the diff.");
+  else if (input.review === "needs-look") open.push("The review found something to look at.");
+  else if (input.review === undefined && input.flags.some((f) => f.level === "look")) {
+    open.push("No review, and the risk flags ask for a look.");
+  }
+  if (input.stopped !== undefined) return { verdict: "saved", open };
+  return { verdict: open.length === 0 ? "ready" : "needs-look", open };
+}
+
+/** The verdict in words, for the report, the digest, the brief and the notification. */
+export function verdictText(verdict: JobVerdict | undefined): string {
+  return verdict === "ready"
+    ? "ready to merge"
+    : verdict === "saved"
+      ? "saved on a branch"
+      : verdict === "needs-look"
+        ? "needs a look"
+        : "no verdict";
+}
+
+/**
+ * The job's verdict before P0 3, from flags and the review only. Kept for callers that have no
+ * checks; `decideVerdict` is the rule.
  */
 export function jobVerdict(
   flags: readonly RiskFlag[],
   review: Verdict | undefined,
   reviewFailed = false,
 ): Verdict {
-  if (reviewFailed || flags.some((f) => f.level === "stop")) return "needs-look";
-  return review ?? (flags.length === 0 ? "ready" : "needs-look");
+  const decided = decideVerdict({
+    flags,
+    checks: [],
+    review,
+    ...(reviewFailed ? { reviewFailed } : {}),
+  }).verdict;
+  return decided === "ready" ? "ready" : "needs-look";
 }
 
 /** The last lines of a text. */

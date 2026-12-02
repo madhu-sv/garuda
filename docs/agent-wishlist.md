@@ -25,7 +25,7 @@ OpenCode V2, and Codex (CLI, desktop and platform), as their documents were on 2
 
 Ship these four as one milestone.
 
-1. **A job that survives a crash.** One runner claims a job, and the claim is atomic. The job
+1. **A job that survives a crash.** *Built (unreleased): [design](lld/jobs-p0.md), [as built](lld/jobs.md#the-claim-the-phases-and-recovery-wishlist-p0-1).* One runner claims a job, and the claim is atomic. The job
    records each phase when it ends: preparation, the first test run, the change, the checks, the
    report. The CLI shows a job's status and can stop, retry and recover it. It reuses the
    worktree, the job file and the session journal that exist today.
@@ -33,14 +33,14 @@ Ship these four as one milestone.
    change, or after its commit, keeps its worktree and shows its last finished phase. You can
    recover it without a hand edit of its JSON and without a second commit.
    [Job runner](../src/cli/jobCommand.ts), [Job state](../src/jobs/job.ts)
-2. **A job's limits, approved with the job.** The job records the paths it may write, the hosts
+2. **A job's limits, approved with the job.** *Built (unreleased): [design](lld/jobs-p0.md#2-a-jobs-limits-approved-with-the-job), [as built](lld/jobs.md#the-job-file).* The job records the paths it may write, the hosts
    it may reach and the tools it may use. Writes to the whole worktree need an explicit choice.
    Shared dependency folders are read-only, or the job gets its own cache where a build must
    write. The change and the checks run under the same approved limits.
    *Done when:* a job with a narrow write scope still builds. Jobs that run in parallel write to
    separate caches. A job whose limits changed since approval stops, and says why and what to do.
    [Jobs guide](guide/jobs.md), [Job runner](../src/cli/jobCommand.ts)
-3. **A "ready" verdict that the checks decide.** The approved plan records the outcome the user
+3. **A "ready" verdict that the checks decide.** *Built (unreleased): [design](lld/jobs-p0.md#3-a-ready-verdict-that-the-checks-decide), [as built](lld/jobs.md#proof-of-work-jobsproofts-011).* The approved plan records the outcome the user
    asked for and the checks that must pass. The test runs before and after stay, and so does the
    review. A required check that fails, or did not run, stops a "ready" verdict. "Saved on a
    branch" and "ready to merge" are two different results, and the report names the commit that
@@ -50,7 +50,7 @@ Ship these four as one milestone.
    *Done when:* a stopped run, a required check that failed or was skipped, or a diff that changed
    after the checks cannot give "ready". The report names the check or condition that is still
    open. [Jobs guide](guide/jobs.md), [Proof](../src/jobs/proof.ts)
-4. **A budget for the whole job.** The shared token budget covers one turn today. Extend it to
+4. **A budget for the whole job.** *Built (unreleased): [design](lld/jobs-p0.md#4-a-budget-for-the-whole-job), [as built](lld/jobs.md#the-job-file).* The shared token budget covers one turn today. Extend it to
    the whole job: subagents, retries and the review. Add limits on time and cost. Record usage
    that could not be measured. At the limit, save the work so far.
    *Done when:* a job that hits its budget gives a partial result that you can review, with the

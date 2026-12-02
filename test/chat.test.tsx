@@ -303,6 +303,11 @@ describe("Ink chat", () => {
     await until(() => (ui.lastFrame() ?? "").includes("/exit"));
     ui.stdin.write("\r");
     await done;
+    // 0.22.x: /exit leaves no "/exit" line, no input box and no footer behind.
+    expect(texts(store).join("\n")).not.toContain("/exit");
+    expect(store.getState().exiting).toBe(true);
+    await until(() => !(ui.lastFrame() ?? "").includes("Type a task"));
+    expect(ui.lastFrame() ?? "").not.toContain("claude-sonnet-5 ·");
     ui.unmount();
   });
   it("a /command that fails shows its error, and the chat goes on (0.14.1)", async () => {

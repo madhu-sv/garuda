@@ -82,7 +82,7 @@ export function App({ store }: { store: ChatStore }) {
         {state.approval === undefined && !state.exiting && state.palette === undefined && (
           <InputLine state={state} />
         )}
-        <Footer state={state} />
+        {!state.exiting && <Footer state={state} />}
       </Box>
     </>
   );

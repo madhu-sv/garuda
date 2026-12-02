@@ -137,6 +137,8 @@ the sandbox reach named hosts through Garuda's own proxy, with no question:
 - Commands get `HTTP_PROXY` and `HTTPS_PROXY`: npm, pnpm, yarn, pip, cargo, go, git and curl use them;
   Node's `fetch` too (`NODE_USE_ENV_PROXY`, Node 24 or later); Maven and Gradle through `MAVEN_OPTS` and
   `GRADLE_OPTS`. A tool that ignores the proxy variables still has no network.
+- Update checks are off in the sandbox: npm, pnpm and tools that use `update-notifier` do not ask
+  to reach their registry before a command such as `npm test`.
 - The proxy does not read the traffic: for https it sees only the host name. A host must resolve to
   public addresses; the proxy connects to the address it checked.
 - On Linux the proxy reaches bubblewrap's network namespace through a small bridge that runs with

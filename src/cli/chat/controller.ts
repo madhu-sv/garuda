@@ -53,6 +53,12 @@ export async function runChat(
       await runShell(runtime, store, text.slice(1).trim());
       continue;
     }
+    // /exit and /quit (0.22.x): end like Ctrl-D, with no "/exit" line in the scrollback and no
+    // input box or footer in the last frame (the README demo ended on both).
+    if (isExitCommand(text)) {
+      store.exit();
+      return;
+    }
     // Ctrl-G's command form (0.6): the edited text comes back into the input line, not sent.
     if (text === "/editor") {
       store.openEditor();
@@ -268,4 +274,9 @@ export class CommandArgs {
         return [];
     }
   }
+}
+
+/** True for `/exit` and `/quit`, with or without words after them. */
+export function isExitCommand(text: string): boolean {
+  return /^\/(exit|quit)(\s|$)/.test(text);
 }

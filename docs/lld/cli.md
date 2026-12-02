@@ -362,7 +362,9 @@ interface ChatState {
 - **Type-ahead at start:** keys typed before raw mode arrive as one chunk with `\n` (cooked mode);
   `typeAhead` treats each line end as Enter. Bracketed paste (`usePaste`) inserts text and never submits.
 - **Ctrl-C:** busy → `onInterrupt`; idle with text → clear the line; idle and empty → exit on a second
-  press within 2 s. Ctrl-D on an empty line exits.
+  press within 2 s. Ctrl-D on an empty line exits. `/exit` and `/quit` exit the same way (0.22.x,
+  `isExitCommand` in the controller, before the command runs): no "/exit" line in the scrollback,
+  and with `exiting` set, the last frame has no input box and no footer.
 
 ## Tests
 

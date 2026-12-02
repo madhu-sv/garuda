@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+- A budget for the whole job (wishlist P0 4): `"budget": { "tokens", "minutes", "costUsd" }` in a job
+  file, approved with the job. Tokens cover the turn, its subagents and the review; the time starts
+  with the run; the cost limit stops a model call that could pass it. At a limit the job commits,
+  checks and reports "saved on a branch" with the limit, its usage, and usage it could not measure.
+- Job verdicts that the checks decide (wishlist P0 3). A job has checks: its test command as
+  `tests`, plus a plan's ```` ```checks ```` block (`types: npx tsc --noEmit`). Each runs before and on
+  the job's commit, and the report names that commit. A required check that fails or does not
+  run, or a branch that moved after the checks, gives "needs a look" with what is open in words. A
+  job that stopped is "saved on a branch", never "ready". `reviewModel` lets another model review.
+- Jobs run under the limits you approved (wishlist P0 2). `/schedule` records the limits and their
+  hash; a job whose list, write scope, network, folders, test command or steps changed since then
+  stops before it starts, names the fields, and `garuda jobs approve <id>` approves it again. With
+  no write scope, the "Yes" choice says the job may write anywhere in its worktree. Each job gets
+  its own copy-on-write clone of `node_modules` and the venvs, so parallel jobs never share a
+  cache; where the file system cannot clone, the shared link stays, with a note.
+- Jobs survive a crash (wishlist P0 1). One runner owns a job at a time (a claim file made with
+  `O_EXCL`), so two runners, or two night shifts, never run one job twice. Each phase is recorded
+  as it ends. `garuda jobs` lists the jobs with their state; `garuda jobs status|stop|retry|recover
+  <id>` replaces the hand edit of the job's JSON. `recover` finishes an interrupted job from its
+  last phase with no second commit; when the change itself was interrupted, `--keep` commits what
+  is there (the verdict says it did not finish) and `--again` runs the change again.
+- Design: jobs you can trust, the wishlist's P0 ([docs/lld/jobs-p0.md](docs/lld/jobs-p0.md)): a
+  claim and phases so a job survives a crash, limits approved with a hash, a verdict that the
+  checks decide, and a budget for the whole job. Built next, one patch per item.
+- Chat: `/exit` and `/quit` end the chat as Ctrl-D does. The screen keeps the conversation and the
+  session line, with no "/exit" line, no input box and no footer left behind.
+- Sandbox: no update checks. A sandboxed command gets `NPM_CONFIG_UPDATE_NOTIFIER=false` and
+  `NO_UPDATE_NOTIFIER=1`, so npm's weekly check for a newer npm no longer asks "Let a command reach
+  registry.npmjs.org?" before `npm test`. Found when the README demo was recorded. An allowlisted
+  value of your own wins.
 - Design: goals and SuperAgent mode ([docs/lld/goals.md](docs/lld/goals.md)). Plan mode helps turn
   a request into a goal file with a checkable outcome, what must not break, limits and skills; a
   readiness check decides when it can run; a goal run works in rounds until the goal's checks

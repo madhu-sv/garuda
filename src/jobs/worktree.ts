@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync, realpathSync } from "node:fs";
-import { mkdir, symlink } from "node:fs/promises";
+import { mkdir, rm, symlink } from "node:fs/promises";
 import { homedir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { inWriteScope } from "../permissions/writeScope.js";
 import type { Executor } from "../sandbox/types.js";
-import { type GitResult, git, JobGitError } from "./git.js";
+import { type GitResult, git, hostCommand, JobGitError } from "./git.js";
 import type { Job, JobResult } from "./job.js";
 
 /**
@@ -14,7 +14,10 @@ import type { Job, JobResult } from "./job.js";
  * they are; the job's changes land as one commit on its branch.
  */
 
-/** Ignored folders that a job needs to build and test: linked from the checkout, never copied. */
+/**
+ * Ignored folders that a job needs to build and test. Each job gets its own copy-on-write copy
+ * (wishlist P0 2); where the file system cannot clone, a link to the checkout's folder, as before.
+ */
 export const LINK_CANDIDATES = ["node_modules", ".venv", "venv"];
 
 /** Garuda's own files, never part of the job's commit. */
@@ -86,15 +89,48 @@ export function linkCandidates(root: string): string[] {
   });
 }
 
+/** How a job got one of the checkout's ignored folders (wishlist P0 2). */
+export interface PreparedLink {
+  name: string;
+  /** "copy": the job's own clone, in the worktree. "link": a symlink to the checkout's folder. */
+  mode: "copy" | "link";
+  /** The real path the job's commands may write: the copy, or the checkout's folder. */
+  path: string;
+}
+
 /**
- * Create the worktree on the job branch (or reuse it after an earlier run), and link the ignored
- * folders. Returns the real paths of the linked folders: the sandbox may write there (caches).
+ * Make a copy-on-write clone of a folder: an APFS clone on macOS (`cp -cR`), a reflink on Linux
+ * (`cp -R --reflink=always`). False when the file system cannot clone; nothing is left behind.
+ * `--reflink=always` and `-c` fail instead of copying every byte, which a large `node_modules`
+ * on ext4 would make slow and big.
+ */
+export type CloneFolder = (executor: Executor, source: string, target: string) => Promise<boolean>;
+
+export const cloneFolder: CloneFolder = async (executor, source, target) => {
+  const argv =
+    process.platform === "darwin"
+      ? ["cp", "-cR", source, target]
+      : ["cp", "-R", "--reflink=always", "--no-dereference", source, target];
+  const result = await hostCommand(executor, dirname(target), argv, {
+    check: false,
+    timeoutMs: 10 * 60_000,
+  });
+  const ok = result.exitCode === 0;
+  if (!ok) await rm(target, { recursive: true, force: true });
+  return ok;
+};
+
+/**
+ * Create the worktree on the job branch (or reuse it after an earlier run), and give it the ignored
+ * folders: a clone of each (P0 2: parallel jobs never share a writable cache), or a link to the
+ * checkout's folder where no clone is possible. A folder from an earlier run stays as it is.
  */
 export async function prepareWorktree(
   executor: Executor,
   job: Job,
   signal?: AbortSignal,
-): Promise<{ links: string[] }> {
+  clone: CloneFolder = cloneFolder,
+): Promise<{ links: PreparedLink[] }> {
   if (!existsSync(join(job.worktree, ".git"))) {
     await mkdir(join(job.worktree, ".."), { recursive: true, mode: 0o700 });
     const branch = await git(
@@ -109,15 +145,48 @@ export async function prepareWorktree(
         : ["worktree", "add", "-b", job.branch, job.worktree, job.base];
     await git(executor, job.root, args, signal === undefined ? {} : { signal });
   }
-  const links: string[] = [];
+  const links: PreparedLink[] = [];
   for (const name of job.links) {
-    const target = join(job.root, name);
-    const link = join(job.worktree, name);
-    if (!existsSync(target)) continue;
-    if (!existsSync(link)) await symlink(target, link, "dir");
-    links.push(realpathSync(target));
+    const source = join(job.root, name);
+    const target = join(job.worktree, name);
+    if (!existsSync(source)) continue;
+    let present: "copy" | "link" | undefined;
+    try {
+      present = lstatSync(target).isSymbolicLink() ? "link" : "copy";
+    } catch {
+      present = undefined;
+    }
+    if (present === undefined) {
+      present = (await clone(executor, source, target)) ? "copy" : "link";
+      if (present === "link") await symlink(source, target, "dir");
+    }
+    links.push({
+      name,
+      mode: present,
+      path: realpathSync(present === "copy" ? target : source),
+    });
   }
   return { links };
+}
+
+/**
+ * The exclude pathspecs for `git add` (P0 2): Garuda's files and the job's folders. A path that
+ * exists and that git ignores is left out: git adds no ignored file anyway, and `add` fails on a
+ * pathspec that names an existing ignored folder (a cloned `node_modules` under "node_modules/";
+ * a link was a symlink, which a "dir/" pattern does not match).
+ */
+async function addExcludes(executor: Executor, job: Job): Promise<string[]> {
+  const out: string[] = [];
+  for (const path of [...NEVER_COMMIT, ...job.links]) {
+    if (existsSync(join(job.worktree, path))) {
+      const ignored = await git(executor, job.worktree, ["check-ignore", "-q", "--", path], {
+        check: false,
+      });
+      if (ignored.exitCode === 0) continue;
+    }
+    out.push(`:(exclude)${path}`);
+  }
+  return out;
 }
 
 /**
@@ -129,7 +198,7 @@ export async function commitJob(
   job: Job,
   message: string,
 ): Promise<string | undefined> {
-  const exclude = [...NEVER_COMMIT, ...job.links].map((p) => `:(exclude)${p}`);
+  const exclude = await addExcludes(executor, job);
   await git(executor, job.worktree, ["add", "-A", "--", ".", ...exclude]);
   const staged = await git(executor, job.worktree, ["diff", "--cached", "--quiet"], {
     check: false,

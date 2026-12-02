@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -32,6 +32,45 @@ const testRun = z.object({
   tail: z.string(),
 });
 
+/**
+ * The phases of a run (wishlist P0 1, docs/lld/jobs-p0.md), in order. Each is recorded when it
+ * ends, so a crash leaves the last finished phase, and recovery starts after it.
+ */
+export const JOB_PHASES = [
+  "prepared",
+  "tests-before",
+  "change",
+  "committed",
+  "checked",
+  "reported",
+] as const;
+export type JobPhase = (typeof JOB_PHASES)[number];
+
+const phaseRecord = z.object({
+  name: z.enum(JOB_PHASES),
+  endedAt: z.string(),
+  /** prepared: the worktree's HEAD; change: the stop reason; committed: the commit or "none". */
+  detail: z.string().max(200).optional(),
+});
+
+/** P0 3: the verdicts. "saved": the job stopped, and its work is on the branch for a person. */
+export const VERDICTS = ["ready", "needs-look", "saved"] as const;
+export type JobVerdict = (typeof VERDICTS)[number];
+
+/** P0 3: a check: a command in the sandbox under the job's limits. A required one decides "ready". */
+const checkSpec = z.object({
+  id: z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/),
+  run: z.string().min(1),
+  required: z.boolean(),
+});
+export type CheckSpec = z.infer<typeof checkSpec>;
+
+const checkResult = checkSpec.extend({
+  before: testRun.optional(),
+  after: testRun.optional(),
+});
+export type CheckResult = z.infer<typeof checkResult>;
+
 const resultSchema = z.object({
   stopReason: z.string(),
   steps: z.number(),
@@ -46,6 +85,9 @@ const resultSchema = z.object({
   denied: z.array(z.object({ tool: z.string(), target: z.string() })),
   answer: z.string(),
   error: z.string().optional(),
+  /** P0 4: the limit the job stopped at, and a cost limit that no price could keep. */
+  budgetStop: z.enum(["tokens", "minutes", "cost"]).optional(),
+  costUnpriced: z.boolean().optional(),
   /** With the Batch API: requests per API, and when the job switched to the normal API. */
   modelCalls: z
     .object({
@@ -59,7 +101,15 @@ const resultSchema = z.object({
   /** Proof of work (0.11): tests before and after, risk flags, the review and the verdict. */
   proof: z
     .object({
-      verdict: z.enum(["ready", "needs-look"]),
+      /** P0 3: "saved" = saved on a branch: the job stopped before it finished. */
+      verdict: z.enum(VERDICTS),
+      /** P0 3: each check with its result before and after, and the commit the checks ran on. */
+      checks: z.array(checkResult).optional(),
+      checkedCommit: z.string().optional(),
+      /** P0 3: what keeps the verdict from "ready", in words. */
+      open: z.array(z.string()).optional(),
+      /** P0 3: the model that reviewed, when not the job's model. */
+      reviewModel: z.string().optional(),
       before: testRun.optional(),
       after: testRun.optional(),
       flags: z.array(z.object({ level: z.enum(["stop", "look"]), text: z.string() })),
@@ -110,6 +160,22 @@ const jobSchema = z.object({
       }),
     )
     .optional(),
+  /**
+   * Wishlist P0 2: the user chose a job with no write scope, so its commands may write anywhere in
+   * the worktree. Absent with no scope: an old job.
+   */
+  writeAnywhere: z.literal(true).optional(),
+  /**
+   * Wishlist P0 2: the limits the user approved, and their hash. `prepareJob` stops a job whose
+   * limits changed since. Absent: an old job (it runs, with a note).
+   */
+  approved: z
+    .object({
+      at: z.string(),
+      hash: z.string().regex(/^[0-9a-f]{64}$/),
+      limits: z.record(z.string(), z.unknown()),
+    })
+    .optional(),
   onUnapproved: z.literal("deny-and-continue"),
   /** "01:00" (local time) for `garuda run --at`, when the user gave one. */
   at: z
@@ -145,7 +211,31 @@ const jobSchema = z.object({
    * no tests), and the review of the diff (default true).
    */
   test: z.string().min(1).optional(),
+  /**
+   * P0 3: the checks that decide "ready". The test command is the check "tests"; a plan's
+   * ```checks block adds more. Absent (an old job): the test command alone, when there is one.
+   */
+  checks: z.array(checkSpec).optional(),
+  /** P0 3: the other checks' runs at the base, before the change (a record only). */
+  checksBefore: z.record(z.string(), testRun).optional(),
   review: z.boolean().optional(),
+  /**
+   * P0 4: the budget for the whole job: tokens (the turn, its subagents, the review), minutes (from
+   * the start of the run) and cost in USD. Each is optional; approved with the job.
+   */
+  budget: z
+    .object({
+      tokens: z.number().int().min(10_000).optional(),
+      minutes: z
+        .number()
+        .min(1)
+        .max(24 * 60)
+        .optional(),
+      costUsd: z.number().positive().optional(),
+    })
+    .optional(),
+  /** P0 3: the model that reviews the diff. Default: the job's model. */
+  reviewModel: z.string().min(1).optional(),
   /**
    * The network allowlist (0.13): presets and hosts that the job's sandboxed commands may reach,
    * approved with the job. Other hosts are denied and reported. Absent: no network.
@@ -156,6 +246,10 @@ const jobSchema = z.object({
   /** The launchd agent that starts the job (macOS), while it is installed. */
   launchd: z.object({ label: z.string(), plist: z.string(), when: z.string() }).optional(),
   status: z.enum(JOB_STATUSES),
+  /** The tests at the base, before the change (0.11; saved with the phase since P0 1). */
+  testsBefore: testRun.optional(),
+  /** The phases this run finished (P0 1). A retry or a new run starts a new list. */
+  phases: z.array(phaseRecord).optional(),
   /** Why a job failed before its turn ended (0.14.1, review). */
   error: z.string().max(2_000).optional(),
   startedAt: z.string().optional(),
@@ -170,6 +264,108 @@ export function parseJob(json: unknown): Job {
   return jobSchema.parse(json);
 }
 export type JobResult = z.infer<typeof resultSchema>;
+export type PhaseRecord = z.infer<typeof phaseRecord>;
+
+/**
+ * The limits of a job that the user approves (wishlist P0 2), in a fixed order, with absent ones
+ * left out. Later limits (checks, budget) join this list; an old approval stays valid while they
+ * are absent.
+ */
+export const LIMIT_FIELDS = [
+  "allow",
+  "writeScope",
+  "writeAnywhere",
+  "network",
+  "links",
+  "test",
+  "checks",
+  "budget",
+  "maxSteps",
+] as const;
+
+export function jobLimits(job: Job): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const field of LIMIT_FIELDS) {
+    const value = (job as Record<string, unknown>)[field];
+    if (value !== undefined) out[field] = value;
+  }
+  return out;
+}
+
+export function limitsHash(limits: Record<string, unknown>): string {
+  const ordered = LIMIT_FIELDS.filter((f) => f in limits).map((f) => [f, limits[f]]);
+  return createHash("sha256").update(JSON.stringify(ordered)).digest("hex");
+}
+
+/** Record the user's approval of the job's limits as they are now. */
+export function approveLimits(job: Job, now: Date = new Date()): void {
+  const limits = jobLimits(job);
+  job.approved = { at: now.toISOString(), hash: limitsHash(limits), limits };
+}
+
+/**
+ * The limits that changed since the approval: undefined when the job has no approval (an old job),
+ * [] when nothing changed. A record whose hash does not match its own limits counts as changed.
+ */
+export function changedLimits(job: Job): string[] | undefined {
+  if (job.approved === undefined) return undefined;
+  const now = jobLimits(job);
+  const then = job.approved.limits;
+  const changed = LIMIT_FIELDS.filter(
+    (f) => JSON.stringify(now[f]) !== JSON.stringify(then[f]),
+  ) as string[];
+  if (changed.length === 0 && limitsHash(then) !== job.approved.hash) changed.push("approved");
+  return changed;
+}
+
+/** P0 3: the checks of a job: its own list, or (an old job) its test command as "tests". */
+export function jobChecks(job: Pick<Job, "checks" | "test">): CheckSpec[] {
+  if (job.checks !== undefined) return job.checks;
+  return job.test === undefined ? [] : [{ id: "tests", run: job.test, required: true }];
+}
+
+/**
+ * P0 3: the checks in a plan's ```checks block: one `id: command` per line; an id that ends in "?"
+ * is optional. Lines that do not parse come back as problems.
+ */
+export function planChecks(plan: string): { checks: CheckSpec[]; problems: string[] } {
+  const block = /```checks[^\n]*\n([\s\S]*?)```/.exec(plan)?.[1];
+  const checks: CheckSpec[] = [];
+  const problems: string[] = [];
+  for (const raw of (block ?? "").split("\n")) {
+    const line = raw.replace(/^\s*[-*]\s+/, "").trim();
+    if (line === "" || line.startsWith("#")) continue;
+    const m = /^([a-z0-9][a-z0-9-]{0,39})(\?)?:\s*(\S.*)$/.exec(line);
+    if (m === null || checks.some((c) => c.id === m[1])) {
+      problems.push(line);
+      continue;
+    }
+    checks.push({ id: m[1] as string, run: (m[3] as string).trim(), required: m[2] !== "?" });
+  }
+  return { checks, problems };
+}
+
+/** The last phase the run finished, or undefined. */
+export function lastPhase(job: Job): PhaseRecord | undefined {
+  return job.phases?.at(-1);
+}
+
+/** The record of one phase, when the run finished it. */
+export function phaseOf(job: Job, name: JobPhase): PhaseRecord | undefined {
+  return job.phases?.find((p) => p.name === name);
+}
+
+/** Record that a phase ended, and save the job at once (temp file and rename). */
+export async function recordPhase(job: Job, name: JobPhase, detail?: string): Promise<void> {
+  const phases = (job.phases ?? []).filter((p) => p.name !== name);
+  phases.push({
+    name,
+    endedAt: new Date().toISOString(),
+    ...(detail === undefined ? {} : { detail: detail.slice(0, 200) }),
+  });
+  job.phases = phases;
+  await saveJob(job);
+}
 
 /** A job id that sorts by time: 20260927-2300-a1b2. */
 export function newJobId(now: Date = new Date()): string {
@@ -203,9 +399,16 @@ export function failJobSync(job: Job, error: string): void {
  * After a job process ended: a job that is still "running" never finished (the process was
  * killed, for example at the night shift's 24-hour limit). Mark it failed (0.14.1, review).
  */
-export async function settleJob(root: string, id: string, exitCode: number | null): Promise<void> {
+export async function settleJob(
+  root: string,
+  id: string,
+  exitCode: number | null,
+  /** P0 1: true while another runner holds the job's claim; then it is not ours to fail. */
+  claimedElsewhere: () => boolean = () => false,
+): Promise<void> {
   const job = await loadJob(root, id).catch(() => undefined);
   if (job?.status !== "running") return;
+  if (claimedElsewhere()) return;
   failJobSync(
     job,
     `The job process ended (exit code ${exitCode ?? "none"}) before the job finished. See ${JOBS_DIR}/${id}.log.`,

@@ -3,11 +3,13 @@ import { proposeWriteScope } from "../permissions/writeScope.js";
 import type { Executor } from "../sandbox/types.js";
 import { JobGitError } from "./git.js";
 import {
+  approveLimits,
   DEFAULT_JOB_MAX_STEPS,
   JOBS_DIR,
   type Job,
   jobPath,
   newJobId,
+  planChecks,
   planPermissions,
   planTitle,
   saveJob,
@@ -98,6 +100,12 @@ export async function createJob(
     throw error;
   }
   const { rules, problems } = planPermissions(options.plan.plan);
+  // P0 3: the checks that decide "ready": the test command, then the plan's ```checks block.
+  const planned = planChecks(options.plan.plan);
+  const checks = [
+    ...(options.test === undefined ? [] : [{ id: "tests", run: options.test, required: true }]),
+    ...planned.checks.filter((c) => c.id !== "tests" && c.run !== options.test),
+  ];
   const proposed = proposeWriteScope(rules, options.root);
   const id = newJobId(options.now);
   const links = linkCandidates(options.root);
@@ -114,12 +122,15 @@ export async function createJob(
     planSession: options.plan.sessionId,
     model: options.modelId,
     allow: rules,
-    ...(proposed.scope === undefined ? {} : { writeScope: proposed.scope }),
+    ...(proposed.scope === undefined
+      ? { writeAnywhere: true as const }
+      : { writeScope: proposed.scope }),
     onUnapproved: "deny-and-continue",
     ...(options.at === undefined ? {} : { at: options.at }),
     maxSteps: options.maxSteps ?? DEFAULT_JOB_MAX_STEPS,
     links,
     ...(options.test === undefined ? {} : { test: options.test }),
+    ...(checks.length === 0 ? {} : { checks }),
     ...(options.network === undefined || options.network.length === 0
       ? {}
       : { network: [...options.network] }),
@@ -131,7 +142,11 @@ export async function createJob(
     `Model: ${options.modelId} · up to ${job.maxSteps} steps`,
     `Starts from: ${base.uncommitted ? "your last commit plus your uncommitted changes" : "your last commit"}${base.untracked > 0 ? ` (${base.untracked} untracked file(s) are not included)` : ""}`,
     `Works on: branch ${job.branch}, in its own worktree; your checkout does not change.`,
-    ...(links.length === 0 ? [] : [`Links: ${links.join(", ")} from your checkout.`]),
+    ...(links.length === 0
+      ? []
+      : [
+          `Its own copies of ${links.join(", ")} from your checkout (a copy-on-write clone; a shared link where the file system cannot clone).`,
+        ]),
     "",
     "Approved for this job, on top of the sandbox (reads, and commands that stay in the project):",
     ...(rules.length === 0
@@ -152,6 +167,12 @@ export async function createJob(
     options.test === undefined
       ? 'Proof of work: no test command found (set "test" in the job file); a principal-engineer review of the diff (one model call).'
       : `Proof of work: \`${options.test}\` runs in the sandbox before and after the job; a principal-engineer review of the diff (one model call).`,
+    checks.length === 0
+      ? '"Ready to merge" needs no check to pass: there is none. The flags and the review decide.'
+      : `"Ready to merge" needs these checks to pass on the job's commit: ${checks.map((c) => `${c.id}${c.required ? "" : " (optional)"}: \`${c.run}\``).join("; ")}.`,
+    ...(planned.problems.length === 0
+      ? []
+      : [`Not checks, left out: ${planned.problems.join("; ")}`]),
     "Night shift: the job joins this project's queue; `garuda night` runs the queue (up to 3 jobs at a time) and writes one digest.",
   ].join("\n");
   const choice = await options.approver.ask(
@@ -163,7 +184,14 @@ export async function createJob(
       title: "Schedule this plan as a job?",
       question: "Create the job?",
       choices: ["once", "deny"],
-      labels: { once: "Yes, create the job", deny: "No" },
+      // P0 2: with no write scope, "Yes" says so: writes anywhere in the worktree are a choice.
+      labels: {
+        once:
+          proposed.scope === undefined
+            ? "Yes, create the job; it may write anywhere in its worktree"
+            : "Yes, create the job",
+        deny: "No",
+      },
     },
     options.signal,
   );
@@ -192,10 +220,12 @@ export async function createJob(
       job.stepLimitMinutes = DEFAULT_STEP_LIMIT_MINUTES;
     }
   }
+  // P0 2: the limits the user just approved, with their hash.
+  approveLimits(job, options.now);
   await saveJob(job);
   const lines = [
     `Created job ${id}: ${jobPath(options.root, id)}`,
-    'You can edit its approval list ("allow") and its write scope ("writeScope") in that file before the run.',
+    `To change its approval list ("allow") or write scope ("writeScope"), edit that file, then approve it again: garuda jobs approve ${id}`,
   ];
   const platform = options.launchd?.platform ?? process.platform;
   if (options.launchd !== undefined && options.at !== undefined && platform === "darwin") {

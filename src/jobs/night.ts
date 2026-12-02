@@ -4,7 +4,7 @@ import type { Executor } from "../sandbox/types.js";
 import { shellWord } from "./git.js";
 import { JOBS_DIR, type Job, listJobs } from "./job.js";
 import type { AgentEnv } from "./launchd.js";
-import { testSummary } from "./proof.js";
+import { testSummary, verdictText } from "./proof.js";
 import { formatCost, jobCost, sumCosts } from "./text.js";
 
 /**
@@ -118,12 +118,7 @@ export function nightDigest(jobs: readonly Job[], started: Date, ended: Date): s
   ];
   for (const j of jobs) {
     const r = j.result;
-    const verdict =
-      r?.proof === undefined
-        ? j.status
-        : r.proof.verdict === "ready"
-          ? "ready to merge"
-          : "needs a look";
+    const verdict = r?.proof === undefined ? j.status : verdictText(r.proof.verdict);
     const costText = r === undefined ? "–" : formatCost(jobCost(r));
     lines.push(
       `| ${j.id}: ${cell(j.title)} | ${verdict} | ${j.test === undefined ? "no tests" : testSummary(r?.proof?.after)} | ${r?.files.length ?? 0} | ${costText} | ${j.branch} |`,
@@ -133,7 +128,7 @@ export function nightDigest(jobs: readonly Job[], started: Date, ended: Date): s
   if (looks.length > 0) {
     lines.push("", "## Needs a look", "");
     for (const j of looks) {
-      const flags = j.result?.proof?.flags.map((f) => f.text) ?? [];
+      const flags = j.result?.proof?.open ?? j.result?.proof?.flags.map((f) => f.text) ?? [];
       const summary = /^SUMMARY:\s*(.+)$/m.exec(j.result?.proof?.review?.text ?? "")?.[1];
       const why = [...flags, ...(summary === undefined ? [] : [`Review: ${summary}`])];
       lines.push(`- ${j.id}: ${why.length === 0 ? `status ${j.status}` : why.join(" ")}`);

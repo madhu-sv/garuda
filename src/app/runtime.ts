@@ -150,7 +150,7 @@ const FORMAT_TIMEOUT_MS = 20_000;
 const ASK_MODEL_MAX_TOKENS = 8_192;
 
 export const PLAN_NOTE =
-  "Plan mode is on. Investigate and write a plan; do not change anything. File edits, file writes and remember are blocked, and bash runs in a sandbox that cannot write the project (temp folders only), so read-only commands and tests that write nothing in the project still work. End with a numbered plan: the files to change, the change in each, and how to test it. Then add a ```permissions block with one rule per line for the calls the build needs beyond the sandbox: edit_file(path) and write_file(path) for each file to change or create (globs such as src/** are fine), bash(command) for commands that need the network, and web_fetch(host) for pages. Commands that stay in the project (tests, builds) need no line.";
+  "Plan mode is on. Investigate and write a plan; do not change anything. File edits, file writes and remember are blocked, and bash runs in a sandbox that cannot write the project (temp folders only), so read-only commands and tests that write nothing in the project still work. End with a numbered plan: the files to change, the change in each, and how to test it. Then add a ```permissions block with one rule per line for the calls the build needs beyond the sandbox: edit_file(path) and write_file(path) for each file to change or create (globs such as src/** are fine), bash(command) for commands that need the network, and web_fetch(host) for pages. Commands that stay in the project (tests, builds) need no line. If a scheduled build should pass checks beyond the project's tests (a type check, a linter), add a ```checks block with one `id: command` per line; an id that ends in ? is optional.";
 
 /**
  * The settings with the team policy's step and token limits applied (pure: a new object). The caps
@@ -1699,8 +1699,11 @@ export class Runtime {
     system: string,
     text: string,
     signal: AbortSignal,
+    /** P0 3: another model for this request (a job's review model). Default: the main model. */
+    modelSpec?: string,
   ): Promise<{ text: string; costUsd?: number }> {
-    const model = await this.client();
+    const side = modelSpec === undefined ? undefined : await this.modelState.sideModel(modelSpec);
+    const model = side?.client ?? (await this.client());
     const request: ModelRequest = {
       system,
       messages: [{ role: "user", content: [{ type: "text", text }] }],
@@ -1728,6 +1731,10 @@ export class Runtime {
       });
     } catch (error) {
       if (!(error instanceof BudgetExhausted)) throw error;
+      // P0 4: a job's cost limit says so itself.
+      if (error.message.startsWith("The job's cost limit")) {
+        throw new Error(`${error.message} The review did not run; review the diff yourself.`);
+      }
       throw new Error(
         "The session's token budget has no room for the review request. Raise limits.tokenBudget, or review the diff yourself.",
       );
@@ -1736,7 +1743,7 @@ export class Runtime {
       .map((b) => (b.type === "text" ? b.text : ""))
       .join("")
       .trim();
-    const price = this.price;
+    const price = side === undefined ? this.price : side.price;
     // An estimate (no reported usage) has no known cost: 0 as a minimum. Its reservation is in the
     // session as unreported, which marks the cost incomplete (review of 3a9f51b).
     const costUsd =

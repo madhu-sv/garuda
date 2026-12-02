@@ -95,6 +95,24 @@ describe("GRADLE_OPTS of a sandboxed command", () => {
     ).toBeUndefined();
   });
 
+  it("turns update checks off in the sandbox only; an allowlisted value wins", () => {
+    const sandboxed = commandEnv(policy());
+    expect(sandboxed.NPM_CONFIG_UPDATE_NOTIFIER).toBe("false");
+    expect(sandboxed.NO_UPDATE_NOTIFIER).toBe("1");
+    const host = commandEnv(policy({ sandbox: false }));
+    expect(host.NPM_CONFIG_UPDATE_NOTIFIER).toBeUndefined();
+    expect(host.NO_UPDATE_NOTIFIER).toBeUndefined();
+    const saved = process.env.NPM_CONFIG_UPDATE_NOTIFIER;
+    process.env.NPM_CONFIG_UPDATE_NOTIFIER = "true";
+    try {
+      const mine = commandEnv(policy({ envAllowlist: ["NPM_CONFIG_UPDATE_NOTIFIER"] }));
+      expect(mine.NPM_CONFIG_UPDATE_NOTIFIER).toBe("true");
+    } finally {
+      if (saved === undefined) delete process.env.NPM_CONFIG_UPDATE_NOTIFIER;
+      else process.env.NPM_CONFIG_UPDATE_NOTIFIER = saved;
+    }
+  });
+
   it("the engine sets the registry for sandboxed commands only", () => {
     const engine = new PermissionEngine({ root: base, approver: new AutoApprover() });
     expect(engine.execPolicy(1_000).gradleRegistry).toBe(gradleDaemonPaths(homedir()).registry);

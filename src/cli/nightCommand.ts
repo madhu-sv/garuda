@@ -1,4 +1,5 @@
 import { realpathSync } from "node:fs";
+import { claimState } from "../jobs/claim.js";
 import { hostCommand } from "../jobs/git.js";
 import { loadJob, settleJob } from "../jobs/job.js";
 import { type AgentEnv, defaultAgentEnv, nightSpec, removeSpec } from "../jobs/launchd.js";
@@ -95,7 +96,8 @@ async function runNight(
     onStart: (job) => renderer.info(`▶ ${job.id}: ${job.title}`),
     onEnd: (job, code) => renderer.info(`■ ${job.id} ended (exit code ${code ?? "none"})`),
     // A job process that was killed leaves its job "running": mark it failed (0.14.1, review).
-    settle: (job, code) => settleJob(root, job.id, code),
+    // P0 1: a job that another runner holds (it lost the claim race) is not failed here.
+    settle: (job, code) => settleJob(root, job.id, code, () => claimState(root, job.id) === "held"),
   });
   const jobs = await Promise.all(queue.map((j) => loadJob(root, j.id).catch(() => j)));
   const digest = nightDigest(jobs, started, new Date());
