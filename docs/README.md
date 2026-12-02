@@ -38,7 +38,7 @@ Low-level design documents:
 | LSP diagnostics | `src/lsp/` | [lsp.md](lld/lsp.md) |
 | Undo | `src/undo/`, `src/session/undo.ts` | [undo.md](lld/undo.md) |
 | Jobs you can trust (wishlist P0, designed): the claim and phases, approved limits, checks decide "ready", a budget for the whole job | `src/jobs/`, `src/cli/jobCommand.ts` | [jobs-p0.md](lld/jobs-p0.md) |
-| Goals and SuperAgent mode (designed): the `goals/` folder, the readiness check, SuperAgent mode, goal runs | `src/goals/` (planned) | [goals.md](lld/goals.md) |
+| Goals and SuperAgent mode (step 1 built): the `goals/` folder, the readiness check, SuperAgent mode, goal runs | `src/goals/` | [goals.md](lld/goals.md) |
 | Init and migration | `src/init/` | [init.md](lld/init.md) |
 | Skills | `src/skills/` | [skills.md](lld/skills.md) |
 | Evals | `src/evals/` | [evals.md](lld/evals.md) |

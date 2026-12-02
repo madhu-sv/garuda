@@ -78,6 +78,7 @@ export default defineConfig({
             { label: "Sandbox, permissions and policy", slug: "docs/guide/safety" },
             { label: "MCP, web and code intelligence", slug: "docs/guide/tools" },
             { label: "Scheduled jobs and the night shift", slug: "docs/guide/jobs" },
+            { label: "Goals (in progress)", slug: "docs/guide/goals" },
             { label: "Evals", slug: "docs/guide/evals" },
             { label: "Status and known limits", slug: "docs/guide/status" },
           ],

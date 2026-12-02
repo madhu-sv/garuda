@@ -340,6 +340,17 @@ async function main(): Promise<void> {
     );
 
   program
+    .command("goals")
+    .description(
+      "the goals in goals/ (goals.md and <use-case>_goals.md), each with the readiness check; with a name, its problems",
+    )
+    .argument("[use-case]", "one use case, for example csv-export")
+    .action(async (name: string | undefined) => {
+      const { goalsCommand } = await import("./goalsCommand.js");
+      process.exitCode = await goalsCommand(realpathSync(process.cwd()), name, new PlainRenderer());
+    });
+
+  program
     .command("night")
     .description(
       "run this project's night queue (jobs from /schedule), up to 3 at a time, then write one digest",
