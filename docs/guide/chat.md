@@ -196,6 +196,12 @@ garuda --replay 20260923-201500-a1b2            # replay it: no API calls, no to
 - Project memory: the `remember` tool saves lasting facts (build and test commands, layout, conventions)
   to `.garuda/memory.md`, with your approval. The next session loads them after `GARUDA.md`.
   Edit or delete lines freely. Add `remember` to `permissions.allow` to skip the question.
+  When a fact changes, the new one replaces the old line, so memory never holds both: for
+  example, "Tests run with: pnpm test" replaces "Tests run with: npm test". The question shows the
+  line that goes (`-`) above the new one (`+`). Garuda matches the words before the first colon
+  when there are two or more ("Tests run with"); the agent can also name the lines it replaces.
+  A one-word subject such as "Layout:" never replaces anything by itself, because several facts
+  about the layout can all be true.
 - `read_file` does not send the same lines of an unchanged file twice. After compaction it sends them again.
 - Garuda knows the price and context window of current Claude models. For other models, set them in settings.
 
