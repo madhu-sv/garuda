@@ -1,8 +1,8 @@
 # Goals and SuperAgent mode: design
 
 Status: designed (2026-12-01); the user's decisions of 2026-12-02 are in
-[Decisions](#decisions). Nothing here is built yet. The jobs it builds on (the wishlist's P0) are
-built.
+[Decisions](#decisions). Step 1 is built ([as built](#as-built-step-1)); the rest is not. The jobs
+it builds on (the wishlist's P0) are built.
 
 ## The problem
 
@@ -105,28 +105,30 @@ goals/
   path, the SHA-256 of the use-case file and of `goals.md`, and the time. A change to either file
   removes the approval.
 
-A use-case file is Markdown with a frontmatter block, so a person can read and edit it, and a
-parser can check it:
+A use-case file is Markdown with a TOML front matter between `+++` lines, so a person can read and
+edit it, and a parser can check it. (The first draft used YAML. Garuda already reads TOML with
+smol-toml, so TOML needs no new dependency for lists of tables. A skill's hash is pinned at
+approval, in `.garuda/`, not in the file.)
 
 ```markdown
----
-title: CSV export for the orders report
-base: main
-budget: { minutes: 60, cost_usd: 3.00, rounds: 6 }
-network: [registry.npmjs.org]
-write_scope: [src/reports/, test/reports/]
-skills:
-  - name: csv-conventions
-    reason: The team's rules for quoting and dates in CSV files.
-    sha256: 9f2c…
-checks:
-  - id: unit
-    run: npm test -- test/reports
-    required: true
-  - id: types
-    run: npx tsc --noEmit -p .
-    required: true
----
++++
+title = "CSV export for the orders report"
+write_scope = ["src/reports/", "test/reports/"]
+network = ["registry.npmjs.org"]
+budget = { minutes = 60, cost_usd = 3.00, rounds = 6 }
+
+[[skills]]
+name = "csv-conventions"
+reason = "The team's rules for quoting and dates in CSV files."
+
+[[checks]]
+id = "unit"
+run = "npm test -- test/reports"
+
+[[checks]]
+id = "types"
+run = "npx tsc --noEmit -p ."
++++
 
 ## Outcome
 `GET /reports/orders.csv` returns the same rows as the JSON report, one per order, with a header.
@@ -167,7 +169,7 @@ interview, asks the user for the rest.
 1. The outcome, at least one example and "What must not break" are not empty.
 2. Each risk names a check by its `id`, or says "No check" with a reason.
 3. At least one check is required. Each `run` is one command, with no `cd` out of the worktree.
-4. Each skill exists, and its SHA-256 matches the file now.
+4. Each skill exists. (Its SHA-256 is pinned at approval; see [Skills in a goal](#skills-in-a-goal).)
 5. `write_scope` and `network` pass the job's own checks (`scopeEntryProblem`, the host rules).
 6. "Open questions" is empty.
 7. The budget has all three limits.
@@ -193,7 +195,8 @@ The skill is written for Garuda. It does not copy any other skill.
 - **The choice.** In plan mode, the model reads the names and descriptions of the skills it can
   load and proposes a list, with one reason for each. The user adds or removes skills before
   approval. Plan mode also names gaps: "No skill covers PHP tests; the run works without one."
-- **The pin.** The goal records each skill's SHA-256. At approval, project skills get their trust
+- **The pin.** The approval records each skill's SHA-256 in `.garuda/goals/approved.json`, not
+  in the goal file. At approval, project skills get their trust
   question once (a job's approver denies every question, so the run cannot ask). A skill whose
   file changed after approval stops the run before it starts, and the report says which one.
 - **The run sees only those skills.** The skill tool's list is the goal's list, so the review and
@@ -296,6 +299,24 @@ names stay (decision 4): the mode in the chat and the docs, the flag in the CLI.
 - **Then.** It shows each goal for approval, and offers to run the first one now, at a time, or in
   the night queue. It never runs a goal that you did not approve.
 
+## As built (step 1)
+
+- `src/goals/goalFile.ts`: `loadGoalFiles` reads `goals/goals.md` and each `<use-case>_goals.md`
+  (a name of a–z, 0–9 and hyphens; other `.md` files are listed as not goals). `parseGoalFile`
+  reads the TOML front matter (`smol-toml`, a strict Zod schema: `title`, `write_scope`, `network`,
+  `budget { minutes, cost_usd, rounds }`, `checks [{ id, run, required? }]`, `skills [{ name,
+  reason }]`, and `order` in `goals.md` only) and the `##` sections. YAML front matter is a problem
+  with the reason; it never throws.
+- `src/goals/ready.ts`: `readyCheck(useCase, global, skillNames?)` merges the two files (checks by
+  id, the same id with another command is a problem; write scope and network: the use case may
+  only narrow the global one, and a wider one stays global; budget: the smaller of each) and checks
+  the seven rules. `parseRisks` reads "What must not break": a bullet names ``Check: `id` `` or says
+  `No check: …`, or the section is `None: …`. `checkCommandProblem`: one line, no `cd` to `/`, `~`
+  or `..`. `globalProblems`: `order` names use cases that exist, each once.
+- `garuda goals [use-case]` (`cli/goalsCommand.ts`) lists the use cases with "ready" or their
+  problems, and exits with 1 while any has one. It loads the skills to check rule 4.
+- Tests: `test/goals.test.ts`.
+
 ## Decisions
 
 The user's decisions of 2026-12-02:
@@ -315,7 +336,7 @@ The user's decisions of 2026-12-02:
 | Step | What | Done when |
 | --- | --- | --- |
 | 0 | The wishlist's P0 milestone. | Built (#100). Its live check on macOS is still to do. |
-| 1 | The goal files, their parser, the global merge and `goals/ready.ts`. | A goal with any of the 7 problems is refused, with the problem named; a use case cannot loosen a global limit; tests for each. |
+| 1 | Built. The goal files, their parser, the global merge and `goals/ready.ts`. | A goal with any of the 7 problems is refused, with the problem named; a use case cannot loosen a global limit; tests for each. |
 | 2 | The `goal-ready` skill and SuperAgent mode for an existing project. | From 5 requests of different sizes, it writes goals that pass the program, and splits the large one. |
 | 3 | SuperAgent mode for a new project. | From an empty folder, it writes `goals.md`, `skeleton_goals.md` and the next goals, makes the first commit, and the skeleton goal runs to "ready". |
 | 4 | Skills in goals: the choice, the pin, the filtered list. | A changed skill stops the run; the report lists the skills used. |

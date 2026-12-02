@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Goals, step 1: goal files in `goals/` (an optional global `goals.md` and one
+  `<use-case>_goals.md` per use case, Markdown with TOML front matter), and `garuda goals
+  [use-case]`, which merges each use case with the global goal and checks the seven readiness
+  rules ([guide](docs/guide/goals.md)). Goal runs and SuperAgent mode come next.
 - Design: the user's decisions on goals ([docs/lld/goals.md](docs/lld/goals.md#decisions)). Goals live
   in `goals/` in git: an optional global `goals.md` and small `<use-case>_goals.md` files that can go
   to subagents; approvals stay local. Goal runs write the risk tests first. SuperAgent mode is the
