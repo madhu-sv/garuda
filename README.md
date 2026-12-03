@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/madhu-sv/garuda/actions/workflows/ci.yml/badge.svg)](https://github.com/madhu-sv/garuda/actions/workflows/ci.yml)
 
+[![Listed on AgentAtlas](https://www.getagentatlas.com/badges/listed-light.svg)](https://www.getagentatlas.com/tools/garuda)
+
 Website and docs: https://madhu-sv.github.io/garuda/
 
 Garuda is a coding agent for the terminal, and for editors over the Agent Client Protocol. It reads
