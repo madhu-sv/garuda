@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The Homebrew formula in the repository names 0.23.0 and its tarball hash.
+
 ## 0.23.0 (2026-12-04)
 
 Scheduled jobs you can trust (the wishlist's P0): one runner owns a job, each phase is recorded,
