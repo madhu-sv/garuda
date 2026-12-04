@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.23.0 (2026-12-04)
+
+Scheduled jobs you can trust (the wishlist's P0): one runner owns a job, each phase is recorded,
+and `garuda jobs status|stop|retry|recover|approve` replaces any hand edit of a job file. A job
+runs under the limits you approved, with its own copy of `node_modules`; checks decide "ready",
+a stopped job is "saved on a branch", and a budget caps its tokens, time and cost. Also: memory
+that keeps facts current, plan-mode notes that say when plan mode is off and that only you
+schedule, goal files with `garuda goals` (the first step of goal runs), post-quantum TLS kept on,
+and fixes for npm's update question in the sandbox and for `/exit`.
 
 - Plan mode: the agent knows that only the user schedules a plan, with `/schedule`, which takes the
   last plan written in plan mode. An agent had told a user that two runs were "queued up" when
