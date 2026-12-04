@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Plan mode: the first build turn after plan mode tells the agent that plan mode is off. The plan
+  turns' notes stay in the conversation, and with no word of the switch an agent read them and
+  asked the user to leave plan mode while build mode was on.
 - Website: DOMPurify 3.5.1 through mermaid (GHSA-hrxw-jjj6-2g2j, high; GHSA-qm7q-q8h9-jg8q,
   moderate), a lockfile refresh. Garuda's own package was not affected.
 - Security: post-quantum TLS stays on. Node's OpenSSL 3.5 offers the hybrid `X25519MLKEM768` key

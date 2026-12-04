@@ -220,6 +220,9 @@ In plan mode the agent reads the code and writes a plan; it cannot change anythi
   rule. With no OS sandbox, bash is off in plan mode.
 - When the plan is ready, Garuda asks "Build this plan?": build it now, switch to build mode and type the
   task yourself, or keep planning.
+- The first turn in build mode after plan mode tells the agent that plan mode is off. The plan
+  turns' notes stay in the conversation; before 0.23, an agent could read them and still refuse
+  to edit after you switched to build mode.
 
 ## Undo
 
