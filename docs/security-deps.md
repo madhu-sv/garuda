@@ -29,6 +29,23 @@ With each Node.js security release (announced at
    install page.
 4. Release a patch version, so the start warning reaches users.
 
+## Post-quantum TLS
+
+The near-term quantum risk is "harvest now, decrypt later": traffic recorded today and decrypted
+later. The defence is a post-quantum key exchange in TLS, and Garuda gets it from Node:
+
+- Every supported Node line bundles OpenSSL 3.5 or later (Node 22.23.5 bundles 3.5.9). OpenSSL
+  3.5 offers the hybrid `X25519MLKEM768` (RFC 10024) first in its default list.
+- Garuda never sets its own key exchange list (no `ecdhCurve`, no change to
+  `tls.DEFAULT_ECDH_CURVE`), so every connection to the model APIs and the web offers the hybrid,
+  and uses it when the server supports it. `test/pqcTls.test.ts` fails if a source file sets one,
+  or if Node's default or bundled OpenSSL falls below this.
+- The sandbox's network proxy passes encrypted traffic through without decrypting it, so a
+  sandboxed tool keeps its own TLS.
+- SHA-256 (approval hashes, trust pins, patch ids) keeps about 128-bit security against a quantum
+  computer: no change. The key file (`~/.garuda/credentials`, mode 0600) uses no cryptography.
+- Out of Garuda's hands: whether each server accepts the hybrid, and npm's package signatures.
+
 ## npm packages
 
 - The **Audit** workflow runs `pnpm audit` on each push, each pull request and each Monday. Any

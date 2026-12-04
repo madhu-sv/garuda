@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Security: post-quantum TLS stays on. Node's OpenSSL 3.5 offers the hybrid `X25519MLKEM768` key
+  exchange (RFC 10024) by default, and Garuda never sets its own list. A new test fails if code
+  ever does, or if Node's default or OpenSSL version drops below that. No change in behaviour;
+  see [Node and dependency security](docs/security-deps.md#post-quantum-tls).
 - Goals, step 1: goal files in `goals/` (an optional global `goals.md` and one
   `<use-case>_goals.md` per use case, Markdown with TOML front matter), and `garuda goals
   [use-case]`, which merges each use case with the global goal and checks the seven readiness
