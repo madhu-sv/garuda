@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Plan mode: the agent knows that only the user schedules a plan, with `/schedule`, which takes the
+  last plan written in plan mode. An agent had told a user that two runs were "queued up" when
+  nothing was; now it tells the user to type `/schedule`, and to write a part of a plan in plan
+  mode first.
 - Plan mode: the first build turn after plan mode tells the agent that plan mode is off. The plan
   turns' notes stay in the conversation, and with no word of the switch an agent read them and
   asked the user to leave plan mode while build mode was on.

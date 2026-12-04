@@ -241,6 +241,11 @@ describe("plan mode: the runtime (0.4)", () => {
     ]);
     await planning.runTurn("More.", signal);
     expect(model.requests[3]?.messages.at(-1)?.content).toEqual([{ type: "text", text: "More." }]);
+    // 0.23: both notes say that only the user schedules, with /schedule.
+    for (const note of [PLAN_NOTE, BUILD_NOTE]) {
+      expect(note).toContain("they type /schedule");
+      expect(note).toContain("never say that one is queued");
+    }
     // A resumed session whose last prompt was planned gets the note too.
     expect(lastPromptPlanned(model.requests[0]?.messages ?? [])).toBe(true);
     expect(lastPromptPlanned(model.requests[3]?.messages ?? [])).toBe(false);
