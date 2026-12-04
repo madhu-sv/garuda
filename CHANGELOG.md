@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Website: DOMPurify 3.5.1 through mermaid (GHSA-hrxw-jjj6-2g2j, high; GHSA-qm7q-q8h9-jg8q,
+  moderate), a lockfile refresh. Garuda's own package was not affected.
 - Security: post-quantum TLS stays on. Node's OpenSSL 3.5 offers the hybrid `X25519MLKEM768` key
   exchange (RFC 10024) by default, and Garuda never sets its own list. A new test fails if code
   ever does, or if Node's default or OpenSSL version drops below that. No change in behaviour;
