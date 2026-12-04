@@ -149,8 +149,34 @@ const FORMAT_TIMEOUT_MS = 20_000;
 /** The output limit of a request outside the conversation (the job review, 0.11). */
 const ASK_MODEL_MAX_TOKENS = 8_192;
 
+/**
+ * What the agent can and cannot do about jobs (0.23). On the user's FCS project the agent said "I
+ * don't have a scheduling tool", told the user to queue runs "from the Garuda UI", then said "the
+ * two runs are queued up": nothing was. Scheduling is the user's /schedule command.
+ */
+export const SCHEDULE_FACT =
+  "Only the user can schedule a plan: they type /schedule, which turns the last plan written in plan mode into a job. You cannot schedule, queue or run a job, so never say that one is queued or scheduled. When the user asks for it, tell them to type /schedule; for another plan (a part of this one, say), write it in plan mode first.";
+
 export const PLAN_NOTE =
-  "Plan mode is on. Investigate and write a plan; do not change anything. File edits, file writes and remember are blocked, and bash runs in a sandbox that cannot write the project (temp folders only), so read-only commands and tests that write nothing in the project still work. End with a numbered plan: the files to change, the change in each, and how to test it. Then add a ```permissions block with one rule per line for the calls the build needs beyond the sandbox: edit_file(path) and write_file(path) for each file to change or create (globs such as src/** are fine), bash(command) for commands that need the network, and web_fetch(host) for pages. Commands that stay in the project (tests, builds) need no line. If a scheduled build should pass checks beyond the project's tests (a type check, a linter), add a ```checks block with one `id: command` per line; an id that ends in ? is optional.";
+  "Plan mode is on. Investigate and write a plan; do not change anything. File edits, file writes and remember are blocked, and bash runs in a sandbox that cannot write the project (temp folders only), so read-only commands and tests that write nothing in the project still work. End with a numbered plan: the files to change, the change in each, and how to test it. Then add a ```permissions block with one rule per line for the calls the build needs beyond the sandbox: edit_file(path) and write_file(path) for each file to change or create (globs such as src/** are fine), bash(command) for commands that need the network, and web_fetch(host) for pages. Commands that stay in the project (tests, builds) need no line. If a scheduled build should pass checks beyond the project's tests (a type check, a linter), add a ```checks block with one `id: command` per line; an id that ends in ? is optional. " +
+  SCHEDULE_FACT;
+
+/**
+ * The note for the first build turn after plan mode (0.23). The plan turns' notes stay in the
+ * conversation, so with no word that the mode changed, a model read "Plan mode is on" there and
+ * refused to edit in build mode.
+ */
+export const BUILD_NOTE = `Plan mode is off: build mode is on. The notes above that say plan mode is on no longer apply. File edits, file writes and remember work again, and bash runs as usual. ${SCHEDULE_FACT}`;
+
+/** True when the last prompt of the conversation carried the plan note. */
+export function lastPromptPlanned(messages: readonly Message[]): boolean {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const m = messages[i];
+    if (m?.role !== "user" || m.content[0]?.type !== "text") continue;
+    return m.content.some((b) => b.type === "text" && b.text.includes(PLAN_NOTE));
+  }
+  return false;
+}
 
 /**
  * The settings with the team policy's step and token limits applied (pure: a new object). The caps
@@ -1465,6 +1491,9 @@ export class Runtime {
     const serverTools = await this.claudeSearchTools(signal);
     const notes = [...this.pendingNotes.splice(0), ...(this.mcp?.takeNotes() ?? [])];
     if (this.turnMode === "plan") notes.unshift(PLAN_NOTE);
+    // 0.23: the first build turn after plan mode says that plan mode is off (also in a resumed
+    // session whose last prompt was planned).
+    else if (lastPromptPlanned(session.messages)) notes.unshift(BUILD_NOTE);
     const modelNote = this.modelNote();
     if (modelNote !== undefined) notes.push(modelNote);
     // @path in the prompt (0.6): the files go with the message and count as read.

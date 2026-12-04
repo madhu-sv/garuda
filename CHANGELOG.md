@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Plan mode: the agent knows that only the user schedules a plan, with `/schedule`, which takes the
+  last plan written in plan mode. An agent had told a user that two runs were "queued up" when
+  nothing was; now it tells the user to type `/schedule`, and to write a part of a plan in plan
+  mode first.
+- Plan mode: the first build turn after plan mode tells the agent that plan mode is off. The plan
+  turns' notes stay in the conversation, and with no word of the switch an agent read them and
+  asked the user to leave plan mode while build mode was on.
 - Website: DOMPurify 3.5.1 through mermaid (GHSA-hrxw-jjj6-2g2j, high; GHSA-qm7q-q8h9-jg8q,
   moderate), a lockfile refresh. Garuda's own package was not affected.
 - Security: post-quantum TLS stays on. Node's OpenSSL 3.5 offers the hybrid `X25519MLKEM768` key

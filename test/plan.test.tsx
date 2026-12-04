@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { render } from "ink-testing-library";
 import { afterAll, describe, expect, it } from "vitest";
-import { PLAN_NOTE, Runtime } from "../src/app/runtime.js";
+import { BUILD_NOTE, lastPromptPlanned, PLAN_NOTE, Runtime } from "../src/app/runtime.js";
 import { runCommand } from "../src/cli/chat/commands.js";
 import { runChat, statusOf } from "../src/cli/chat/controller.js";
 import { noColor } from "../src/cli/chat/markdown.js";
@@ -215,6 +215,7 @@ describe("plan mode: the runtime (0.4)", () => {
       reply([toolUse("write_file", { path: "a.ts", content: "x" }, "w1")]),
       reply([text("Plan: 1. Create a.ts.")]),
       reply([text("Done.")]),
+      reply([text("Again.")]),
     ]);
     const planning = await runtimeFor(root, model, "plan");
     const building = await runtimeFor(root, new FakeModelClient([]));
@@ -228,12 +229,26 @@ describe("plan mode: the runtime (0.4)", () => {
     expect(denied.content).toBe(`Permission denied: ${PLAN_MODE_DENIAL}`);
     expect(existsSync(join(root, "a.ts"))).toBe(false);
 
-    // The switch applies to the next turn: no plan note then.
+    // The switch applies to the next turn: no plan note then, and (0.23) a note that plan mode is
+    // off, since the plan note stays in the conversation. Only on the first build turn.
     planning.setMode("build");
     expect(planning.extras()).not.toContain("plan mode");
     await planning.runTurn("Go.", signal);
     const last = model.requests[2]?.messages.at(-1)?.content;
-    expect(last).toEqual([{ type: "text", text: "Go." }]);
+    expect(last).toEqual([
+      { type: "text", text: "Go." },
+      { type: "text", text: `<garuda_note>${BUILD_NOTE}</garuda_note>` },
+    ]);
+    await planning.runTurn("More.", signal);
+    expect(model.requests[3]?.messages.at(-1)?.content).toEqual([{ type: "text", text: "More." }]);
+    // 0.23: both notes say that only the user schedules, with /schedule.
+    for (const note of [PLAN_NOTE, BUILD_NOTE]) {
+      expect(note).toContain("they type /schedule");
+      expect(note).toContain("never say that one is queued");
+    }
+    // A resumed session whose last prompt was planned gets the note too.
+    expect(lastPromptPlanned(model.requests[0]?.messages ?? [])).toBe(true);
+    expect(lastPromptPlanned(model.requests[3]?.messages ?? [])).toBe(false);
     planning.executor.shutdown();
     building.executor.shutdown();
   });
@@ -373,7 +388,11 @@ describe("plan mode: the chat (0.4)", () => {
     await done;
     expect(runtime.mode).toBe("build");
     const build = model.requests[1]?.messages.at(-1)?.content;
-    expect(build).toEqual([{ type: "text", text: BUILD_PROMPT }]);
+    // 0.23: the build turn says that plan mode is off.
+    expect(build).toEqual([
+      { type: "text", text: BUILD_PROMPT },
+      { type: "text", text: `<garuda_note>${BUILD_NOTE}</garuda_note>` },
+    ]);
     expect(store.getState().items.map((i) => i.text)).toContain(BUILD_PROMPT);
   });
 });

@@ -64,7 +64,12 @@ imports the CLI.
    event tells the user what was attached.
 5. `addUserMessage(session, prompt, notes, attachments)`: in plan mode the first note is `PLAN_NOTE` (what plan mode
    allows, and to end with a numbered plan and, since 0.7, a `permissions` block for `/schedule`), then the pending notes (undo, `!command` output, 0.9: a stopped turn from `recordStop("interrupted")`) and the MCP
-   notes; the attachments follow as plain text blocks. The system prompt is the same in both
+   notes; the attachments follow as plain text blocks. 0.23: in build mode, when the last prompt of
+   the conversation carried `PLAN_NOTE` (`lastPromptPlanned`, so a resumed session too), the first
+   note is `BUILD_NOTE`: plan mode is off, and the plan notes above no longer apply. Once only:
+   the next build prompt no longer follows a planned one. Both notes end with `SCHEDULE_FACT`: only the user schedules,
+   with `/schedule`, which takes the last plan written in plan mode (`lastPlan`); the agent must
+   never say that a job is queued. The system prompt is the same in both
    modes, so the prompt cache stays valid (N2).
 6. Load the model if it is still a factory (`client()`), then
    `runAgent(session, deps)`. With LSP on, `deps.diagnostics` calls the `LspManager`, which the runtime
