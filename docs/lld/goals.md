@@ -367,6 +367,31 @@ in and out.
   problems, and exits with 1 while any has one. It loads the skills to check rule 4.
 - Tests: `test/goals.test.ts`.
 
+## As built (step 2)
+
+- `AgentMode` is `"build" | "plan" | "goals"`. `PermissionEngine.check`: in `"goals"`, an
+  `edit_file` or `write_file` of a goal file (`goals/paths.ts`, `isGoalFile`: `goals/goals.md` or
+  `goals/<use-case>_goals.md` after the path is resolved in the root) goes on to the usual
+  question; anything else that changes a file uses `planDecision`. `execPolicy` makes the root
+  read-only in every mode but build.
+- `src/goals/interview.ts`: `GOAL_READY_RULES` (the interview, written new) and
+  `goalReadySkillFile()`, which is exactly `skills/goal-ready/SKILL.md` (a test compares them;
+  Garuda's own skill reader reads it). `goalsNote` = `GOALS_NOTE_MARK` and what the mode allows,
+  the rules, "The goals now" (`goalStatus`: the same check as `garuda goals`) and `SCHEDULE_FACT`.
+  `lastPromptPlanned` also finds `GOALS_NOTE_MARK`, so the first build turn after the mode carries
+  `BUILD_NOTE`.
+- **No `goal_check` tool (a change from the design).** A new tool in one mode only would change the
+  tool list between turns, and so the prompt cache (N2). Instead, a goal file's write returns the
+  readiness check with its result, through the diagnostics hook that LSP already uses, and each
+  turn's note has the goals now. The model sees the check at the same moments.
+- The chat: `/superagent [request]` (a built-in command), `modeText`, the footer word
+  `SUPERAGENT` (magenta) and `goals ›`. Shift+Tab goes from SuperAgent mode to build, then toggles
+  build and plan. `garuda superagent [request...]` starts the chat in the mode with the request as
+  the first line. The plain terminal chat shows `goals› `. ACP lists a third mode, `goals`
+  ("SuperAgent").
+- The npm package holds `skills/goal-ready/SKILL.md`.
+- Tests: `test/superagent.test.ts`.
+
 ## Decisions
 
 The user's decisions of 2026-12-02:
@@ -387,7 +412,7 @@ The user's decisions of 2026-12-02:
 | --- | --- | --- |
 | 0 | The wishlist's P0 milestone. | Built (#100). Its live check on macOS is still to do. |
 | 1 | Built. The goal files, their parser, the global merge and `goals/ready.ts`. | A goal with any of the 7 problems is refused, with the problem named; a use case cannot loosen a global limit; tests for each. |
-| 2 | The `goal-ready` skill and SuperAgent mode for an existing project ([design](#step-2-design-the-interview-and-superagent-mode-for-an-existing-project)). | From 5 requests of different sizes, it writes goals that pass the program, and splits the large one. |
+| 2 | Built. The `goal-ready` skill and SuperAgent mode for an existing project ([design](#step-2-design-the-interview-and-superagent-mode-for-an-existing-project)). | From 5 requests of different sizes, it writes goals that pass the program, and splits the large one. |
 | 3 | SuperAgent mode for a new project. | From an empty folder, it writes `goals.md`, `skeleton_goals.md` and the next goals, makes the first commit, and the skeleton goal runs to "ready". |
 | 4 | Skills in goals: the choice, the pin, the filtered list. | A changed skill stops the run; the report lists the skills used. |
 | 5 | The goal run: tests first, rounds, the end rules, `--goal all`. | A seeded task whose risk test fails first, then passes; a task whose first attempt fails a check passes in round 2; a task that cannot pass stops on "no progress". |

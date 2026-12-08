@@ -3,6 +3,7 @@ import { BUILTIN_COMMANDS } from "../../commands/builtins.js";
 import { listJobs } from "../../jobs/job.js";
 import { LSP_LANGUAGES } from "../../lsp/servers.js";
 import { THINKING_WORDS } from "../../model/thinking.js";
+import type { AgentMode } from "../../permissions/types.js";
 import { describeError } from "../errors.js";
 import type { Notifier } from "../notify.js";
 import { tourChoice } from "../tour.js";
@@ -161,7 +162,8 @@ async function runShell(runtime: Runtime, store: ChatStore, command: string): Pr
 /** Shift+Tab: switch the mode, say what it does and when (review 2026-11), and give the status. */
 export function modeToggler(store: ChatStore, runtime: Runtime): () => Status {
   return () => {
-    runtime.setMode(runtime.mode === "plan" ? "build" : "plan");
+    // Shift+Tab switches build and plan; from SuperAgent mode it goes back to build.
+    runtime.setMode(runtime.mode === "build" ? "plan" : "build");
     store.info(
       modeSwitchText(runtime.mode, store.getState().busy ? runtime.activeMode : undefined),
     );
@@ -173,11 +175,13 @@ export function modeToggler(store: ChatStore, runtime: Runtime): () => Status {
  * The note after Shift+Tab: what the mode does, and, while a turn runs in the other mode, that
  * the switch applies from the next turn.
  */
-export function modeSwitchText(mode: "plan" | "build", running?: "plan" | "build"): string {
+export function modeSwitchText(mode: AgentMode, running?: AgentMode): string {
   const what =
     mode === "plan"
       ? "Plan mode: the agent reads and plans, and changes no files."
-      : "Build mode: the agent changes files and runs commands, with the usual approvals.";
+      : mode === "goals"
+        ? "SuperAgent mode: the agent interviews you and writes goal files in goals/, each with your yes."
+        : "Build mode: the agent changes files and runs commands, with the usual approvals.";
   const when =
     running !== undefined && running !== mode
       ? ` From the next turn: this turn stays in ${running} mode.`
@@ -191,7 +195,7 @@ export function statusOf(runtime: Runtime): Status {
     model: runtime.modelId,
     sandbox:
       runtime.executor.isolation === "none" ? "no sandbox" : `sandbox ${runtime.executor.name}`,
-    ...(runtime.mode === "plan" ? { mode: "plan" as const } : {}),
+    ...(runtime.mode === "build" ? {} : { mode: runtime.mode }),
     turnMode: runtime.activeMode,
   };
   if (session !== undefined) {

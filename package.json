@@ -41,7 +41,8 @@
     "SECURITY.md",
     "CHANGELOG.md",
     "native/garuda-reap.c",
-    "native/bin/garuda-reap"
+    "native/bin/garuda-reap",
+    "skills/goal-ready/SKILL.md"
   ],
   "engines": {
     "node": "^22.23.4 || ^24.22.1 || >=26.12.1"

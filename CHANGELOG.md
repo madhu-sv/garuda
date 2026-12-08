@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Goals, step 2: SuperAgent mode (`garuda superagent <request>`, or `/superagent` in the chat). The
+  agent reads the code, then interviews you one question at a time, and writes goal files in
+  `goals/`, each with your yes; it changes nothing else. Each write comes back with the readiness
+  check, and it stops asking when every goal is ready. The interview's rules ship as an Agent
+  Skills skill, `skills/goal-ready/SKILL.md`, for other agents too. Editors get a third mode.
 - The Homebrew formula in the repository names 0.23.0 and its tarball hash.
 
 ## 0.23.0 (2026-12-04)

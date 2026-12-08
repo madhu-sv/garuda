@@ -127,9 +127,10 @@ export interface PermissionGate {
 
 /**
  * The agent's mode (0.4). In plan mode the agent reads and plans: calls that change files or
- * memory are denied, and commands run in a sandbox that cannot write the project.
+ * memory are denied, and commands run in a sandbox that cannot write the project. "goals" is
+ * SuperAgent mode (goals step 2): plan mode, except that edits of goal files ask the user.
  */
-export type AgentMode = "build" | "plan";
+export type AgentMode = "build" | "plan" | "goals";
 
 // Approval (F18).
 

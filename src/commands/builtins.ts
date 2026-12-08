@@ -29,6 +29,7 @@ export const BUILTIN_COMMANDS: readonly string[] = [
   "agents",
   "plan",
   "build",
+  "superagent",
   "new",
   "init",
   "editor",

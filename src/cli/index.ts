@@ -58,6 +58,8 @@ import { runTurnInTerminal, type TurnOutcome } from "./turn.js";
 interface Options {
   prompt?: string;
   plan?: boolean;
+  /** `garuda superagent` (goals step 2): the chat starts in SuperAgent mode. */
+  superagent?: boolean;
   lsp?: boolean;
   model?: string;
   subagentModel?: string;
@@ -274,6 +276,24 @@ async function main(): Promise<void> {
     .action(async (options) => {
       const { runAdvise } = await import("./advise.js");
       process.exitCode = await runAdvise(options);
+    });
+
+  program
+    .command("superagent")
+    .description(
+      "start the chat in SuperAgent mode: an interview that writes goal files in goals/ (each write asks you); no other edits",
+    )
+    .argument(
+      "[request...]",
+      "what you want done, for example: add CSV export to the orders report",
+    )
+    .option("-m, --model <id>", "model id (or set GARUDA_MODEL)")
+    .action(async (request: string[], options: { model?: string }) => {
+      const text = request.join(" ").trim();
+      process.exitCode = await start(
+        { ...options, superagent: true, ...(text === "" ? {} : { firstInput: text }) },
+        program,
+      );
     });
 
   program
@@ -581,6 +601,7 @@ async function start(options: Options, program: Command): Promise<number> {
           },
         }),
     ...(options.plan === true ? { mode: "plan" as const } : {}),
+    ...(options.superagent === true ? { mode: "goals" as const } : {}),
     ...(options.lsp === true ? { lsp: { enabled: true } } : {}),
     // Undo snapshots are on for the chat and for -p (a later chat can undo the task). A job has its
     // own branch instead.

@@ -23,6 +23,8 @@ import {
   formatCommand,
   formatterFor,
 } from "../format/formatters.js";
+import { GOALS_NOTE_MARK, goalStatus, goalsNote } from "../goals/interview.js";
+import { isGoalFile } from "../goals/paths.js";
 import { HOOKS_FILE, type Hook, hooksHash, loadHooks } from "../hooks/config.js";
 import { HookRunner, hooksConsent } from "../hooks/runner.js";
 import type { PlanForJob } from "../jobs/create.js";
@@ -166,14 +168,16 @@ export const PLAN_NOTE =
  * conversation, so with no word that the mode changed, a model read "Plan mode is on" there and
  * refused to edit in build mode.
  */
-export const BUILD_NOTE = `Plan mode is off: build mode is on. The notes above that say plan mode is on no longer apply. File edits, file writes and remember work again, and bash runs as usual. ${SCHEDULE_FACT}`;
+export const BUILD_NOTE = `Plan mode is off: build mode is on. The notes above that say plan mode or SuperAgent mode is on no longer apply. File edits, file writes and remember work again, and bash runs as usual. ${SCHEDULE_FACT}`;
 
 /** True when the last prompt of the conversation carried the plan note. */
 export function lastPromptPlanned(messages: readonly Message[]): boolean {
   for (let i = messages.length - 1; i >= 0; i--) {
     const m = messages[i];
     if (m?.role !== "user" || m.content[0]?.type !== "text") continue;
-    return m.content.some((b) => b.type === "text" && b.text.includes(PLAN_NOTE));
+    return m.content.some(
+      (b) => b.type === "text" && (b.text.includes(PLAN_NOTE) || b.text.includes(GOALS_NOTE_MARK)),
+    );
   }
   return false;
 }
@@ -457,6 +461,8 @@ export class Runtime {
   /** Hashes of project commands that the user allowed for this process ("Yes, this time"). */
   private readonly allowedCommands = new Set<string>();
   private skillList: Skill[] = [];
+  /** Skills were loaded (the CLI loads them; tests and evals do not). */
+  private skillsLoaded = false;
   private skillsHome = homedir();
   /** Hashes of project skills that the user allowed for this process. */
   private readonly allowedSkills = new Set<string>();
@@ -912,6 +918,7 @@ export class Runtime {
       );
     }
     runtime.skillList = skills;
+    runtime.skillsLoaded = options.skills !== undefined && settings.skills?.enabled !== false;
     runtime.skillsHome = options.skills?.home ?? homedir();
     if (skills.some((s) => s.modelInvocable)) {
       runtime.tools.register(
@@ -962,7 +969,12 @@ export class Runtime {
     return runtime;
   }
 
-  /** The mode for the next turn: build or plan (0.4). */
+  /** The skill names for the goal check's rule 4, or undefined when no skills were loaded. */
+  private skillNames(): string[] | undefined {
+    return this.skillsLoaded ? this.skillList.map((s) => s.name) : undefined;
+  }
+
+  /** The mode for the next turn: build, plan (0.4) or goals (SuperAgent mode). */
   get mode(): AgentMode {
     return this.selectedMode;
   }
@@ -1491,6 +1503,10 @@ export class Runtime {
     const serverTools = await this.claudeSearchTools(signal);
     const notes = [...this.pendingNotes.splice(0), ...(this.mcp?.takeNotes() ?? [])];
     if (this.turnMode === "plan") notes.unshift(PLAN_NOTE);
+    // Goals step 2: each turn in SuperAgent mode carries the interview's rules and the goals now.
+    else if (this.turnMode === "goals") {
+      notes.unshift(goalsNote(await goalStatus(this.root, this.skillNames()), SCHEDULE_FACT));
+    }
     // 0.23: the first build turn after plan mode says that plan mode is off (also in a resumed
     // session whose last prompt was planned).
     else if (lastPromptPlanned(session.messages)) notes.unshift(BUILD_NOTE);
@@ -1545,10 +1561,21 @@ export class Runtime {
       audit: this.auditLogger,
       ...(this.hookRunner === undefined ? {} : { hooks: this.hookRunner }),
       ...(serverTools.length === 0 ? {} : { serverTools }),
-      ...(this.lspEnabled
+      ...(this.lspEnabled || this.turnMode === "goals"
         ? {
-            diagnostics: async (absolute: string, shown: string, text: string, s: AbortSignal) =>
-              (await this.lsp()).diagnostics(absolute, shown, text, s),
+            diagnostics: async (absolute: string, shown: string, text: string, s: AbortSignal) => {
+              const lsp = this.lspEnabled
+                ? await (await this.lsp()).diagnostics(absolute, shown, text, s)
+                : undefined;
+              // Goals step 2: in SuperAgent mode, a goal file's write comes back with the
+              // readiness check, so the interview knows when to stop.
+              const goals =
+                this.turnMode === "goals" && isGoalFile(this.root, absolute)
+                  ? `Readiness check (garuda goals):\n${await goalStatus(this.root, this.skillNames())}`
+                  : undefined;
+              const parts = [lsp, goals].filter((p): p is string => p !== undefined && p !== "");
+              return parts.length === 0 ? undefined : parts.join("\n\n");
+            },
           }
         : {}),
       ...(this.formatSource === undefined ? {} : { format: this.formatSource }),
@@ -1906,6 +1933,7 @@ export class Runtime {
     if (search !== undefined) out.push(search);
     if (this.codeIndex !== "off") out.push(`code index: ${this.codeIndex}`);
     if (this.selectedMode === "plan") out.push("plan mode");
+    if (this.selectedMode === "goals") out.push("SuperAgent mode");
     if (this.lspEnabled) out.push("LSP");
     if (this.agentList.length > 0)
       out.push(`${this.agentList.length} agent${this.agentList.length === 1 ? "" : "s"}`);
@@ -1970,6 +1998,7 @@ export class Runtime {
     if (this.codeIndex !== "off") out.push(`code index: ${this.codeIndex}`);
     if (this.lspEnabled) out.push("LSP");
     if (this.selectedMode === "plan") out.push("plan mode");
+    if (this.selectedMode === "goals") out.push("SuperAgent mode");
     return out;
   }
 

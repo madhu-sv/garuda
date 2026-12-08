@@ -53,6 +53,7 @@ export const HELP = [
   "  /commands  your custom commands and skills (~/.garuda, .garuda, .claude)",
   "  /agents    your custom agents and their tools (~/.garuda, .garuda, .claude)",
   "  /plan      plan mode: read and plan, change nothing (Shift+Tab toggles); /plan <task> plans it",
+  "  /superagent  SuperAgent mode: an interview that writes goal files in goals/; /superagent <request> starts it",
   "  /build     build mode: change files and run commands (the default); /build <task> runs it",
   "  /undo      take back the last turn: its file changes and its messages",
   "  /redo      bring back the last undone turn",
@@ -92,8 +93,8 @@ export async function runCommand(
   if (command === "/help") renderer.info(helpText(runtime));
   else if (command === "/commands") renderer.info(commandsText(runtime));
   else if (command === "/agents") renderer.info(agentsText(runtime));
-  else if (command === "/plan" || command === "/build") {
-    runtime.setMode(command === "/plan" ? "plan" : "build");
+  else if (command === "/plan" || command === "/build" || command === "/superagent") {
+    runtime.setMode(command === "/plan" ? "plan" : command === "/superagent" ? "goals" : "build");
     renderer.info(modeText(runtime));
     // "/plan <task>" (0.8): switch, then run the task in the new mode.
     const task = text.slice(command.length).trim();

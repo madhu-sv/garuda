@@ -223,6 +223,8 @@ In plan mode the agent reads the code and writes a plan; it cannot change anythi
 - The first turn in build mode after plan mode tells the agent that plan mode is off. The plan
   turns' notes stay in the conversation; before 0.23, an agent could read them and still refuse
   to edit after you switched to build mode.
+- SuperAgent mode (`/superagent [request]`) is a third mode: an interview that writes goal files.
+  See [Goals](goals.md).
 - Only you can schedule a plan: type `/schedule`. It takes the last plan written in plan mode. To
   schedule a part of a plan (for example "Run 1" of a split), ask for that part in plan mode first.
   The plan note and the first build note tell the agent so; before 0.23 an agent could say a run

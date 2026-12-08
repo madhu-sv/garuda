@@ -79,13 +79,13 @@ export const APPROVAL_CHOICES: readonly { choice: ApprovalChoice; label: string 
 export interface Status {
   model: string;
   sandbox: string;
-  /** The mode for the next turn: "plan", or absent for build (0.4). */
-  mode?: "plan";
+  /** The mode for the next turn: "plan", "goals" (SuperAgent mode), or absent for build (0.4). */
+  mode?: "plan" | "goals";
   /**
    * The mode of the running turn (review 2026-11). A switch applies from the next turn, so while a
    * turn runs the footer shows both when they differ.
    */
-  turnMode?: "plan" | "build";
+  turnMode?: "plan" | "build" | "goals";
   contextPercent?: number;
   costUsd?: number;
 }

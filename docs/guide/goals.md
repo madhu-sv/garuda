@@ -1,8 +1,33 @@
 # Goals (in progress)
 
 A goal says what you want done, how to check it, and what must not break. Goals are the input of
-goal runs and SuperAgent mode, which are not built yet ([design](../lld/goals.md)). What works now:
-the goal files, and `garuda goals`, which checks that each goal is ready to run.
+goal runs, which are not built yet ([design](../lld/goals.md)). What works now: the goal files,
+`garuda goals`, which checks that each goal is ready to run, and SuperAgent mode, which helps you
+write them.
+
+## SuperAgent mode
+
+```sh
+garuda superagent add CSV export to the orders report
+```
+
+or `/superagent <request>` in the chat. The footer shows `SUPERAGENT`, and the input line starts
+with `goals ›`.
+
+- The agent reads the code first, then interviews you: one question per answer, each with a
+  proposed answer (reply `y` to accept it). It asks only what the repository does not answer, in
+  this order: the outcome, an example, what must not break, the checks, the limits, the budget.
+- It splits a large request into use cases, and interviews them one at a time.
+- It writes only goal files (`goals/goals.md` and `goals/<use-case>_goals.md`), and each write asks
+  you, with the diff. Every other change is blocked, as in plan mode; commands run read-only in the
+  sandbox.
+- After each write, the agent sees the readiness check, as `garuda goals` prints it. It stops
+  asking when every goal is ready.
+- It never writes code, never schedules, and never says a goal is approved or queued.
+- `/build` or Shift+Tab leaves the mode; the first build turn after it tells the agent so.
+
+The interview's rules are also a skill in the Agent Skills format, `skills/goal-ready/SKILL.md`
+(in the repository and the npm package), for other agents.
 
 ## The files
 
