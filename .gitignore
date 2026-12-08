@@ -10,3 +10,4 @@ bin/
 Claude*/
 /output/
 native/bin/
+.DS_Store

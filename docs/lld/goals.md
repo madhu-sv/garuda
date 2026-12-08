@@ -299,6 +299,56 @@ names stay (decision 4): the mode in the chat and the docs, the flag in the CLI.
 - **Then.** It shows each goal for approval, and offers to run the first one now, at a time, or in
   the night queue. It never runs a goal that you did not approve.
 
+## Step 2 design: the interview and SuperAgent mode for an existing project
+
+Built on plan mode; nothing here runs a goal. The new-project case (step 3), skill pins (step 4)
+and goal runs (step 5) come later.
+
+**The mode.** `AgentMode` gets a third value, `"goals"`. The footer shows `SUPERAGENT`.
+
+- Enter it with `/superagent [request]` in the chat, or start with `garuda superagent [request]`
+  (the chat, in this mode). `/build` and `/plan` leave it. Shift+Tab keeps its two states, build
+  and plan: SuperAgent mode is a choice you make by name.
+- Permissions: plan mode's rules, with one exception. `edit_file` and `write_file` may change
+  `goals/goals.md` and `goals/<use-case>_goals.md`, and each change asks you, with the diff, as in
+  build mode. Every other write is denied with no question. Commands run read-only in the sandbox,
+  as in plan mode.
+- The first turn in the mode, and each turn after, carries `GOALS_NOTE`: the interview's rules,
+  what the files look like, and `SCHEDULE_FACT`. The first build turn after it carries
+  `BUILD_NOTE`, as after plan mode.
+
+**The interview.** The rules are Garuda's own, written new, in one file:
+`skills/goal-ready/SKILL.md`, in the Agent Skills format, so other agents can use it too. It ships
+in the npm package. `GOALS_NOTE` holds its body, so the model has the rules on every turn of the
+mode, with no skill call.
+
+1. Read before you ask: `AGENTS.md`, the build and test commands, the layout, the existing tests.
+   Never ask what the repository answers.
+2. One question per answer. Each question has a proposed answer and says how to accept it ("Reply
+   y to accept"). Never more than one question.
+3. Ask in this order, and only what is still open: the outcome, an example, what must not break
+   (by the four kinds; skip a kind the change cannot touch, and say why), the checks, the limits,
+   the budget.
+4. Split a request that needs more than one branch to review: propose the use cases first, then
+   interview one at a time.
+5. Write the files as soon as you know enough, and call `goal_check` after each write. Stop asking
+   when it finds no problems, never after a fixed number of questions.
+6. Never write code, never schedule, never say a goal is approved or queued.
+
+**`goal_check`, a read-only tool** (only in this mode). It runs `readyCheck` and `globalProblems`
+on `goals/`, as `garuda goals` does, and returns each use case with "ready" or its problems. It is
+how the model knows it is done; rule 5 depends on it.
+
+**The end of the interview.** When every use case is ready, the answer lists the files and says
+what is next: `garuda goals` to see them, and goal runs (step 5) once they exist. No approval yet:
+the approval comes with the runs, because it pins the files' hashes for a run.
+
+**Done when** (from the order of work): from five requests of different sizes on a real project,
+the mode writes goals that pass `garuda goals`, and splits the large one. Tests with a fake model
+cover the mechanics: the mode's permissions (a write to `goals/` asks, any other write is denied,
+`remember` is denied), the note on each turn, `goal_check`'s answer, the footer, and the two ways
+in and out.
+
 ## As built (step 1)
 
 - `src/goals/goalFile.ts`: `loadGoalFiles` reads `goals/goals.md` and each `<use-case>_goals.md`
@@ -337,7 +387,7 @@ The user's decisions of 2026-12-02:
 | --- | --- | --- |
 | 0 | The wishlist's P0 milestone. | Built (#100). Its live check on macOS is still to do. |
 | 1 | Built. The goal files, their parser, the global merge and `goals/ready.ts`. | A goal with any of the 7 problems is refused, with the problem named; a use case cannot loosen a global limit; tests for each. |
-| 2 | The `goal-ready` skill and SuperAgent mode for an existing project. | From 5 requests of different sizes, it writes goals that pass the program, and splits the large one. |
+| 2 | The `goal-ready` skill and SuperAgent mode for an existing project ([design](#step-2-design-the-interview-and-superagent-mode-for-an-existing-project)). | From 5 requests of different sizes, it writes goals that pass the program, and splits the large one. |
 | 3 | SuperAgent mode for a new project. | From an empty folder, it writes `goals.md`, `skeleton_goals.md` and the next goals, makes the first commit, and the skeleton goal runs to "ready". |
 | 4 | Skills in goals: the choice, the pin, the filtered list. | A changed skill stops the run; the report lists the skills used. |
 | 5 | The goal run: tests first, rounds, the end rules, `--goal all`. | A seeded task whose risk test fails first, then passes; a task whose first attempt fails a check passes in round 2; a task that cannot pass stops on "no progress". |
