@@ -1,6 +1,7 @@
 import { homedir } from "node:os";
 import { join, sep } from "node:path";
 import type { AuditLogger } from "../audit/logger.js";
+import { isGoalFile } from "../goals/paths.js";
 import type { ProfileAccess } from "../lang/profiles.js";
 import type { ExecPolicy, Isolation, NetworkProxyPolicy } from "../sandbox/types.js";
 import { deviceAction, deviceDenial, deviceUnattendedDenial, deviceWarning } from "./devices.js";
@@ -303,6 +304,15 @@ export class PermissionEngine implements PermissionGate {
     if (this.mode() === "plan" && !request.readOnly) {
       return { decision: this.planDecision(tool, target, allowRule !== undefined) };
     }
+    // SuperAgent mode (goals step 2): plan mode's rules, except that an edit or a write of a goal
+    // file goes on to the usual question below.
+    if (this.mode() === "goals" && !request.readOnly) {
+      const goalEdit =
+        (tool === "edit_file" || tool === "write_file") &&
+        target?.kind === "path" &&
+        isGoalFile(this.root, target.path);
+      if (!goalEdit) return { decision: this.planDecision(tool, target, allowRule !== undefined) };
+    }
 
     if (request.readOnly) return { decision: { allowed: true, by: "read_only" } };
     // A scheduled job (unattended, or with a write scope) never runs a command outside the OS
@@ -560,7 +570,7 @@ export class PermissionEngine implements PermissionGate {
     timeoutMs: number,
     {
       sandbox = true,
-      readOnlyRoot = this.mode() === "plan",
+      readOnlyRoot = this.mode() !== "build",
     }: { sandbox?: boolean; readOnlyRoot?: boolean } = {},
   ): ExecPolicy {
     const paths = sandboxPaths(this.root, this.settings.sandbox);

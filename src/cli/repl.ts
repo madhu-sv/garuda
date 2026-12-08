@@ -71,7 +71,10 @@ export async function runRepl(
     const input: Input =
       first !== undefined
         ? { kind: "line", text: first }
-        : await ask(runtime.mode === "plan" ? "plan› " : "› ", history);
+        : await ask(
+            runtime.mode === "plan" ? "plan› " : runtime.mode === "goals" ? "goals› " : "› ",
+            history,
+          );
     first = undefined;
     if (input.kind === "eof") return;
     if (input.kind === "interrupt") {

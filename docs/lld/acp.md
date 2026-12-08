@@ -246,7 +246,8 @@ Garuda's agent modes become ACP session modes:
   "currentModeId": "build",
   "availableModes": [
     { "id": "build", "name": "Build", "description": "Edits ask first; commands run in the sandbox." },
-    { "id": "plan", "name": "Plan", "description": "Reads and plans. No edits; commands cannot write the project." }
+    { "id": "plan", "name": "Plan", "description": "Reads and plans. No edits; commands cannot write the project." },
+    { "id": "goals", "name": "SuperAgent", "description": "Interviews you and writes goal files in goals/, each with your yes. No other edits." }
   ]
 }
 ```

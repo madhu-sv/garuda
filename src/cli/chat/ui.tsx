@@ -279,6 +279,10 @@ function InputLine({ state }: { state: ChatState }) {
       <Text color="yellow" bold>
         plan ›{" "}
       </Text>
+    ) : state.status.mode === "goals" ? (
+      <Text color="magenta" bold>
+        goals ›{" "}
+      </Text>
     ) : (
       <Text color="cyan">› </Text>
     );
@@ -328,7 +332,14 @@ function Footer({ state }: { state: ChatState }) {
       {modes.map((m, i) => (
         <Text key={m.mode + String(i)}>
           {i > 0 ? <Text dimColor> · </Text> : null}
-          <Text bold {...(m.mode === "plan" ? { color: "yellow" } : {})}>
+          <Text
+            bold
+            {...(m.mode === "plan"
+              ? { color: "yellow" }
+              : m.mode === "goals"
+                ? { color: "magenta" }
+                : {})}
+          >
             {modeWord(m.mode, screenReader)}
           </Text>
           {m.label === "" ? null : <Text dimColor>{` ${m.label}`}</Text>}
@@ -363,10 +374,10 @@ function Footer({ state }: { state: ChatState }) {
  * in the other mode after Shift+Tab: "BUILD now · PLAN next turn".
  */
 export function footerModes(
-  status: { mode?: "plan"; turnMode?: "plan" | "build" },
+  status: { mode?: "plan" | "goals"; turnMode?: "plan" | "build" | "goals" },
   busy: boolean,
-): { mode: "plan" | "build"; label: string }[] {
-  const next = status.mode === "plan" ? "plan" : "build";
+): { mode: "plan" | "build" | "goals"; label: string }[] {
+  const next = status.mode ?? "build";
   if (busy && status.turnMode !== undefined && status.turnMode !== next) {
     return [
       { mode: status.turnMode, label: "now" },
@@ -377,9 +388,11 @@ export function footerModes(
 }
 
 /** "PLAN" or "BUILD"; for a screen reader "Plan mode" or "Build mode". */
-export function modeWord(mode: "plan" | "build", screenReader: boolean): string {
-  if (screenReader) return mode === "plan" ? "Plan mode" : "Build mode";
-  return mode === "plan" ? "PLAN" : "BUILD";
+export function modeWord(mode: "plan" | "build" | "goals", screenReader: boolean): string {
+  if (screenReader) {
+    return mode === "plan" ? "Plan mode" : mode === "goals" ? "SuperAgent mode" : "Build mode";
+  }
+  return mode === "plan" ? "PLAN" : mode === "goals" ? "SUPERAGENT" : "BUILD";
 }
 
 /** The footer's sandbox: "⛨ seatbelt"; for a screen reader the words, "sandbox seatbelt" (U12). */

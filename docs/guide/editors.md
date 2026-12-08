@@ -34,7 +34,7 @@ shows.
   Each call that the stop ended shows as failed, with a line such as "Garuda: $ sleep 60 cancelled."
   A command that exits with an error shows as done (the model reads the error); a refused call shows
   as failed.
-- Build and plan modes are in the editor's mode menu; custom commands and skills are in its `/` menu.
+- Build, plan and SuperAgent modes are in the editor's mode menu; custom commands and skills are in its `/` menu.
   Built-in chat commands (`/undo`, `/diff` ...) are only in the terminal in this version.
 - Garuda reads and writes files and runs commands itself; it does not use the editor's file or
   terminal access, so it reads the saved file, not an unsaved buffer. It does not start MCP servers

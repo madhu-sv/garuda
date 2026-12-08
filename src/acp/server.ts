@@ -83,6 +83,11 @@ const MODES: Readonly<Record<AgentMode, { name: string; description: string }>> 
     name: "Plan",
     description: "Reads and plans. No edits; commands cannot write the project.",
   },
+  goals: {
+    name: "SuperAgent",
+    description:
+      "Interviews you and writes goal files in goals/, each with your yes. No other edits.",
+  },
 };
 
 const STOP_REASONS: Readonly<Record<AgentStopReason, StopReason>> = {
@@ -198,8 +203,11 @@ export function acpServer(options: AcpServerOptions): AcpServer {
     .onRequest(methods.agent.session.setMode, (c) => {
       const session = sessionOf(c.params.sessionId);
       const mode = c.params.modeId;
-      if (mode !== "build" && mode !== "plan") {
-        throw RequestError.invalidParams(undefined, `Unknown mode "${mode}": use build or plan.`);
+      if (mode !== "build" && mode !== "plan" && mode !== "goals") {
+        throw RequestError.invalidParams(
+          undefined,
+          `Unknown mode "${mode}": use build, plan or goals.`,
+        );
       }
       // As in the terminal, the mode applies from the next turn.
       session.runtime.setMode(mode);

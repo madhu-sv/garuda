@@ -37,6 +37,9 @@ export async function planHandoff(
 
 /** The text for /plan and /build. */
 export function modeText(runtime: Runtime): string {
+  if (runtime.mode === "goals") {
+    return "SuperAgent mode: the agent reads the code and interviews you, one question at a time, then writes goal files in goals/ (each write asks you). It changes nothing else. `garuda goals` checks the files. /build (or Shift+Tab) leaves it.";
+  }
   if (runtime.mode !== "plan") {
     return "Build mode: the agent can change files and run commands, with the usual approvals.";
   }
