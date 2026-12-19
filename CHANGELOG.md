@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Docs: an architecture overview as an SVG (`docs/diagrams/garuda-architecture.svg`), on the
+  Architecture page and the site. Each label is checked against the code: reads and edits run in
+  Garuda with path checks, only commands run in the OS sandbox, staged commands are opt-in, and the
+  audit log records every layer.
 - Editors (ACP): `/undo`, `/redo`, `/diff` and `/compact` work in the editor. After a plan-mode
   turn, the editor asks "Build this plan?", as the terminal does; "Build it now" switches the
   editor's mode and builds. This is goals step 2a: the core builds each question as an offer and

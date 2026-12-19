@@ -1,0 +1,178 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1420" width="1600" height="1420" role="img" aria-labelledby="t d">
+<title id="t">Garuda architecture</title>
+<desc id="d">Front ends (terminal, headless, editors over ACP, a planned desktop app) use one core through a fixed contract. The core sends every tool call through a permission gate that the model cannot turn off. Reads and edits run in Garuda with path checks; commands run in an OS sandbox (Seatbelt or bubblewrap). An audit log records the decisions of every layer.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#9aa4b2"/></marker>
+<style>
+text{font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif}
+.h1{font-size:40px;font-weight:700;fill:#e6edf3}
+.h2{font-size:18px;fill:#9aa4b2}
+.bt{font-weight:650}
+.bl{font-size:15px;fill:#c9d1d9}
+.band{font-size:22px;font-weight:700;letter-spacing:.3px}
+.sub{font-size:17px}
+.lab{font-size:14px;fill:#9aa4b2}
+.code{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+</style></defs>
+<rect width="1600" height="1420" fill="#0b1016"/>
+<text x="800" y="58" text-anchor="middle" class="h1"><tspan fill="#5cb8f0">Garuda</tspan> architecture</text>
+<text x="800" y="90" text-anchor="middle" class="h2">The model proposes. Your rules decide. The OS enforces the boundary.</text>
+<rect x="40" y="120" width="290" height="140" rx="12" fill="#161b22" stroke="#4b5563" stroke-width="1.6"/>
+<text x="58" y="152" class="bt" fill="#c9d1d9" font-size="19">Terminal chat</text>
+<text x="58" y="180" class="bl">Ink chat: @files, !commands</text>
+<text x="58" y="202" class="bl">/diff, /undo, /audit, /schedule</text>
+<text x="58" y="224" class="bl">Build and plan modes</text>
+<rect x="346" y="120" width="290" height="140" rx="12" fill="#161b22" stroke="#4b5563" stroke-width="1.6"/>
+<text x="364" y="152" class="bt" fill="#c9d1d9" font-size="19">Headless</text>
+<text x="364" y="180" class="bl">garuda -p: one prompt</text>
+<text x="364" y="202" class="bl">JSON in Claude Code’s</text>
+<text x="364" y="224" class="bl">headless format, for scripts</text>
+<rect x="652" y="120" width="290" height="140" rx="12" fill="#161b22" stroke="#4b5563" stroke-width="1.6"/>
+<text x="670" y="152" class="bt" fill="#c9d1d9" font-size="19">Editors (ACP)</text>
+<text x="670" y="180" class="bl">Zed, JetBrains, Neovim,</text>
+<text x="670" y="202" class="bl">Emacs, VS Code</text>
+<text x="670" y="224" class="bl">Approvals in the editor</text>
+<rect x="958" y="120" width="290" height="140" rx="12" fill="#161b22" stroke="#4b5563" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="976" y="152" class="bt" fill="#c9d1d9" font-size="19">Desktop app (planned)</text>
+<text x="976" y="180" class="bl">The same core</text>
+<text x="976" y="202" class="bl">Editor for reading and review</text>
+<text x="976" y="224" class="bl">Goals and SuperAgent runs</text>
+<rect x="1272" y="120" width="288" height="140" rx="12" fill="#221a33" stroke="#8b6cc9" stroke-width="1.6"/>
+<text x="1290" y="152" class="bt" fill="#cbb5f5" font-size="19">Model providers</text>
+<text x="1290" y="180" class="bl">Claude (Anthropic API)</text>
+<text x="1290" y="202" class="bl">OpenRouter, any OpenAI-</text>
+<text x="1290" y="224" class="bl">compatible server; local: Ollama,</text>
+<text x="1290" y="246" class="bl">LM Studio, llama.cpp, vLLM</text>
+<rect x="40" y="290" width="1208" height="40" rx="8" fill="#141a22" stroke="#4b5563" stroke-dasharray="4 4"/>
+<text x="644" y="316" text-anchor="middle" class="bl"><tspan fill="#e6edf3" font-weight="600">One contract for every front end: </tspan><tspan class="code">Runtime</tspan> (prompts, modes) · <tspan class="code">AgentEvent</tspan> (output) · <tspan class="code">Asker</tspan> (the core’s questions) · command results as data</text>
+<line x1="185.0" y1="260" x2="185.0" y2="290" stroke="#9aa4b2" stroke-width="2"/>
+<line x1="491.0" y1="260" x2="491.0" y2="290" stroke="#9aa4b2" stroke-width="2"/>
+<line x1="797.0" y1="260" x2="797.0" y2="290" stroke="#9aa4b2" stroke-width="2"/>
+<line x1="1103.0" y1="260" x2="1103.0" y2="290" stroke="#9aa4b2" stroke-width="2"/>
+<line x1="644" y1="330" x2="644" y2="372" stroke="#9aa4b2" stroke-width="2" marker-end="url(#a)"/>
+<rect x="30" y="372" width="1228" height="250" rx="16" fill="none" stroke="#3b82c4" stroke-width="2.2"/>
+<text x="52" y="406" class="band" fill="#8cc4f5">Agent core</text>
+<rect x="48" y="424" width="232" height="180" rx="12" fill="#0f2238" stroke="#3b82c4" stroke-width="1.6"/>
+<text x="66" y="456" class="bt" fill="#8cc4f5" font-size="18">Agent loop</text>
+<text x="66" y="484" class="bl">Steps and token budget</text>
+<text x="66" y="506" class="bl">Output-limit recovery</text>
+<text x="66" y="528" class="bl">Compaction, loop check</text>
+<text x="66" y="550" class="bl">Subagents: explore</text>
+<rect x="290" y="424" width="232" height="180" rx="12" fill="#0f2238" stroke="#3b82c4" stroke-width="1.6"/>
+<text x="308" y="456" class="bt" fill="#8cc4f5" font-size="18">Code intelligence</text>
+<text x="308" y="484" class="bl">Index: TS, Python, Java,</text>
+<text x="308" y="506" class="bl">Go, Rust (symbols, refs)</text>
+<text x="308" y="528" class="bl">LSP errors after edits</text>
+<text x="308" y="550" class="bl">Formatters (opt-in)</text>
+<rect x="532" y="424" width="232" height="180" rx="12" fill="#0f2238" stroke="#3b82c4" stroke-width="1.6"/>
+<text x="550" y="456" class="bt" fill="#8cc4f5" font-size="18">Sessions and undo</text>
+<text x="550" y="484" class="bl">Snapshots: /undo, /redo,</text>
+<text x="550" y="506" class="bl">/rewind, fork</text>
+<text x="550" y="528" class="bl">Sessions, export</text>
+<text x="550" y="550" class="bl">Project memory</text>
+<rect x="774" y="424" width="232" height="180" rx="12" fill="#0f2238" stroke="#3b82c4" stroke-width="1.6"/>
+<text x="792" y="456" class="bt" fill="#8cc4f5" font-size="18">Extensions</text>
+<text x="792" y="484" class="bl">MCP: stdio, remote (OAuth)</text>
+<text x="792" y="506" class="bl">Skills, custom agents</text>
+<text x="792" y="528" class="bl">Slash commands</text>
+<text x="792" y="550" class="bl">Web fetch and search</text>
+<rect x="1016" y="424" width="232" height="180" rx="12" fill="#0f2238" stroke="#3b82c4" stroke-width="1.6"/>
+<text x="1034" y="456" class="bt" fill="#8cc4f5" font-size="18">Jobs</text>
+<text x="1034" y="484" class="bl">Own worktree and branch</text>
+<text x="1034" y="506" class="bl">Approved limits, budget</text>
+<text x="1034" y="528" class="bl">Checks decide the verdict</text>
+<text x="1034" y="550" class="bl">SuperAgent runs (planned)</text>
+<line x1="1416" y1="262" x2="1416" y2="470" stroke="#9aa4b2" stroke-width="2" marker-start="url(#a)"/>
+<line x1="1416" y1="470" x2="1262" y2="470" stroke="#9aa4b2" stroke-width="2"/>
+<text x="1426" y="372" class="lab">prompts, tool</text><text x="1426" y="390" class="lab">definitions,</text><text x="1426" y="408" class="lab">answers</text>
+<line x1="644" y1="622" x2="644" y2="662" stroke="#9aa4b2" stroke-width="2" marker-end="url(#a)"/>
+<text x="664" y="647.0" class="lab" text-anchor="start">every tool call</text>
+<rect x="30" y="662" width="1228" height="232" rx="16" fill="none" stroke="#2f9e6e" stroke-width="2.2"/>
+<text x="52" y="696" class="band" fill="#7ee0b0">Permission gate</text>
+<text x="268.0" y="696" class="sub" fill="#7ee0b0">the model cannot turn it off</text>
+<rect x="48" y="714" width="292" height="164" rx="12" fill="#0d2a22" stroke="#2f9e6e" stroke-width="1.6"/>
+<text x="66" y="746" class="bt" fill="#7ee0b0" font-size="18">Rules and approvals</text>
+<text x="66" y="774" class="bl">Allow and deny rules</text>
+<text x="66" y="796" class="bl">An edit shows its diff first:</text>
+<text x="66" y="818" class="bl">once, session, deny, or hunks</text>
+<text x="66" y="840" class="bl">Plan mode: read only</text>
+<rect x="350" y="714" width="292" height="164" rx="12" fill="#0d2a22" stroke="#2f9e6e" stroke-width="1.6"/>
+<text x="368" y="746" class="bt" fill="#7ee0b0" font-size="18">Team policy</text>
+<text x="368" y="774" class="bl">Managed file and ~/.garuda</text>
+<text x="368" y="796" class="bl">Denied commands and paths,</text>
+<text x="368" y="818" class="bl">required sandbox, models,</text>
+<text x="368" y="840" class="bl">budgets; projects cannot loosen</text>
+<rect x="652" y="714" width="292" height="164" rx="12" fill="#0d2a22" stroke="#2f9e6e" stroke-width="1.6"/>
+<text x="670" y="746" class="bt" fill="#7ee0b0" font-size="18">Consent, pinned</text>
+<text x="670" y="774" class="bl">Project hooks, MCP servers,</text>
+<text x="670" y="796" class="bl">commands, skills, agents and</text>
+<text x="670" y="818" class="bl">looser settings ask once;</text>
+<text x="670" y="840" class="bl">a changed file asks again</text>
+<rect x="954" y="714" width="292" height="164" rx="12" fill="#0d2a22" stroke="#2f9e6e" stroke-width="1.6"/>
+<text x="972" y="746" class="bt" fill="#7ee0b0" font-size="18">Hooks</text>
+<text x="972" y="774" class="bl">Your hooks check tool calls</text>
+<text x="972" y="796" class="bl">A block cannot be bypassed</text>
+<text x="972" y="818" class="bl">Feedback (lint errors)</text>
+<text x="972" y="840" class="bl">goes back to the model</text>
+<line x1="110" y1="894" x2="110" y2="1278" stroke="#9aa4b2" stroke-width="2" marker-end="url(#a)"/>
+<text x="126" y="934" class="lab">reads and edits:</text>
+<text x="126" y="954" class="lab">in Garuda, with path checks</text>
+<text x="126" y="986" class="lab code">read_file, grep, glob,</text>
+<text x="126" y="1006" class="lab code">edit_file, write_file</text>
+<text x="126" y="1038" class="lab">no sandbox needed: Garuda</text>
+<text x="126" y="1058" class="lab">checks each path itself</text>
+<line x1="839" y1="894" x2="839" y2="976" stroke="#9aa4b2" stroke-width="2" marker-end="url(#a)"/>
+<text x="854" y="940" class="lab">commands: <tspan class="code">bash</tspan> in the OS sandbox</text>
+<rect x="420" y="976" width="838" height="262" rx="16" fill="none" stroke="#c2484f" stroke-width="2.2"/>
+<text x="442" y="1010" class="band" fill="#ff9aa0">OS sandbox</text>
+<text x="592.0" y="1010" class="sub" fill="#ff9aa0">Seatbelt on macOS, bubblewrap on Linux</text>
+<rect x="438" y="1028" width="262" height="196" rx="12" fill="#2e1418" stroke="#c2484f" stroke-width="1.6"/>
+<text x="456" y="1060" class="bt" fill="#ff9aa0" font-size="18">Files and process</text>
+<text x="456" y="1088" class="bl">Writes: the project, temp</text>
+<text x="456" y="1110" class="bl">folders, package caches</text>
+<text x="456" y="1132" class="bl">Unreadable: ~/.ssh, ~/.aws,</text>
+<text x="456" y="1154" class="bl">~/.kube, keychains, keys</text>
+<text x="456" y="1176" class="bl">Provider keys left out</text>
+<text x="456" y="1198" class="bl">of the environment</text>
+<rect x="710" y="1028" width="262" height="196" rx="12" fill="#2e1418" stroke="#c2484f" stroke-width="1.6"/>
+<text x="728" y="1060" class="bt" fill="#ff9aa0" font-size="18">Network</text>
+<text x="728" y="1088" class="bl">None by default</text>
+<text x="728" y="1110" class="bl">An allowlist, through</text>
+<text x="728" y="1132" class="bl">Garuda’s own proxy</text>
+<text x="728" y="1154" class="bl">IP and private addresses</text>
+<text x="728" y="1176" class="bl">refused</text>
+<text x="728" y="1198" class="bl">Linux: own PID namespace</text>
+<rect x="982" y="1028" width="262" height="196" rx="12" fill="#161b22" stroke="#4b5563" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="1000" y="1060" class="bt" fill="#c9d1d9" font-size="18">Staged commands</text>
+<text x="1000" y="1088" class="bl">Opt-in, off by default</text>
+<text x="1000" y="1110" class="bl">A command runs in a copy;</text>
+<text x="1000" y="1132" class="bl">a change to a tracked file</text>
+<text x="1000" y="1154" class="bl">asks first, with the diff</text>
+<text x="1000" y="1176" class="bl">Off: /undo restores files</text>
+<text x="1000" y="1198" class="bl">from the turn’s snapshot</text>
+<line x1="839" y1="1238" x2="839" y2="1278" stroke="#9aa4b2" stroke-width="2" marker-end="url(#a)"/>
+<rect x="30" y="1278" width="1228" height="118" rx="16" fill="none" stroke="#4b5563" stroke-width="2.2"/>
+<text x="52" y="1312" class="band" fill="#c9d1d9">Your machine</text>
+<rect x="48" y="1322" width="560" height="62" rx="12" fill="#161b22" stroke="#4b5563" stroke-width="1.6"/>
+<text x="66" y="1354" class="bt" fill="#c9d1d9" font-size="16">Project: git working tree; job worktrees and branches</text>
+<rect x="624" y="1322" width="300" height="62" rx="12" fill="#161b22" stroke="#4b5563" stroke-width="1.6"/>
+<text x="642" y="1354" class="bt" fill="#c9d1d9" font-size="16">Temp folders, package caches</text>
+<rect x="940" y="1322" width="300" height="62" rx="12" fill="#2e1418" stroke="#c2484f" stroke-width="1.6"/>
+<text x="958" y="1354" class="bt" fill="#ff9aa0" font-size="16">Home secrets: blocked</text>
+<rect x="1272" y="492" width="288" height="904" rx="14" fill="#1d1a10" stroke="#c9a227" stroke-width="2"/>
+<text x="1290" y="528" fill="#f1d26a" class="band">Audit log</text>
+<text x="1290" y="558" class="bl">Every permission decision,</text>
+<text x="1290" y="580" class="bl">tool run and hook, from</text>
+<text x="1290" y="602" class="bl">every layer</text>
+<text x="1290" y="624" class="bl"></text>
+<text x="1290" y="646" class="bl">Outside the project, in</text>
+<text x="1290" y="668" class="bl">~/.garuda/audit/</text>
+<text x="1290" y="690" class="bl"></text>
+<text x="1290" y="712" class="bl">Hash-chained: /audit verify</text>
+<text x="1290" y="734" class="bl">finds a changed, removed</text>
+<text x="1290" y="756" class="bl">or inserted line</text>
+<text x="1290" y="778" class="bl"></text>
+<text x="1290" y="800" class="bl">Secrets redacted</text>
+<line x1="1258" y1="497" x2="1272" y2="497" stroke="#c9a227" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<line x1="1258" y1="787" x2="1272" y2="787" stroke="#c9a227" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<line x1="1258" y1="1106" x2="1272" y2="1106" stroke="#c9a227" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#a)"/>
+</svg>

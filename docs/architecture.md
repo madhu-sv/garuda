@@ -41,6 +41,10 @@ written in TypeScript; the code index uses TypeScript 6 (the last compiler writt
 
 ## 3. Layers and components
 
+![Garuda architecture: front ends, one contract, the agent core, the permission gate, the OS sandbox and your machine, with the audit log beside every layer](diagrams/garuda-architecture.svg)
+
+The picture above is the overview ([`docs/diagrams/garuda-architecture.svg`](diagrams/garuda-architecture.svg); edit the SVG, and check each label against the code). The diagram below names the modules.
+
 ```mermaid
 flowchart TB
   subgraph UI[Interface layer]

@@ -84,6 +84,13 @@ function rewriteLinks(text, source) {
       const images = line.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (all, alt, href) => {
         if (/^(https?:|\/)/.test(href)) return all;
         const target = posix.normalize(posix.join(posix.dirname(source), href));
+        // An SVG goes with the site (GitHub serves raw SVG files as text, so an <img> of it fails).
+        if (target.endsWith(".svg")) {
+          const copy = join(site, "public", "repo", target);
+          mkdirSync(dirname(copy), { recursive: true });
+          writeFileSync(copy, readFileSync(join(repo, target)));
+          return `![${alt}](${BASE}/repo/${target})`;
+        }
         return `![${alt}](${GITHUB}/raw/main/${target})`;
       });
       return images.replace(/\]\(([^)\s]+)\)/g, (all, href) => {
