@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Security: `css-what` 8.1.0 through an override, for three moderate advisories (GHSA-4x64-245j-54h4,
+  GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff) on the path of `web_fetch`'s HTML-to-Markdown
+  conversion. Garuda passes no selector from a page, so it was not exposed; see
+  [Node and dependency security](docs/security-deps.md#after-0230).
 - Docs: an architecture overview as an SVG (`docs/diagrams/garuda-architecture.svg`), on the
   Architecture page and the site. Each label is checked against the code: reads and edits run in
   Garuda with path checks, only commands run in the OS sandbox, staged commands are opt-in, and the
