@@ -329,6 +329,51 @@ one exception, and an interview.
   checks are the build and test commands), and the next use cases in order. With your OK, it runs
   `git init` and commits `goals/` as the first commit.
 
+## One core for every front end (the desktop app)
+
+Garuda will have a desktop app, built and published as a product of its own, next to the terminal
+and the editors (ACP). It must reuse the interactions and the decisions, not copy them. So the core
+decides, and a front end only shows the question and returns the answer. This design and every
+later one follow that rule; the desktop app gets its own design (`docs/lld/desktop.md`).
+
+**The front-end contract.** Every front end (terminal, ACP, desktop) uses the same four parts, and
+nothing else:
+
+| Part | Direction | Today |
+|---|---|---|
+| `Runtime` | front end → core: send a prompt, change mode or model, stop | Exists; the terminal and ACP both use it. |
+| `AgentEvent` | core → front end: text, tool calls, results, usage | Exists (`src/loop/events.ts`). |
+| `Asker` | core → front end → core: an offer and its answer | New. `Approver` covers tool approvals today. |
+| Command results | front end → core → front end: a slash command and its result as data | New. The chat's built-in commands render text in `src/cli/chat/commands.ts` today. |
+
+- **Decisions are core functions.** What to ask, when, the choices, the default and what each
+  answer does live outside the front ends. For example, `superagentStart(project)` returns one
+  of: `run`, `offer-interview` (no goals), `not-ready` (with the problems), `needs-approval` (with
+  the limits), `needs-git`. It is a pure function with tests.
+- **One question type: the offer.** `Offer {id, title, question, preview, choices: {id, label}[],
+  default}`, and `Asker.choose(offer, signal)` returns the chosen id. The core builds every offer
+  (the interview's "Run it with SuperAgent mode now?", the no-goals offer, the limits approval,
+  the first commit). The terminal shows it with the approval prompt, ACP sends it as
+  `session/request_permission` with the choices as options, and the desktop app shows it in its
+  own UI.
+- **Commands return data.** A built-in command (`/jobs`, `/schedule`, `/diff`, `/sessions`,
+  `/audit`) returns a typed result, and each front end formats it. The terminal's text stays the
+  same. They move one at a time, when a step touches them; the goals and SuperAgent commands are
+  data from the start.
+- **Plan mode's "Build this plan?" moves too.** `planHandoff` is in `src/cli/chat/plan.ts` today,
+  so the ACP server never asks it. It moves to the core as an offer, in step 2.
+- **Run state through the core.** Jobs and goals already have core modules (`src/jobs/control.ts`,
+  `src/goals/`). A front end reads job status and the goals' readiness through them, never by
+  reading `.garuda/` files itself. The desktop app can then show jobs, goals and SuperAgent runs
+  as screens of their own.
+- **How the desktop app reaches the core** is the desktop design's decision: in the same process
+  (Electron's main process imports the core) or as a separate Garuda process (for example Tauri
+  with Garuda as a sidecar, over ACP with `_garuda/` extension methods or a protocol of Garuda's
+  own). The contract above works for both, so this choice does not block the work here.
+- **A rule and a test.** Architecture rule 8: the front ends (`src/cli/`, `src/acp/`, and later
+  the desktop app) build no offer and decide nothing; they render offers and results and return
+  the answer. A test fails if `src/cli/` or `src/acp/` constructs an `Offer`.
+
 ## As built (step 1)
 
 - `src/goals/goalFile.ts`: `loadGoalFiles` reads `goals/goals.md` and each `<use-case>_goals.md`
@@ -365,6 +410,10 @@ And of 2026-12-08:
 5. **SuperAgent mode is the unsupervised run,** from approved goals to tested code on a branch,
    ready for review. That is its main role. Writing goals is a support role: the goals interview,
    `garuda goals new` and `/goals`. `garuda superagent` with no goals offers the interview.
+6. **One core for every front end.** Garuda will have a desktop app, built and published as a
+   product of its own. It reuses the interactions and the decisions: the core builds every
+   question as an offer and every command result as data; the terminal, ACP and the desktop app
+   only render them. See [One core for every front end](#one-core-for-every-front-end-the-desktop-app).
 
 ## The order of work
 
@@ -372,7 +421,7 @@ And of 2026-12-08:
 | --- | --- | --- |
 | 0 | The wishlist's P0 milestone. | Built (#100), released in 0.23.0, checked live on macOS. |
 | 1 | Built. The goal files, their parser, the global merge and `goals/ready.ts`. | A goal with any of the 7 problems is refused, with the problem named; a use case cannot loosen a global limit; tests for each. |
-| 2 | The goals interview for an existing project (`garuda goals new`, `/goals`). | From 5 requests of different sizes, it writes goals that pass `garuda goals`, and splits the large one. |
+| 2 | The offer type and `Asker` (terminal and ACP), the command-result type, `planHandoff` moved to the core, and the goals interview for an existing project (`garuda goals new`, `/goals`). | From 5 requests of different sizes, it writes goals that pass `garuda goals`, and splits the large one. The same offers work in the terminal and over ACP. |
 | 3 | SuperAgent mode: approval, tests first, rounds, the end rules, `all`, and the offer of the interview when there are no goals. | A seeded task whose risk test fails first, then passes; a task whose first attempt fails a check passes in round 2; a task that cannot pass stops on "no progress"; no goals offers the interview. |
 | 4 | The report and the draft pull request. | The report's first screen shows the verdict, the tests and the risks. |
 | 5 | The goals interview for a new project. | From an empty folder, it writes `goals.md`, `skeleton_goals.md` and the next goals, makes the first commit, and SuperAgent mode runs the skeleton goal to "ready". |

@@ -6,6 +6,9 @@
   branch, ready for review (`garuda superagent <use-case|all>`). The goals interview that writes
   the goal files is a support role: `garuda goals new` and `/goals`. With no goals,
   `garuda superagent` offers the interview. See [Goals](docs/lld/goals.md#decisions).
+- Design: one core for every front end. Garuda will have a desktop app of its own. The core builds
+  each question as an offer and each command result as data; the terminal, ACP and the desktop
+  app only render them.
 - The Homebrew formula in the repository names 0.23.0 and its tarball hash.
 
 ## 0.23.0 (2026-12-04)
