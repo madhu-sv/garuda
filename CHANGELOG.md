@@ -15,6 +15,9 @@
 - Design: SuperAgent runs show the model its budget and time each round, take `effort` from the
   goal, and give it `report_problem`; the goal interview's skill states the goal, the reason and
   the end, not a script. From the claude.dev article "Unhobbling agent harnesses".
+- Design: papercuts in a SuperAgent run are noted, not fixed. The run changes only what its goal
+  needs, stops on a red base, finds flaky checks with one rerun, and offers a goal for the
+  papercuts it found. `garuda jobs problems` lists Garuda's own faults across runs.
 - The Homebrew formula in the repository names 0.23.0 and its tarball hash.
 
 ## 0.23.0 (2026-12-04)

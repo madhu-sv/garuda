@@ -217,13 +217,18 @@ review, plus rounds:
 
 1. **Before.** Load the goal and `goals.md`; refuse a goal that is not approved, or whose files
    changed since approval. Run the required checks once at the base and record the results.
+   A required check that fails at the base stops the run here, as blocked, before any model
+   call: "Check `unit` fails on the base. Fix it first, or make the fix part of the goal." A run
+   that starts red cannot show that its own change made it green. See [Papercuts](#papercuts).
 2. **Tests first (decision 3).** The first round writes a test for each risk under "What must not
    break" that names a new test, and nothing else. The run then checks that each new test fails
    on the code as it is, or passes where the risk is about behaviour that must stay the same. A new
    test that passes where it should fail checks nothing: the run asks the model to fix it once,
    then goes on and the report flags it. The report shows these tests first.
 3. **A round.** One turn with the goal as the task and the last round's failures as input. Then
-   run every check. Record each round: the diff stat, the checks, the cost.
+   run every check. A check that fails runs once more on the same tree; if it passes then, the
+   report marks it flaky and its failure does not go to the next round. Record each round: the
+   diff stat, the checks, the cost.
 4. **The end.** The run ends on the first of these:
    - **Done:** every required check passed in the last round.
    - **Budget:** minutes, cost or rounds ran out. The work so far stays on the branch.
@@ -246,11 +251,11 @@ review, plus rounds:
   "be careful" text in the prompt.
 - **The failures, as they are.** A failed check's output goes back as the next round's input,
   cut to its last lines with the command and exit code. No other review between rounds.
-- **A way to report a problem.** A run's tool list includes `report_problem(kind, detail)`: a
-  missing file, a broken credential, a tool that fails without an error, a check that cannot run
-  in the sandbox. The run goes on unless the model also ends the round as blocked. The report shows
-  these problems in their own section, and `garuda jobs status` counts them. They also expose
-  Garuda's own bugs. A job's tool list is fixed when the job starts, so this tool does not change
+- **A way to report a problem.** A run's tool list includes `report_problem(kind, detail, path?)`,
+  one general tool for all three kinds: `papercut` (a small fault in the project, outside the
+  goal), `environment` (a missing file, a broken credential, a check that cannot run in the
+  sandbox) and `garuda` (a tool that fails without an error, a wrong result from Garuda itself).
+  The run goes on unless the model also ends the round as blocked. See [Papercuts](#papercuts). A job's tool list is fixed when the job starts, so this tool does not change
   the prompt cache of any session.
 
 `garuda superagent all` runs the use cases in the order that `goals.md` gives, one at a time, each
@@ -262,6 +267,33 @@ flag, and a review that says "ready". Anything else is "needs a look" or "saved 
 (the job verdicts of P0 3), or "blocked" with the question. The report
 names the check or condition that is still open.
 
+## Papercuts
+
+A run meets small faults that are not its goal. It notes them and does not fix them, unless the
+goal needs the fix. The reviewer must be able to trust that every changed line serves the goal;
+drive-by fixes make the diff larger, mix two kinds of change, and can cross the write scope.
+
+| What the run meets | What the run does |
+|---|---|
+| A fault outside the goal (a typo, a lint warning, dead code, an old dependency) | Changes nothing. `report_problem` with `papercut`; the report lists it under "Noticed, not changed", with the path and line. |
+| A fault in the way of the goal (a broken test helper, a missing type) | Fixes only what the goal needs, inside the write scope. The report lists it under "Changed to reach the goal", with the reason. Outside the write scope, the run ends as blocked and asks. |
+| A required check that fails at the base | Stops before round 1, as blocked (step 1 of the run). |
+| A flaky check (fails, then passes on the same tree) | One rerun; the report marks it flaky; the round's failures leave it out. |
+| A fault of Garuda itself, or of the machine | `report_problem` with `garuda` or `environment`. |
+
+- **The rule in the run's task text** is one line with its reason, not a list: "Change only what
+  the goal needs, so the reviewer can trust every line; report other faults with
+  `report_problem`."
+- **The review checks it.** The final review names any changed hunk that serves no part of the
+  goal. Such a hunk makes the verdict "needs a look".
+- **After the run.** When the report lists papercuts, it ends with an offer: "Make a goal of the
+  4 papercuts?" Yes opens the goals interview with the list as the request. The fixes then get
+  their own branch, their own checks and their own review. Nothing is fixed without you.
+- **Garuda's own faults, across runs.** Each `garuda` and `environment` report also goes into
+  `.garuda/problems.jsonl` (the job id, the kind, the detail, the time). `garuda jobs problems`
+  lists them, newest first, with a count for each kind of detail. Every unattended run then also
+  tests Garuda.
+
 ## The report and the pull request
 
 The report is the job's report, with the goal's evidence first:
@@ -270,8 +302,11 @@ The report is the job's report, with the goal's evidence first:
 2. The goal: the outcome and "What must not break", as approved.
 3. The new and changed tests, as a diff, before the code.
 4. Each risk with its check and result, and each risk with no check.
-5. The checks per round, the cost, the time, the skills used, and the denied calls.
-6. The review.
+5. The checks per round (flaky ones marked), the cost, the time, the skills used, and the denied
+   calls.
+6. "Changed to reach the goal" and "Noticed, not changed" (the papercuts), and the reported
+   problems.
+7. The review.
 
 With `"goals": { "pullRequest": "draft" }` in the settings, the run pushes the goal's own branch
 and opens a draft pull request with this report as its description (`gh pr create --draft`).
@@ -460,6 +495,9 @@ And of 2026-12-08:
    skill states the goal, the reason, the end and the boundaries, with no script. Prompt rules
    and the language experts get evals with and without them. See
    [Harness guidance](#harness-guidance-2026-12-09).
+8. **Papercuts are noted, not fixed** (2026-12-09). A run changes only what its goal needs, stops
+   on a red base, reruns a failed check once to find a flaky one, and reports other faults with
+   `report_problem`. The report offers a goal for the papercuts. See [Papercuts](#papercuts).
 
 ## The order of work
 
@@ -468,7 +506,7 @@ And of 2026-12-08:
 | 0 | The wishlist's P0 milestone. | Built (#100), released in 0.23.0, checked live on macOS. |
 | 1 | Built. The goal files, their parser, the global merge and `goals/ready.ts`. | A goal with any of the 7 problems is refused, with the problem named; a use case cannot loosen a global limit; tests for each. |
 | 2 | The offer type and `Asker` (terminal and ACP), the command-result type, `planHandoff` moved to the core, and the goals interview for an existing project (`garuda goals new`, `/goals`). | From 5 requests of different sizes, it writes goals that pass `garuda goals`, and splits the large one. The same offers work in the terminal and over ACP. |
-| 3 | SuperAgent mode: approval, tests first, rounds, the end rules, `all`, the offer of the interview when there are no goals, the round note with the budget, `effort`, `report_problem`. | A seeded task whose risk test fails first, then passes; a task whose first attempt fails a check passes in round 2; a task that cannot pass stops on "no progress"; no goals offers the interview; a seeded broken credential comes back as a reported problem. |
+| 3 | SuperAgent mode: approval, tests first, rounds, the end rules, `all`, the offer of the interview when there are no goals, the round note with the budget, `effort`, `report_problem`, the papercut rules, `garuda jobs problems`. | A seeded task whose risk test fails first, then passes; a task whose first attempt fails a check passes in round 2; a task that cannot pass stops on "no progress"; no goals offers the interview; a seeded broken credential comes back as a reported problem; a red base stops before round 1; a seeded lint warning outside the goal is reported, not changed. |
 | 4 | The report and the draft pull request. | The report's first screen shows the verdict, the tests and the risks. |
 | 5 | The goals interview for a new project. | From an empty folder, it writes `goals.md`, `skeleton_goals.md` and the next goals, makes the first commit, and SuperAgent mode runs the skeleton goal to "ready". |
 | 6 | Skills in goals: the choice, the pin, the filtered list. | A changed skill stops the run; the report lists the skills used. |
