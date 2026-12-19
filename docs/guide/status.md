@@ -98,8 +98,8 @@ in 0.23.0:
   command; deletions of ignored files are not shown.
 - The jdtls download is checked against the `.sha256` file of the same server, not a pinned hash.
 - Editors (`garuda acp`): Garuda's session history is not in the editor (no `session/load`), the
-  editor's MCP servers are not started, Garuda reads saved files (not unsaved buffers), the terminal's
-  own commands (`/undo`, `/diff` …) are not available, and an edit is approved as a whole (no hunks).
+  editor's MCP servers are not started, Garuda reads saved files (not unsaved buffers), most of the terminal's
+  own commands are not available (`/undo`, `/redo`, `/diff` and `/compact` are), and an edit is approved as a whole (no hunks).
 - Stored keys are in a file (`~/.garuda/credentials`, mode 0600, hidden from the sandbox), not in the
   OS keychain yet: a sandboxed command runs as you and could read a keychain item back, so the
   keychain waits for sandbox rules that block that. Keep the file out of backups and dotfile sync.

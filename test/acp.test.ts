@@ -95,6 +95,7 @@ async function withSession<T>(
         commands: { home: where.home },
         skills: { home: where.home },
         mcp: { home: where.home },
+        undo: { home: where.home },
         onEvent,
         onNotice,
       }),
@@ -435,7 +436,7 @@ describe("garuda acp (0.15)", () => {
     expect(run.result).toMatch(/A prompt is already running in this session/);
   });
 
-  it("plan mode: an edit is denied with no question", async () => {
+  it("plan mode: an edit is denied with no question; only the plan handoff asks", async () => {
     const where = project();
     const run = await withSession(
       where,
@@ -447,9 +448,76 @@ describe("garuda acp (0.15)", () => {
         await agent.request(methods.agent.session.setMode, { sessionId: id, modeId: "plan" });
         return agent.request(methods.agent.session.prompt, prompt(id, "write"));
       },
+      { answer: pick("deny") },
     );
-    expect(run.questions).toEqual([]);
+    expect(run.questions.map((q) => q.toolCall.title)).toEqual(["The plan is ready."]);
     expect(() => readFileSync(join(where.root, "plan.txt"))).toThrow();
+  });
+
+  it("after a plan turn the editor is asked to build it; 'build now' switches the mode and builds (2a)", async () => {
+    const where = project();
+    let built = "";
+    const run = await withSession(
+      where,
+      [
+        reply([text("Plan: write done.txt.")]),
+        (request: ModelRequest) => {
+          built = JSON.stringify(request.messages.at(-1));
+          return reply([text("Built.")]);
+        },
+      ],
+      async (agent, id) => {
+        await agent.request(methods.agent.session.setMode, { sessionId: id, modeId: "plan" });
+        return agent.request(methods.agent.session.prompt, prompt(id, "plan it"));
+      },
+    );
+    const question = run.questions[0] as RequestPermissionRequest;
+    expect(question.toolCall.title).toBe("The plan is ready.");
+    expect(question.options.map((o) => [o.optionId, o.name])).toEqual([
+      ["once", "Yes, build it now"],
+      ["session", "Switch to build mode; I will type the task"],
+      ["deny", "No, keep planning"],
+    ]);
+    expect(run.updates.map((u) => u.update)).toContainEqual({
+      sessionUpdate: "current_mode_update",
+      currentModeId: "build",
+    });
+    expect(built).toContain("Carry out the plan above.");
+    expect(run.result).toEqual({ stopReason: "end_turn" });
+  });
+
+  it("/diff and /undo run in the editor, from the core (2a)", async () => {
+    const where = project();
+    const run = await withSession(
+      where,
+      [
+        reply([toolUse("write_file", { path: "new.txt", content: "one\n" }, "w1")]),
+        reply([text("Done.")]),
+      ],
+      async (agent, id, current) => {
+        await current.commandsSeen;
+        await agent.request(methods.agent.session.prompt, prompt(id, "write"));
+        await agent.request(methods.agent.session.prompt, prompt(id, "/diff"));
+        return agent.request(methods.agent.session.prompt, prompt(id, "/undo"));
+      },
+    );
+    expect(run.result).toEqual({ stopReason: "end_turn" });
+    const shown = messages(run);
+    expect(shown).toContain("Changes since the first turn of this session (1 file, +1 −0)");
+    expect(shown).toContain("A new.txt");
+    expect(shown).toContain("```diff");
+    expect(shown).toContain("+one");
+    expect(() => readFileSync(join(where.root, "new.txt"))).toThrow();
+    expect(run.model.requests).toHaveLength(2);
+    const commands = run.updates
+      .map((u) => u.update)
+      .find((u) => u.sessionUpdate === "available_commands_update");
+    expect(commands).toMatchObject({
+      availableCommands: expect.arrayContaining([
+        expect.objectContaining({ name: "undo" }),
+        expect.objectContaining({ name: "diff", input: { hint: "[last] [path]" } }),
+      ]),
+    });
   });
 
   it("a file link in the root is attached with @path; a link outside it stays text", async () => {
@@ -501,17 +569,17 @@ describe("garuda acp (0.15)", () => {
       async (agent, id, current) => {
         await current.commandsSeen;
         await agent.request(methods.agent.session.prompt, prompt(id, "/hello world"));
-        return agent.request(methods.agent.session.prompt, prompt(id, "/diff"));
+        return agent.request(methods.agent.session.prompt, prompt(id, "/schedule"));
       },
     );
     expect(seen).toContain("Say hello to world.");
     expect(run.result).toEqual({ stopReason: "end_turn" });
-    expect(messages(run)).toContain("/diff is a terminal command");
+    expect(messages(run)).toContain("/schedule is a terminal command");
     const commands = run.updates
       .map((u) => u.update)
       .find((u) => u.sessionUpdate === "available_commands_update");
     expect(commands).toMatchObject({
-      availableCommands: [expect.objectContaining({ name: "hello" })],
+      availableCommands: expect.arrayContaining([expect.objectContaining({ name: "hello" })]),
     });
   });
 

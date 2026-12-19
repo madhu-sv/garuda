@@ -249,6 +249,10 @@ In 0.14, the core agent loop and runtime coordinators were decomposed into cohes
   - `modelState.ts` (`ModelState`): Dynamic model switching, pricing lookup, context window sizing, and `/thinking` controls.
   - `sessionManager.ts` (`SessionManager`): Session lifecycle, resume, rename, and permanent deletion.
   - `undoCoordinator.ts` (`UndoCoordinator`): Git-backed filesystem snapshotting before turns, `/undo`, `/redo`, and `/diff`.
+  - `offer.ts` (`Offer`, `Asker`, `askerFromApprover`): the core's questions, shown by any front end through its approver (goals step 2a).
+  - `handoff.ts` (`PLAN_BUILD_OFFER`, `planHandoff`, `BUILD_PROMPT`): "Build this plan?" after a plan-mode turn, for the terminal and ACP.
+  - `coreCommands.ts` (`runCoreCommand`, `CoreCommandResult`, `diffSummary`): `/undo`, `/redo`, `/diff` and `/compact` as data, for the terminal and ACP.
+  - `text.ts` (`formatTokens`): short token counts for the core's messages.
 
 ## Replay (`loop/replay.ts`)
 

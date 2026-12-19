@@ -1,3 +1,5 @@
+import { BUILD_PROMPT, planHandoff } from "../../app/handoff.js";
+import { askerFromApprover } from "../../app/offer.js";
 import type { Runtime } from "../../app/runtime.js";
 import { BUILTIN_COMMANDS } from "../../commands/builtins.js";
 import { listJobs } from "../../jobs/job.js";
@@ -9,7 +11,6 @@ import { tourChoice } from "../tour.js";
 import { runTurnInTerminal } from "../turn.js";
 import { paletteEntries, runCommand } from "./commands.js";
 import { type ArgChoice, complete, rootFiles, rootLister } from "./complete.js";
-import { BUILD_PROMPT, planHandoff } from "./plan.js";
 import { CONTINUE_PROMPT, SUMMARY_PROMPT, stopHandoff } from "./stop.js";
 import type { ChatStore, Status } from "./store.js";
 
@@ -123,7 +124,7 @@ export async function runChat(
       }
       // A finished plan: ask whether to build it.
       if (!planning || outcome.kind !== "done" || outcome.result.stopReason !== "done") break;
-      const next = await planHandoff(runtime, store);
+      const next = await planHandoff(runtime, askerFromApprover(store, runtime.executor.isolation));
       store.refreshStatus(statusOf(runtime));
       if (next !== "now") break;
       prompt = BUILD_PROMPT;

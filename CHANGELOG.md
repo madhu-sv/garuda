@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Editors (ACP): `/undo`, `/redo`, `/diff` and `/compact` work in the editor. After a plan-mode
+  turn, the editor asks "Build this plan?", as the terminal does; "Build it now" switches the
+  editor's mode and builds. This is goals step 2a: the core builds each question as an offer and
+  each of these commands' results as data, and the front ends only show them (architecture rule
+  8), so a desktop app can reuse them.
 - Design: SuperAgent mode is the unsupervised run, from approved goal files to tested code on a
   branch, ready for review (`garuda superagent <use-case|all>`). The goals interview that writes
   the goal files is a support role: `garuda goals new` and `/goals`. With no goals,

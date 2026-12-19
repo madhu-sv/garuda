@@ -14,6 +14,17 @@ import {
   type SessionModeState,
   type StopReason,
 } from "@agentclientprotocol/sdk";
+import {
+  CORE_COMMAND_DESCRIPTIONS,
+  CORE_COMMAND_HINTS,
+  CORE_COMMANDS,
+  type CoreCommandResult,
+  diffSummary,
+  isCoreCommand,
+  runCoreCommand,
+} from "../app/coreCommands.js";
+import { BUILD_PROMPT, planHandoff } from "../app/handoff.js";
+import { type Asker, askerFromApprover } from "../app/offer.js";
 import type { Runtime } from "../app/runtime.js";
 import { BUILTIN_COMMANDS } from "../commands/builtins.js";
 import type { AgentEvent } from "../loop/events.js";
@@ -50,6 +61,8 @@ interface AcpSession {
   runtime: Runtime;
   channel: SessionChannel;
   events: EventMapper;
+  /** The core's offers, through the editor's permission question (goals step 2a). */
+  asker: Asker;
   running?: AbortController | undefined;
 }
 
@@ -162,11 +175,12 @@ export function acpServer(options: AcpServerOptions): AcpServer {
       const channel = new SessionChannel(id);
       const calls = new KnownCalls();
       const events = new EventMapper(channel, calls, root);
+      const approver = new AcpApprover(channel, calls);
       let runtime: Runtime;
       try {
         runtime = await options.createRuntime({
           root,
-          approver: new AcpApprover(channel, calls),
+          approver,
           onEvent: (event) => events.event(event),
           onNotice: (text) => channel.notice(text),
         });
@@ -180,7 +194,8 @@ export function acpServer(options: AcpServerOptions): AcpServer {
       if (runtime.executorNotice !== undefined) channel.notice(runtime.executorNotice);
       const skipped = editorServers(c.params.mcpServers);
       if (skipped !== undefined) channel.notice(skipped);
-      sessions.set(id, { id, root, runtime, channel, events });
+      const asker = askerFromApprover(approver, runtime.executor.isolation);
+      sessions.set(id, { id, root, runtime, channel, events, asker });
       // The commands for the editor's "/" menu, after the response (an update needs the session).
       setImmediate(() => {
         void connection
@@ -268,6 +283,18 @@ async function turn(session: AcpSession, text: string, signal: AbortSignal): Pro
   const command = /^\/([A-Za-z0-9][\w:.-]*)(?:\s|$)/.exec(text.trim());
   if (command !== null) {
     const name = command[1] as string;
+    if (isCoreCommand(name)) {
+      const arg = text
+        .trim()
+        .slice(name.length + 1)
+        .trim();
+      try {
+        channel.notice(coreResultText(await runCoreCommand(runtime, name, arg, signal)));
+      } catch (error) {
+        channel.notice(`/${name} failed: ${(error as Error).message}`);
+      }
+      return "end_turn";
+    }
     if (BUILTIN_COMMANDS.includes(name)) {
       channel.notice(
         name === "plan"
@@ -284,7 +311,19 @@ async function turn(session: AcpSession, text: string, signal: AbortSignal): Pro
     if (resolved.kind === "prompt") prompt = resolved.prompt;
   }
   try {
+    const planning = runtime.mode === "plan";
     const result = await runtime.runTurn(prompt, signal);
+    // A finished plan: ask whether to build it, as the terminal does (goals step 2a).
+    if (planning && result.stopReason === "done" && !signal.aborted) {
+      const next = await planHandoff(runtime, session.asker, signal);
+      if (next !== "stay") {
+        channel.update({ sessionUpdate: "current_mode_update", currentModeId: runtime.mode });
+      }
+      if (next === "now") {
+        const built = await runtime.runTurn(BUILD_PROMPT, signal);
+        return STOP_REASONS[built.stopReason];
+      }
+    }
     return STOP_REASONS[result.stopReason];
   } catch (error) {
     if (signal.aborted) {
@@ -312,8 +351,32 @@ function modesOf(current: AgentMode): SessionModeState {
   };
 }
 
+/** The editor's text for a core command's result: Markdown, a diff in a fenced block. */
+export function coreResultText(result: CoreCommandResult): string {
+  if (result.kind === "text") return result.text;
+  const lines = result.patch.replace(/\n$/, "").split("\n");
+  const cut = lines.length > DIFF_LINES;
+  return [
+    ...diffSummary(result),
+    "",
+    "```diff",
+    ...lines.slice(0, DIFF_LINES),
+    "```",
+    ...(cut ? [`… ${lines.length - DIFF_LINES} more lines. /diff <path> shows one file.`] : []),
+  ].join("\n");
+}
+
+/** Lines of a diff that the editor gets, as the terminal shows before Ctrl-O. */
+export const DIFF_LINES = 300;
+
 function commandsOf(runtime: Runtime): AvailableCommand[] {
-  const list: AvailableCommand[] = [];
+  const list: AvailableCommand[] = CORE_COMMANDS.map((name) => ({
+    name,
+    description: CORE_COMMAND_DESCRIPTIONS[name],
+    ...(CORE_COMMAND_HINTS[name] === undefined
+      ? {}
+      : { input: { hint: CORE_COMMAND_HINTS[name] as string } }),
+  }));
   for (const skill of runtime.skills.filter((s) => s.userInvocable)) {
     list.push({
       name: skill.name,

@@ -1,10 +1,11 @@
 import { createInterface } from "node:readline";
+import { BUILD_PROMPT, planHandoff } from "../app/handoff.js";
+import { askerFromApprover } from "../app/offer.js";
 import type { Runtime } from "../app/runtime.js";
 import type { Approver } from "../permissions/types.js";
 import { runCommand } from "./chat/commands.js";
 import { complete, rootFiles, rootLister } from "./chat/complete.js";
 import { CommandArgs, commandNames } from "./chat/controller.js";
-import { BUILD_PROMPT, planHandoff } from "./chat/plan.js";
 import { CONTINUE_PROMPT, SUMMARY_PROMPT, stopHandoff } from "./chat/stop.js";
 import type { Notifier } from "./notify.js";
 import type { Renderer } from "./renderer.js";
@@ -146,7 +147,11 @@ export async function runRepl(
       }
       // A finished plan: ask whether to build it.
       if (!planning || outcome.kind !== "done" || outcome.result.stopReason !== "done") break;
-      if ((await planHandoff(runtime, approver)) !== "now") break;
+      if (
+        (await planHandoff(runtime, askerFromApprover(approver, runtime.executor.isolation))) !==
+        "now"
+      )
+        break;
       renderer.info(`› ${BUILD_PROMPT}`);
       prompt = BUILD_PROMPT;
     }

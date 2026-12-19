@@ -3,11 +3,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { render } from "ink-testing-library";
 import { afterAll, describe, expect, it } from "vitest";
+import { BUILD_PROMPT, planHandoff } from "../src/app/handoff.js";
+import { askerFromApprover } from "../src/app/offer.js";
 import { BUILD_NOTE, lastPromptPlanned, PLAN_NOTE, Runtime } from "../src/app/runtime.js";
 import { runCommand } from "../src/cli/chat/commands.js";
 import { runChat, statusOf } from "../src/cli/chat/controller.js";
 import { noColor } from "../src/cli/chat/markdown.js";
-import { BUILD_PROMPT, modeText, planHandoff } from "../src/cli/chat/plan.js";
+import { modeText } from "../src/cli/chat/plan.js";
 import { ChatStore } from "../src/cli/chat/store.js";
 import { App, onKey } from "../src/cli/chat/ui.js";
 import { FakeModelClient, reply, text, toolUse } from "../src/model/fake.js";
@@ -283,7 +285,7 @@ describe("plan mode: the chat (0.4)", () => {
     const runtime = await runtimeFor(root, new FakeModelClient([]), "plan");
     const store = new ChatStore(statusOf(runtime), { paint: noColor });
     const ui = render(<App store={store} />);
-    const answer = planHandoff(runtime, store);
+    const answer = planHandoff(runtime, askerFromApprover(store, "none"));
     await new Promise((r) => setTimeout(r, 20));
     expect(ui.lastFrame()).toContain("The plan is ready.");
     expect(ui.lastFrame()).toContain("Build this plan?");
@@ -328,13 +330,15 @@ describe("plan mode: the chat (0.4)", () => {
     mkdirSync(root, { recursive: true });
     const runtime = await runtimeFor(root, new FakeModelClient([]), "plan");
     const ask = new Recorder("deny");
-    expect(await planHandoff(runtime, ask)).toBe("stay");
+    expect(await planHandoff(runtime, askerFromApprover(ask, "none"))).toBe("stay");
     expect(runtime.mode).toBe("plan");
     expect(ask.requests[0]?.question).toBe("Build this plan?");
-    expect(await planHandoff(runtime, new Recorder("session"))).toBe("later");
+    expect(await planHandoff(runtime, askerFromApprover(new Recorder("session"), "none"))).toBe(
+      "later",
+    );
     expect(runtime.mode).toBe("build");
     runtime.setMode("plan");
-    expect(await planHandoff(runtime, new Recorder("once"))).toBe("now");
+    expect(await planHandoff(runtime, askerFromApprover(new Recorder("once"), "none"))).toBe("now");
     expect(runtime.mode).toBe("build");
     runtime.executor.shutdown();
   });

@@ -154,6 +154,10 @@ The rules keep the core independent of the interface, and keep risky code in one
    with `import()`. The app, the loop and the CLI's other commands never import `src/acp/`. `src/acp/`
    never imports `child_process` and never writes to stdout itself: only the SDK writes protocol
    messages.
+8. The front ends decide nothing (goals step 2a): the core builds each question as an offer
+   (`src/app/offer.ts`) and each core command's result as data (`src/app/coreCommands.ts`);
+   `src/cli/` and `src/acp/` only show them and return the answer. A test fails if either folder
+   names the `Offer` type, or if the plan handoff is back in the CLI.
 
 ## 5. Trust boundaries
 

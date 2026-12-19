@@ -126,10 +126,15 @@ The answer to `initialize`:
      label. It is text that the user sent, like a paste.
    - `image` and `audio` are not offered, so the editor does not send them.
 3. A prompt that starts with `/` goes through `Runtime.resolveCommand`: custom commands and skills
-   work. A built-in chat command (`/undo`, `/diff` …) gets an answer that it is only in the terminal
-   in this version.
+   work. The core commands `/undo`, `/redo`, `/diff` and `/compact` (`src/app/coreCommands.ts`,
+   goals step 2a) run in the core, and their result comes back as a Garuda message: `/diff` as its
+   file list and a fenced `diff` block (300 lines; `/diff <path>` for one file). The other built-in
+   chat commands get an answer that they are only in the terminal in this version.
 4. `Runtime.runTurn(prompt, signal)` runs the turn. Its events become `session/update`
-   notifications (below).
+   notifications (below). After a plan-mode turn that ends "done", the core's offer "Build this
+   plan?" (`src/app/handoff.ts`) goes to the editor as a permission question with three options.
+   "Yes, build it now" and "Switch to build mode" send `current_mode_update` (build); "now" then
+   runs the build turn in the same prompt.
 5. The response is `{ stopReason }`:
 
 | Garuda | ACP `stopReason` |
@@ -308,10 +313,12 @@ The audit log records the same events as in the terminal.
 - `session/cancel` during a question (nothing written, the next prompt works) and during a command
   (`cancelled`, the process is gone).
 - A second prompt while one runs gets an error.
-- Plan mode: an edit is denied with no question.
+- Plan mode: an edit is denied with no question; only the plan handoff asks. "Build it now"
+  switches the mode and builds.
 - A file link in the root is attached with `@path`; one outside the root stays text; embedded
   context goes into the prompt.
-- `/name` runs a custom command; `/diff` does not reach the model; the `/` menu lists the command.
+- `/name` runs a custom command; `/schedule` does not reach the model; the `/` menu lists the
+  command. `/diff` and `/undo` run in the core, and the `/` menu lists them.
 - A consent that is not a tool call gets its own entry; editor MCP servers get a notice.
 - A model error and an unknown session are errors.
 - The stdout guard: other writes go to stderr (also with an encoding argument); the protocol stream
@@ -413,7 +420,7 @@ Not in the first iteration (candidates for the second):
 - `usage_update` (tokens and cost) and `session_info_update` (the session title).
 - MCP servers from the editor, with Garuda's consent.
 - The editor's unsaved buffers through `fs/read_text_file` (read only, through Garuda's path checks).
-- Built-in chat commands (`/undo`, `/diff`, `/compact` …) over ACP.
+- The other built-in chat commands over ACP (`/undo`, `/redo`, `/diff` and `/compact` are done, 2a).
 - Images in prompts.
 - Hunk-by-hunk approval.
 - Questions about project settings at `session/new`.
