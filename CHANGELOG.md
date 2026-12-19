@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Design: SuperAgent mode is the unsupervised run, from approved goal files to tested code on a
+  branch, ready for review (`garuda superagent <use-case|all>`). The goals interview that writes
+  the goal files is a support role: `garuda goals new` and `/goals`. With no goals,
+  `garuda superagent` offers the interview. See [Goals](docs/lld/goals.md#decisions).
 - The Homebrew formula in the repository names 0.23.0 and its tarball hash.
 
 ## 0.23.0 (2026-12-04)
