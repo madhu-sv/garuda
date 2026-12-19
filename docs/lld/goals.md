@@ -334,7 +334,7 @@ one exception, and an interview.
 Garuda will have a desktop app, built and published as a product of its own, next to the terminal
 and the editors (ACP). It must reuse the interactions and the decisions, not copy them. So the core
 decides, and a front end only shows the question and returns the answer. This design and every
-later one follow that rule; the desktop app gets its own design (`docs/lld/desktop.md`).
+later one follow that rule; the desktop app gets its own design ([desktop.md](desktop.md)).
 
 **The front-end contract.** Every front end (terminal, ACP, desktop) uses the same four parts, and
 nothing else:

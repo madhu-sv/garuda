@@ -9,6 +9,9 @@
 - Design: one core for every front end. Garuda will have a desktop app of its own. The core builds
   each question as an offer and each command result as data; the terminal, ACP and the desktop
   app only render them.
+- Design (draft): [the desktop app](docs/lld/desktop.md). It works on first open with good
+  defaults, has an editor for reading and review, and needs one settings schema in the core, with
+  `garuda config` to show each value in force and its source.
 - The Homebrew formula in the repository names 0.23.0 and its tarball hash.
 
 ## 0.23.0 (2026-12-04)
