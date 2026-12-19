@@ -12,6 +12,9 @@
 - Design (draft): [the desktop app](docs/lld/desktop.md). It works on first open with good
   defaults, has an editor for reading and review, and needs one settings schema in the core, with
   `garuda config` to show each value in force and its source.
+- Design: SuperAgent runs show the model its budget and time each round, take `effort` from the
+  goal, and give it `report_problem`; the goal interview's skill states the goal, the reason and
+  the end, not a script. From the claude.dev article "Unhobbling agent harnesses".
 - The Homebrew formula in the repository names 0.23.0 and its tarball hash.
 
 ## 0.23.0 (2026-12-04)

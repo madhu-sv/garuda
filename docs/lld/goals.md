@@ -182,16 +182,19 @@ interview, asks the user for the rest.
 The program gives a list of problems. The goals interview shows the list and keeps asking until it is empty.
 
 **The interview (a built-in skill, `goal-ready`).** It ships in the Agent Skills format, so other
-agents can use it, and loads in goals mode. Its rules:
+agents can use it, and loads in goals mode. It gives the model the goal, the reason and the end,
+and only the boundaries that protect the user; it does not script the questions (see
+[Harness guidance](#harness-guidance-2026-12-09)):
 
-- **Read the code first.** Do not ask what the repository answers: the test command, the folder
-  layout, the conventions in `AGENTS.md`.
-- **One question at a time,** each with a proposed answer that the user can accept with one key.
-- **Ask about risk by the four kinds.** For each kind, decide from the code whether the change can
-  touch it. Ask only about the kinds it can touch.
-- **Stop when the program finds no problems,** not after a fixed number of questions.
-- **Split large requests.** When the outcome needs more than one branch to review, propose several
-  goals, in order, each one ready on its own.
+- **The goal:** goal files that `garuda goals` finds ready, for this request.
+- **The reason:** SuperAgent mode runs the goal with no person present. What the file leaves open,
+  nobody can answer during the run. The four kinds of risk say where a missed risk costs most.
+- **The end:** the readiness check finds no problems. Not a number of questions.
+- **The boundaries:** one question per answer, with a proposed answer that `y` accepts (the user's
+  time); do not ask what the repository answers; never write code, never schedule, never say
+  that a goal is approved or running.
+
+The model decides the order of the questions, and when to split a request into several use cases.
 
 The skill is written for Garuda. It does not copy any other skill.
 
@@ -228,6 +231,27 @@ review, plus rounds:
    - **Blocked:** the agent needs a decision. It ends the round with a question in a set format,
      and the report shows it first.
 5. **After.** The commit, the checks once more on that commit, the review, and the verdict.
+
+**What the model sees in a run** (see [Harness guidance](#harness-guidance-2026-12-09)):
+
+- **The goal, the reason and the end,** from the goal file: the outcome, the risks and the
+  required checks. No fixed steps beyond the rounds above.
+- **Its resources.** Each round starts with a `<garuda_note>`: the round (3 of 6), the minutes,
+  tokens and cost used and left, and the steps left in this round. The note says to use the
+  resources for a complete, tested change, and to stop early only when the goal is done or
+  blocked. The note is in a message, so the system prompt and the tool list stay fixed (N2). The
+  budget's hard limits stay as backstops.
+- **The effort.** A goal can set `effort` (`low` … `max`); the run passes it to the model's
+  thinking setting. The default is the session's. More effort comes from this setting, never from
+  "be careful" text in the prompt.
+- **The failures, as they are.** A failed check's output goes back as the next round's input,
+  cut to its last lines with the command and exit code. No other review between rounds.
+- **A way to report a problem.** A run's tool list includes `report_problem(kind, detail)`: a
+  missing file, a broken credential, a tool that fails without an error, a check that cannot run
+  in the sandbox. The run goes on unless the model also ends the round as blocked. The report shows
+  these problems in their own section, and `garuda jobs status` counts them. They also expose
+  Garuda's own bugs. A job's tool list is fixed when the job starts, so this tool does not change
+  the prompt cache of any session.
 
 `garuda superagent all` runs the use cases in the order that `goals.md` gives, one at a time, each
 on its own branch; a use case that ends "needs a look" or "saved" stops the ones after it. Running
@@ -280,6 +304,28 @@ less review time, than the same task as one line?
 - **Honest limits.** The person who answers the interview also reviews the patches. The review is
   blind to the arm, but the reviewer wrote the goals. A second reviewer makes it stronger.
 
+## Harness guidance (2026-12-09)
+
+From [Unhobbling agent harnesses](https://claude.dev/blog/unhobbling-agent-harnesses/) (claude.dev
+blog). Its rule: give the goal, the reason and the end; show the real resources; keep structure
+only where it enforces a boundary or where an eval shows that it helps. What this design takes:
+
+| Advice | In this design |
+|---|---|
+| Check finished work against clear criteria; send specific failures back; limit retries. | The rounds and the required checks (already so). |
+| No review on every step. | One review, at the end (already so). |
+| Show the real time and token limits. | The round note with the budget used and left. |
+| Effort through the `effort` setting, not boosters. | The goal's `effort`. Garuda's prompt has no boosters (checked). |
+| Goal, reason and end, not a script. | The `goal-ready` skill, rewritten in that form. |
+| A tool to report problems in unattended runs. | `report_problem` in SuperAgent runs. |
+| Narrow tools only where they enforce a boundary. | `read_file`, `grep`, `glob` run with no approval, `bash` runs in the sandbox: kept. |
+| Delegation when it helps, not by role. | An eval with and without `delegate_expert` (the language experts). |
+| Remove old rules; measure before and after. | `eval tune` in reverse: drop one rule of `WORK_IN_FEW_STEPS` at a time on the held-out set, keep each drop that loses no score. |
+
+Not taken now: shared-database coordination of many agents (`superagent all` runs in order), and
+one prompt for all models (Garuda also runs weaker models; a prompt profile per model tier,
+chosen at the start of a session, stays possible under N2 if the evals ask for it).
+
 ## Starting SuperAgent mode
 
 - `garuda superagent <use-case>` runs one goal; `garuda superagent all` runs them in the global
@@ -307,16 +353,11 @@ one exception, and an interview.
 - **Permissions.** Plan mode's rules, with one exception: `edit_file` and `write_file` may change
   `goals/goals.md` and `goals/<use-case>_goals.md`, and each change asks you, with the diff. Every
   other write is denied with no question. Commands run read-only in the sandbox.
-- **The rules.** Garuda's own, written new, in `skills/goal-ready/SKILL.md` (Agent Skills format,
-  in the npm package, for other agents too). Each turn's note carries them:
-  1. Read before you ask; never ask what the repository answers.
-  2. One question per answer, with a proposed answer that `y` accepts.
-  3. In this order, only what is still open: the outcome, an example, what must not break (by the
-     four kinds), the checks, the limits, the budget.
-  4. Split a request that needs more than one branch into use cases first.
-  5. Write early; each write of a goal file comes back with the readiness check. Stop when it
-     finds no problems.
-  6. Never write code, never schedule, never say that a goal is approved or running.
+- **The skill.** Garuda's own, written new, in `skills/goal-ready/SKILL.md` (Agent Skills format,
+  in the npm package, for other agents too). Each turn's note carries it: the goal, the reason, the
+  end and the boundaries [above](#the-readiness-check), with no fixed order of questions. A write
+  of a goal file comes back with the readiness check, so the model writes early and stops when the
+  check finds no problems.
 - **The readiness check after each write** comes back with the write's result (through the hook
   that LSP diagnostics use), not as a tool of its own: a tool in one mode only would change the
   tool list between turns, and so the prompt cache.
@@ -414,6 +455,11 @@ And of 2026-12-08:
    product of its own. It reuses the interactions and the decisions: the core builds every
    question as an offer and every command result as data; the terminal, ACP and the desktop app
    only render them. See [One core for every front end](#one-core-for-every-front-end-the-desktop-app).
+7. **Less scaffolding, real signals** (2026-12-09). SuperAgent runs show the model its budget and
+   time each round, take `effort` from the goal, and give it `report_problem`. The `goal-ready`
+   skill states the goal, the reason, the end and the boundaries, with no script. Prompt rules
+   and the language experts get evals with and without them. See
+   [Harness guidance](#harness-guidance-2026-12-09).
 
 ## The order of work
 
@@ -422,8 +468,9 @@ And of 2026-12-08:
 | 0 | The wishlist's P0 milestone. | Built (#100), released in 0.23.0, checked live on macOS. |
 | 1 | Built. The goal files, their parser, the global merge and `goals/ready.ts`. | A goal with any of the 7 problems is refused, with the problem named; a use case cannot loosen a global limit; tests for each. |
 | 2 | The offer type and `Asker` (terminal and ACP), the command-result type, `planHandoff` moved to the core, and the goals interview for an existing project (`garuda goals new`, `/goals`). | From 5 requests of different sizes, it writes goals that pass `garuda goals`, and splits the large one. The same offers work in the terminal and over ACP. |
-| 3 | SuperAgent mode: approval, tests first, rounds, the end rules, `all`, and the offer of the interview when there are no goals. | A seeded task whose risk test fails first, then passes; a task whose first attempt fails a check passes in round 2; a task that cannot pass stops on "no progress"; no goals offers the interview. |
+| 3 | SuperAgent mode: approval, tests first, rounds, the end rules, `all`, the offer of the interview when there are no goals, the round note with the budget, `effort`, `report_problem`. | A seeded task whose risk test fails first, then passes; a task whose first attempt fails a check passes in round 2; a task that cannot pass stops on "no progress"; no goals offers the interview; a seeded broken credential comes back as a reported problem. |
 | 4 | The report and the draft pull request. | The report's first screen shows the verdict, the tests and the risks. |
 | 5 | The goals interview for a new project. | From an empty folder, it writes `goals.md`, `skeleton_goals.md` and the next goals, makes the first commit, and SuperAgent mode runs the skeleton goal to "ready". |
 | 6 | Skills in goals: the choice, the pin, the filtered list. | A changed skill stops the run; the report lists the skills used. |
+| 6b | The harness evals: `WORK_IN_FEW_STEPS` rule by rule, and with and without `delegate_expert`, on the held-out set with the current models. | Each kept rule and the experts show a gain in score or cost; the rest are removed. |
 | 7 | The measurement. | The results are published, also if they show no difference. |
