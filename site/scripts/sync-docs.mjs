@@ -117,3 +117,19 @@ function* walk(folder) {
     else yield full;
   }
 }
+
+// The homepage's test count (2026-12-09): the site said "800+" long after the suite passed 1,500.
+// Count the test calls in test/ (it, test, and their .each/.skipIf/... forms) and round down to the
+// hundred, so the number is a lower bound and never stale. `.each` counts once, so the real number
+// of tests is higher.
+let tests = 0;
+for (const file of walk(join(repo, "test"))) {
+  if (!/\.test\.(ts|tsx|mjs|js)$/.test(file)) continue;
+  const text = readFileSync(file, "utf8");
+  tests +=
+    text.match(/\b(?:it|test)(?:\.(?:each|skipIf|runIf|fails|skip|todo|only)\b[^(]*)?\(/g)
+      ?.length ?? 0;
+}
+const STATS = join(site, "src/generated/stats.json");
+mkdirSync(dirname(STATS), { recursive: true });
+writeFileSync(STATS, `${JSON.stringify({ testsAtLeast: Math.floor(tests / 100) * 100 })}\n`);

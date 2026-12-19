@@ -101,7 +101,8 @@ in 0.23.0:
   editor's MCP servers are not started, Garuda reads saved files (not unsaved buffers), the terminal's
   own commands (`/undo`, `/diff` …) are not available, and an edit is approved as a whole (no hunks).
 - Stored keys are in a file (`~/.garuda/credentials`, mode 0600, hidden from the sandbox), not in the
-  OS keychain yet. Keep the file out of backups and dotfile sync.
+  OS keychain yet: a sandboxed command runs as you and could read a keychain item back, so the
+  keychain waits for sandbox rules that block that. Keep the file out of backups and dotfile sync.
 - Native Windows is not supported; use WSL.
 - Evals: the held-out set has 10 tasks, and the dev suites 26 (plus Java and Python). Current models
   pass nearly all of them, so pass rates do not yet tell two agents or two prompts apart; the cost

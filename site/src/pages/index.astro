@@ -1,4 +1,6 @@
 ---
+// Written by scripts/sync-docs.mjs at each build: a lower bound of the test count.
+import stats from "../generated/stats.json";
 import BaseLayout from "../layouts/BaseLayout.astro";
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
@@ -28,7 +30,7 @@ const pillars = [
   {
     icon: icons.hand,
     title: "Edits ask first",
-    text: "An edit shows its diff: allow it once, for the session, or not at all, or accept single hunks. Commands in the sandbox run with no question, inside its limits; a command outside it asks unless your allow rule covers it. /undo restores the files in its snapshot. Plan mode only reads.",
+    text: "An edit shows its diff: allow it once, for the session, or not at all, or accept single hunks. Commands in the sandbox run with no question, inside its limits; turn on staged commands, and a command that changes your files asks first too, with the diff. A command outside the sandbox asks unless your allow rule covers it. /undo restores the files in its snapshot. Plan mode only reads.",
   },
   {
     icon: icons.globe,
@@ -56,6 +58,10 @@ const features = [
   [
     "Chat or headless",
     "An Ink chat with @files, !commands, /diff and sessions. Or -p with JSON output in Claude Code's headless format.",
+  ],
+  [
+    "In your editor",
+    "Zed, JetBrains IDEs, Neovim, Emacs and VS Code, over the Agent Client Protocol: the same sandbox, approvals and audit log.",
   ],
   [
     "Any model",
@@ -113,7 +119,7 @@ const features = [
         </a>
         <h1 class="display">A coding agent that works <em>inside the lines</em>.</h1>
         <p class="lede">
-          Garuda reads, edits and runs your code from the terminal, with the model you choose.
+          Garuda reads, edits and runs your code from the terminal or your editor, with the model you choose.
           Commands run in an OS sandbox that writes only in your project, temp folders and caches,
           edits ask first, and every decision goes to an audit log.
         </p>
@@ -202,7 +208,7 @@ It is now clamped at zero, and all 12 tests pass.
         <div class="stat"><div class="n">7</div><div class="l">areas reviewed, one run each</div></div>
         <div class="stat"><div class="n">≈ $30</div><div class="l">of model time for all runs</div></div>
         <div class="stat"><div class="n">1</div><div class="l">high-severity bug, found and fixed</div></div>
-        <div class="stat"><div class="n">800+</div><div class="l">tests, with no internet and no API key</div></div>
+        <div class="stat"><div class="n">{stats.testsAtLeast.toLocaleString("en")}+</div><div class="l">tests today, with no internet and no API key</div></div>
       </div>
     </div>
   </section>

@@ -18,6 +18,9 @@
 - Design: papercuts in a SuperAgent run are noted, not fixed. The run changes only what its goal
   needs, stops on a red base, finds flaky checks with one rerun, and offers a goal for the
   papercuts it found. `garuda jobs problems` lists Garuda's own faults across runs.
+- Website: the homepage's test count comes from the test files at each build (it said "800+" when
+  the suite had passed 1,500); the homepage names the editors (ACP) and staged commands. The guide
+  says why keys are in a file and not yet in the OS keychain.
 - The Homebrew formula in the repository names 0.23.0 and its tarball hash.
 
 ## 0.23.0 (2026-12-04)
