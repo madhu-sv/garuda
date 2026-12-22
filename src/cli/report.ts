@@ -1,3 +1,4 @@
+import { formatTokens } from "../app/text.js";
 import type { AgentResult, AgentStopReason } from "../loop/runAgent.js";
 import { totalTokens } from "../model/pricing.js";
 import {
@@ -7,12 +8,7 @@ import {
   type Session,
 } from "../session/session.js";
 
-/** Short token counts: 950, 12.3k, 4.5M. */
-export function formatTokens(n: number): string {
-  if (n < 1_000) return String(n);
-  if (n < 1_000_000) return `${(n / 1_000).toFixed(1)}k`;
-  return `${(n / 1_000_000).toFixed(1)}M`;
-}
+export { formatTokens };
 
 /** A cost: "cost unknown" (no price), or a known amount; "≥ … (incomplete)" for a minimum. */
 export function formatUsd(usd: number | undefined, incomplete = false): string {

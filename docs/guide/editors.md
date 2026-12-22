@@ -35,7 +35,9 @@ shows.
   A command that exits with an error shows as done (the model reads the error); a refused call shows
   as failed.
 - Build and plan modes are in the editor's mode menu; custom commands and skills are in its `/` menu.
-  Built-in chat commands (`/undo`, `/diff` ...) are only in the terminal in this version.
+  `/undo`, `/redo`, `/diff` and `/compact` work in the editor too; the other built-in chat commands
+  are only in the terminal in this version. After a plan-mode turn, the editor asks whether to
+  build the plan, as the terminal does.
 - Garuda reads and writes files and runs commands itself; it does not use the editor's file or
   terminal access, so it reads the saved file, not an unsaved buffer. It does not start MCP servers
   that the editor sends (its own `~/.garuda/mcp.json` and the project's work as usual).

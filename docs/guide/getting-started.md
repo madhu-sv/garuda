@@ -49,6 +49,10 @@ cannot read it). `garuda setup --show` shows the model and where each key comes 
 `garuda setup --forget [NAME]` removes stored keys. With a Claude key, setup lists the models of
 your account (a free request) and saves the list for `/models`; prices come from Garuda's own table. Environment variables still work and win:
 `ANTHROPIC_API_KEY`, `GARUDA_MODEL`. Do not sync or back up `~/.garuda/credentials` to other places.
+The OS keychain is not used yet, on purpose: a sandboxed command runs as you, and could read a
+key back from the keychain (`security find-generic-password` on macOS, `secret-tool` on Linux).
+The file is hidden from the sandbox, and a test checks that. The keychain comes with sandbox rules
+that block those reads.
 
 Tools: read_file, glob and grep run with no question.
 write_file and edit_file show a diff first. You pick: allow once, allow for this session, or deny.

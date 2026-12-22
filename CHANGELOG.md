@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+- Security: `css-what` 8.1.0 through an override, for three moderate advisories (GHSA-4x64-245j-54h4,
+  GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff) on the path of `web_fetch`'s HTML-to-Markdown
+  conversion. Garuda passes no selector from a page, so it was not exposed; see
+  [Node and dependency security](docs/security-deps.md#after-0230).
+- Docs: an architecture overview as an SVG (`docs/diagrams/garuda-architecture.svg`), on the
+  Architecture page and the site. Each label is checked against the code: reads and edits run in
+  Garuda with path checks, only commands run in the OS sandbox, staged commands are opt-in, and the
+  audit log records every layer.
+- Editors (ACP): `/undo`, `/redo`, `/diff` and `/compact` work in the editor. After a plan-mode
+  turn, the editor asks "Build this plan?", as the terminal does; "Build it now" switches the
+  editor's mode and builds. This is goals step 2a: the core builds each question as an offer and
+  each of these commands' results as data, and the front ends only show them (architecture rule
+  8), so a desktop app can reuse them.
+- Design: SuperAgent mode is the unsupervised run, from approved goal files to tested code on a
+  branch, ready for review (`garuda superagent <use-case|all>`). The goals interview that writes
+  the goal files is a support role: `garuda goals new` and `/goals`. With no goals,
+  `garuda superagent` offers the interview. See [Goals](docs/lld/goals.md#decisions).
+- Design: one core for every front end. Garuda will have a desktop app of its own. The core builds
+  each question as an offer and each command result as data; the terminal, ACP and the desktop
+  app only render them.
+- Design (draft): [the desktop app](docs/lld/desktop.md). It works on first open with good
+  defaults, has an editor for reading and review, and needs one settings schema in the core, with
+  `garuda config` to show each value in force and its source.
+- Design: SuperAgent runs show the model its budget and time each round, take `effort` from the
+  goal, and give it `report_problem`; the goal interview's skill states the goal, the reason and
+  the end, not a script. From the claude.dev article "Unhobbling agent harnesses".
+- Design: papercuts in a SuperAgent run are noted, not fixed. The run changes only what its goal
+  needs, stops on a red base, finds flaky checks with one rerun, and offers a goal for the
+  papercuts it found. `garuda jobs problems` lists Garuda's own faults across runs.
+- Website: the homepage's test count comes from the test files at each build (it said "800+" when
+  the suite had passed 1,500); the homepage names the editors (ACP) and staged commands. The guide
+  says why keys are in a file and not yet in the OS keychain.
 - The Homebrew formula in the repository names 0.23.0 and its tarball hash.
 
 ## 0.23.0 (2026-12-04)

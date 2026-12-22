@@ -123,4 +123,17 @@ describe("architecture rules", () => {
     );
     expect(offenders).toEqual([]);
   });
+
+  it("the front ends build no offer: src/cli and src/acp only show the core's offers (rule 8)", () => {
+    // Building an offer needs the Offer type (or OfferChoice); showing one needs only Asker.
+    const offenders = [...sourceFiles(join(SRC, "cli")), ...sourceFiles(join(SRC, "acp"))].filter(
+      (file) => /\bOffer(?:Choice)?\b/.test(readFileSync(file, "utf8")),
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  it("the plan handoff is in the core, so every front end asks it (rule 8)", () => {
+    const cliPlan = readFileSync(join(SRC, "cli", "chat", "plan.ts"), "utf8");
+    expect(cliPlan).not.toMatch(/planHandoff|Build this plan/);
+  });
 });

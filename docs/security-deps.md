@@ -130,3 +130,23 @@ After 0.22.0 (Dependabot, #94 and #89), all minor or patch versions:
   so its users were not exposed; the Audit workflow failed on it all the same. The MCP client's
   range (`^7.0.5`) already allows the fixed versions, so a lockfile refresh fixed it, with no
   override (`pnpm update cross-spawn --depth Infinity`).
+
+## After 0.23.0
+
+- `css-what` 6.2.2 → 8.1.0, through an override (`pnpm.overrides`), for three moderate advisories:
+  [GHSA-4x64-245j-54h4](https://github.com/advisories/GHSA-4x64-245j-54h4) (a selector can carry
+  raw CSS delimiters), [GHSA-2xp8-p559-r942](https://github.com/advisories/GHSA-2xp8-p559-r942)
+  and [GHSA-9j36-46c5-8qff](https://github.com/advisories/GHSA-9j36-46c5-8qff) (deeply nested
+  selectors overflow the stack). The path is `web_fetch` → `node-html-markdown` →
+  `node-html-parser` → `css-select` → `css-what`. No release of that chain moves to css-what 8:
+  `node-html-markdown` 2.0.0 (the latest) needs `node-html-parser` 6, which needs `css-select` 5.
+  css-what 8 is ESM only and keeps the exports that css-select 5 uses (`parse`, `isTraversal`,
+  `SelectorType`, `AttributeAction`); Node 22.23 and later load it from css-select's `require`.
+  The web fetch tests pass, and `querySelector` and `querySelectorAll` work.
+- Garuda was not exposed: the advisories need an attacker's CSS selector, and no selector comes
+  from a page. `node-html-markdown` converts the page's HTML and never calls `querySelector`; only
+  that function parses a selector.
+- The override fixes the repository, the Audit workflow and the standalone binary (its bundle comes
+  from this lockfile). An `npm install` of the package does not apply a package's overrides, so it
+  still gets css-what 6.2.2 under css-select 5, with the path above unreachable. To carry 8.1.0 to
+  npm users too, the HTML-to-Markdown packages would have to go into Garuda's own `dist` bundle.

@@ -41,6 +41,10 @@ written in TypeScript; the code index uses TypeScript 6 (the last compiler writt
 
 ## 3. Layers and components
 
+![Garuda architecture: front ends, one contract, the agent core, the permission gate, the OS sandbox and your machine, with the audit log beside every layer](diagrams/garuda-architecture.svg)
+
+The picture above is the overview ([`docs/diagrams/garuda-architecture.svg`](diagrams/garuda-architecture.svg); edit the SVG, and check each label against the code). The diagram below names the modules.
+
 ```mermaid
 flowchart TB
   subgraph UI[Interface layer]
@@ -154,6 +158,10 @@ The rules keep the core independent of the interface, and keep risky code in one
    with `import()`. The app, the loop and the CLI's other commands never import `src/acp/`. `src/acp/`
    never imports `child_process` and never writes to stdout itself: only the SDK writes protocol
    messages.
+8. The front ends decide nothing (goals step 2a): the core builds each question as an offer
+   (`src/app/offer.ts`) and each core command's result as data (`src/app/coreCommands.ts`);
+   `src/cli/` and `src/acp/` only show them and return the answer. A test fails if either folder
+   names the `Offer` type, or if the plan handoff is back in the CLI.
 
 ## 5. Trust boundaries
 

@@ -1,4 +1,10 @@
 import { SPECIALIST_SPECS } from "../../agents/moe.js";
+import {
+  type CoreCommand,
+  type CoreCommandResult,
+  diffSummary,
+  runCoreCommand,
+} from "../../app/coreCommands.js";
 import { modelFacts, type Runtime } from "../../app/runtime.js";
 import { AuditDirError, verifyAuditDir } from "../../audit/logger.js";
 import { LSP_LANGUAGES } from "../../lsp/servers.js";
@@ -153,15 +159,14 @@ export async function runCommand(
       if (result.ok) renderer.info(result.text);
       else renderer.warn(result.text);
     }
-  } else if (command === "/compact") {
-    await compactCommand(
+  } else if (command === "/compact" || command === "/diff") {
+    const result = await runCoreCommand(
       runtime,
-      renderer,
+      command.slice(1) as CoreCommand,
       text.slice(command.length).trim(),
       signal ?? new AbortController().signal,
     );
-  } else if (command === "/diff") {
-    await diffCommand(runtime, renderer, text.slice(command.length).trim(), output);
+    showCoreResult(renderer, result, output);
   } else if (command === "/schedule") {
     const at = text.slice(command.length).trim();
     const result = await runtime.scheduleJob(
@@ -230,8 +235,13 @@ export async function runCommand(
       renderer.info(await (fork ? runtime.fork(turn, signal) : runtime.rewind(turn, signal)));
     }
   } else if (command === "/undo" || command === "/redo") {
-    const signal = new AbortController().signal;
-    renderer.info(await (command === "/undo" ? runtime.undo(signal) : runtime.redo(signal)));
+    const result = await runCoreCommand(
+      runtime,
+      command.slice(1) as CoreCommand,
+      "",
+      new AbortController().signal,
+    );
+    showCoreResult(renderer, result, output);
   } else if (command === "/init") {
     const { report, prompt } = await runtime.init(new AbortController().signal);
     if (report.length > 0) renderer.info(report.join("\n"));
@@ -340,56 +350,35 @@ export function modelsText(runtime: Runtime): string {
 /** The diff lines /diff shows before it cuts; Ctrl-O shows all. */
 export const DIFF_LINES = 300;
 
-/** /diff [last] [path]: the file changes of this session or of the last turn (0.6). */
-async function diffCommand(
-  runtime: Runtime,
+/**
+ * Show a core command's result (goals step 2a): the core ran the command; the terminal adds its
+ * colors, and for a long diff the first DIFF_LINES lines with Ctrl-O for all.
+ */
+function showCoreResult(
   renderer: Renderer,
-  arg: string,
+  result: CoreCommandResult,
   /** The Ink chat's output (colors, Ctrl-O); the plain chat prints with renderer.info. */
   output: CommandContext["output"],
-): Promise<void> {
-  const words = arg === "" ? [] : arg.split(/\s+/);
-  const scope = words[0] === "last" ? "last" : "session";
-  const path = (scope === "last" ? words.slice(1) : words).join(" ");
-  const result = await runtime.diff(
-    scope,
-    path === "" ? undefined : path,
-    new AbortController().signal,
-  );
-  if ("problem" in result) {
-    renderer.warn(result.problem);
+): void {
+  if (result.kind === "text") {
+    if (result.level === "warn") renderer.warn(result.text);
+    else renderer.info(result.text);
     return;
   }
-  const since =
-    scope === "last" ? "since the start of the last turn" : "since the first turn of this session";
-  const where = result.path === undefined ? "" : ` in ${result.path}`;
-  if (result.files.length === 0) {
-    renderer.info(`No file changed${where} ${since}.`);
-    return;
-  }
-  const plus = result.files.reduce((n, f) => n + (f.added ?? 0), 0);
-  const minus = result.files.reduce((n, f) => n + (f.removed ?? 0), 0);
-  const width = Math.max(...result.files.map((f) => f.path.length));
-  const mark = { added: "A", modified: "M", deleted: "D" } as const;
-  const rows = result.files.map((f) => {
-    const counts =
-      f.added === undefined
-        ? "binary"
-        : [f.added > 0 ? `+${f.added}` : "", f.removed ? `−${f.removed}` : ""]
-            .filter(Boolean)
-            .join(" ");
-    return `  ${mark[f.status]} ${f.path.padEnd(width + 2)}${counts}`;
-  });
   const lines = result.patch.replace(/\n$/, "").split("\n");
   const cut = lines.length > DIFF_LINES;
   const more =
     output === undefined
       ? "/diff <path> shows one file."
       : "Ctrl-O shows all; /diff <path> shows one file.";
+  const since =
+    result.scope === "last"
+      ? "since the start of the last turn"
+      : "since the first turn of this session";
+  const where = result.path === undefined ? "" : ` in ${result.path}`;
   (output ?? ((t: string) => renderer.info(t)))(
     [
-      `Changes${where} ${since} (${result.files.length} file${result.files.length === 1 ? "" : "s"}, +${plus} −${minus}). Changes you made yourself count too.`,
-      ...rows,
+      ...diffSummary(result),
       "",
       colorDiff(lines.slice(0, DIFF_LINES).join("\n"), process.stdout.columns),
       ...(cut ? [`… ${lines.length - DIFF_LINES} more lines. ${more}`] : []),
@@ -833,39 +822,6 @@ function mcpSummary(runtime: Runtime): string {
 }
 
 /** /compact [focus] (0.8). */
-async function compactCommand(
-  runtime: Runtime,
-  renderer: Renderer,
-  focus: string,
-  signal: AbortSignal,
-): Promise<void> {
-  if (runtime.session === undefined) {
-    renderer.info("No session yet: there is nothing to compact.");
-    return;
-  }
-  let result: Awaited<ReturnType<Runtime["compact"]>>;
-  try {
-    result = await runtime.compact(focus, signal);
-  } catch (error) {
-    renderer.warn(
-      signal.aborted
-        ? "Compaction stopped. The conversation did not change."
-        : `Compaction failed, and the conversation did not change: ${(error as Error).message}`,
-    );
-    return;
-  }
-  if (result === undefined) {
-    renderer.info(
-      "Too little to compact: the last 4 steps always stay in full. Auto-compaction still runs when the context gets full.",
-    );
-    return;
-  }
-  const cost = result.costUsd === undefined ? "" : ` · $${result.costUsd.toFixed(4)}`;
-  renderer.info(
-    `Context compacted: ${formatTokens(result.beforeTokens)} → about ${formatTokens(result.afterTokens)} tokens${cost}. The last 4 steps stay in full; /usage shows the session totals.`,
-  );
-}
-
 /** /details [on|off] (0.9): toggle the result lines under tool calls. */
 function detailsCommand(renderer: Renderer, arg: string): void {
   if (renderer.details === undefined) {
