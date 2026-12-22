@@ -19,8 +19,9 @@ decisions. It works with Claude and with OpenAI-compatible models, local ones to
   on Linux. There they run with no question, but they can write only in the project, temp folders
   and package caches, cannot read secrets in your home folder (such as `~/.ssh`) or your personal folders (Documents,
   Downloads, Pictures and the like, outside the project), and have no
-  network unless you open an allowlist. So a command can change project files without a question;
-  `/undo` restores the files in its snapshot (ignored files, such as build output, are not in it).
+  network unless you open an allowlist. When a command changes project files, the chat and editors
+  show you the diff after it (0.24): you keep the changes or put the files back. `-p` and jobs do not
+  ask. `/undo` restores the files in its snapshot (ignored files, such as build output, are not in it).
 - A command outside the sandbox asks first, unless one of your allow rules covers it. The strict
   profile forbids it. Without a sandbox, each command asks first, unless one of your allow rules
   covers it.

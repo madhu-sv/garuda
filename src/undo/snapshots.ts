@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { DEFAULT_ENV_ALLOWLIST } from "../permissions/engine.js";
@@ -79,6 +79,7 @@ export class SnapshotStore {
     const out = await this.git(
       `diff-tree -r -z --no-renames --name-status ${tree(from)} ${tree(to)}`,
       signal,
+      { whole: true },
     );
     const parts = out.split("\0").filter((p) => p !== "");
     const changes: FileChange[] = [];
@@ -130,10 +131,59 @@ export class SnapshotStore {
     await this.git(`read-tree -m -u ${tree(from)} ${tree(to)}`, signal);
   }
 
+  /**
+   * Put `paths` back from snapshot `post` to snapshot `pre` (review mode: the user did not want a
+   * command's changes). Other files stay as they are now. All or nothing: when one of the paths
+   * changed again after `post`, nothing is written, and those paths come back.
+   */
+  async putBack(
+    pre: string,
+    post: string,
+    paths: readonly string[],
+    signal?: AbortSignal,
+  ): Promise<string[]> {
+    const now = await this.take(signal);
+    const wanted = new Set(paths);
+    if (now !== post) {
+      const again = (await this.changes(post, now, signal)).map((c) => c.path);
+      const conflicts = again.filter((path) => wanted.has(path));
+      if (conflicts.length > 0) return conflicts;
+    }
+    // ":<old mode> <mode> <old id> <id> <status>", then the path: from `post` to `pre`.
+    const raw = await this.git(
+      `diff-tree -r -z --no-renames --no-abbrev ${tree(post)} ${tree(pre)}`,
+      signal,
+      { whole: true },
+    );
+    const parts = raw.split("\0").filter((p) => p !== "");
+    const entries: string[] = [];
+    for (let i = 0; i + 1 < parts.length; i += 2) {
+      const [, mode, , id, status] = (parts[i] as string).split(" ");
+      const path = parts[i + 1] as string;
+      if (!wanted.has(path)) continue;
+      entries.push(`${status === "D" ? "0" : mode} ${id}\t${path}`);
+    }
+    // The target tree in an index of its own: the files now, with these paths from `pre`. The list
+    // goes through a file in the store, because a path may have any character but NUL.
+    const index = { index: join(this.dir, "index-back") };
+    const list = join(this.dir, "index-info");
+    try {
+      await this.git(`read-tree ${tree(now)}`, signal, index);
+      await writeFile(list, `${entries.join("\0")}\0`);
+      await this.git(`update-index -z --index-info < ${shellQuote(list)}`, signal, index);
+      const target = (await this.git("write-tree", signal, index)).trim();
+      await this.restore(now, target, signal);
+    } finally {
+      await rm(index.index, { force: true });
+      await rm(list, { force: true });
+    }
+    return [];
+  }
+
   private init(signal?: AbortSignal): Promise<void> {
     this.ready ??= (async () => {
       await mkdir(this.dir, { recursive: true, mode: 0o700 });
-      await this.git("init -q", signal, true);
+      await this.git("init -q", signal, { initializing: true });
       await writeFile(join(this.dir, "info", "exclude"), `${SNAPSHOT_EXCLUDES.join("\n")}\n`);
     })().catch((error: unknown) => {
       this.ready = undefined;
@@ -142,8 +192,18 @@ export class SnapshotStore {
     return this.ready;
   }
 
-  private async git(args: string, signal?: AbortSignal, initializing = false): Promise<string> {
-    if (!initializing) await this.ready;
+  private async git(
+    args: string,
+    signal?: AbortSignal,
+    options: {
+      initializing?: boolean;
+      /** Another index file than the store's own. */
+      index?: string;
+      /** The caller parses the output: a cut list would name wrong files, so it is an error. */
+      whole?: boolean;
+    } = {},
+  ): Promise<string> {
+    if (options.initializing !== true) await this.ready;
     const config = [
       "core.hooksPath=/dev/null",
       "core.fsmonitor=false",
@@ -173,6 +233,7 @@ export class SnapshotStore {
       env: {
         GIT_DIR: this.dir,
         GIT_WORK_TREE: this.root,
+        ...(options.index === undefined ? {} : { GIT_INDEX_FILE: options.index }),
         GIT_CONFIG_NOSYSTEM: "1",
         GIT_CONFIG_GLOBAL: "/dev/null",
         GIT_TERMINAL_PROMPT: "0",
@@ -184,6 +245,9 @@ export class SnapshotStore {
       throw new SnapshotError(
         result.timedOut ? `git took longer than ${GIT_TIMEOUT_MS / 1000} s.` : `git failed: ${why}`,
       );
+    }
+    if (options.whole === true && result.stdout.truncated) {
+      throw new SnapshotError("too many files changed to list them all.");
     }
     return result.stdout.text;
   }

@@ -210,7 +210,7 @@ export function createBashTool({
 
     async run(
       { command, timeout_ms, outside_sandbox, is_daemon },
-      { executor, permissions, signal, root },
+      { executor, permissions, signal, root, review },
     ) {
       if (executor === undefined) throw new Error("No executor is configured, so bash cannot run.");
       if (strict && (outside_sandbox === true || executor.isolation === "none")) {
@@ -241,7 +241,11 @@ export function createBashTool({
         };
       }
 
-      const result = await executor.run(run, policy, { signal });
+      const exec = () => executor.run(run, policy, { signal });
+      const { result, note: reviewed } =
+        review === undefined
+          ? { result: await exec(), note: undefined }
+          : await review.run(run, policy, exec, signal);
       const hints = commandHints(run, stripped);
       const blocks = sandboxed ? (permissions.takeNetworkBlocks?.() ?? []) : [];
       const network = sandboxed ? networkHint(blocks, strict) : undefined;
@@ -265,6 +269,7 @@ export function createBashTool({
           : undefined;
       if (blocked !== undefined) hints.push(blocked);
       if (result.staged !== undefined) hints.push(result.staged.note);
+      if (reviewed !== undefined) hints.push(reviewed);
       // macOS (0.17, IPI-04): processes that left the command's process group.
       if (result.reaped !== undefined) {
         hints.push(

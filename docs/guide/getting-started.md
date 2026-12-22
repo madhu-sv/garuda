@@ -58,7 +58,8 @@ Tools: read_file, glob and grep run with no question.
 write_file and edit_file show a diff first. You pick: allow once, allow for this session, or deny.
 Commands (bash) run in an OS sandbox when your machine has one (see [Sandbox](safety.md#sandbox)). There they run
 with no question: the sandbox lets them write only in the project, temp folders and package caches,
-with no network. So a command can change project files without a question; `/undo` restores the
+with no network. When a command changed project files, you see the diff after it and keep the changes
+or put the files back (0.24, [review](safety.md#review-of-what-commands-change-024)). `/undo` restores the
 files in its snapshot (ignored files, such as build output, are not in it). A command outside the
 sandbox asks, unless one of your allow rules covers it; the strict profile forbids it. Without a
 sandbox, each command asks first, unless one of your allow rules covers it, so read each one before

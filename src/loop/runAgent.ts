@@ -31,6 +31,7 @@ import {
 } from "../session/session.js";
 import { LIMITS } from "../tools/limits.js";
 import type {
+  CommandReviewer,
   DiagnosticsSource,
   FormatSource,
   ToolContext,
@@ -84,6 +85,8 @@ export interface AgentDeps {
   hooks?: ToolHooks;
   /** Language server diagnostics after edits (0.4). */
   diagnostics?: DiagnosticsSource;
+  /** Review mode: the user reviews the project files that a command changed. */
+  review?: CommandReviewer;
   /** The project's formatter after edits (0.10). */
   format?: FormatSource;
   /** Structured audit logger (0.17). */
@@ -288,6 +291,7 @@ export async function runAgent(session: Session, deps: AgentDeps): Promise<Agent
         ...(deps.knowledge === undefined ? {} : { knowledge: deps.knowledge }),
         ...(deps.hooks === undefined ? {} : { hooks: deps.hooks }),
         ...(deps.diagnostics === undefined ? {} : { diagnostics: deps.diagnostics }),
+        ...(deps.review === undefined ? {} : { review: deps.review }),
         ...(deps.format === undefined ? {} : { format: deps.format }),
         ...(deps.audit === undefined ? {} : { audit: deps.audit }),
         budget: shared,

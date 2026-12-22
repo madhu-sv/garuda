@@ -36,6 +36,11 @@ export interface SettingsRisk {
    * off: commands may read the whole home folder except the deny list. Only when present.
    */
   readsOpen?: true;
+  /**
+   * `commands.mode: "direct"`. "Review" is the default in the chat and in editors, so "direct" turns
+   * a question off. Only when present.
+   */
+  commandsDirect?: true;
 }
 
 export function settingsRisk(settings: Settings): SettingsRisk | undefined {
@@ -54,6 +59,7 @@ export function settingsRisk(settings: Settings): SettingsRisk | undefined {
   const readPaths = settings.sandbox?.readPaths ?? [];
   if (readPaths.length > 0) risk.readPaths = [...readPaths];
   if (settings.sandbox?.reads === "open") risk.readsOpen = true;
+  if (settings.commands?.mode === "direct") risk.commandsDirect = true;
   const none =
     !risk.executorHost &&
     risk.allow.length === 0 &&
@@ -62,7 +68,8 @@ export function settingsRisk(settings: Settings): SettingsRisk | undefined {
     !risk.allowLocalhost &&
     risk.formatterCommands === undefined &&
     risk.readPaths === undefined &&
-    risk.readsOpen === undefined;
+    risk.readsOpen === undefined &&
+    risk.commandsDirect === undefined;
   return none ? undefined : risk;
 }
 
@@ -92,6 +99,9 @@ export function settingsRiskLines(risk: SettingsRisk): string[] {
   if (risk.readsOpen === true) {
     lines.push('sandbox.reads: "open" (commands may read your whole home folder, except secrets)');
   }
+  if (risk.commandsDirect === true) {
+    lines.push('commands.mode: "direct" (no review of the files that a command changes)');
+  }
   if (risk.formatterCommands !== undefined) {
     lines.push(
       `formatters.commands (run after each edit): ${risk.formatterCommands.map(cleanLine).join("; ")}`,
@@ -102,7 +112,7 @@ export function settingsRiskLines(risk: SettingsRisk): string[] {
 
 /** The settings without the parts that loosen safety. */
 export function withoutRisk(settings: Settings): Settings {
-  const { sandbox, web, formatters, ...rest } = settings;
+  const { sandbox, web, formatters, commands, ...rest } = settings;
   const { writePaths: _writePaths, readPaths: _readPaths, reads, ...sandboxKept } = sandbox ?? {};
   // "open" loosens (the default is "needed"); "needed" written out is kept.
   const sandboxRest = reads === "needed" ? { ...sandboxKept, reads } : sandboxKept;
@@ -112,6 +122,8 @@ export function withoutRisk(settings: Settings): Settings {
   );
   return {
     ...rest,
+    // "direct" loosens (the default in the chat is "review"); "review" and "staged" are kept.
+    ...(commands === undefined || commands.mode === "direct" ? {} : { commands }),
     ...(formatters === undefined ? {} : { formatters: { ...formatters, commands: keptCommands } }),
     executor: settings.executor === "host" ? "auto" : settings.executor,
     allow: [],

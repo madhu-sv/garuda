@@ -147,8 +147,8 @@ text{font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif}
 <text x="1000" y="1110" class="bl">A command runs in a copy;</text>
 <text x="1000" y="1132" class="bl">a change to a tracked file</text>
 <text x="1000" y="1154" class="bl">asks first, with the diff</text>
-<text x="1000" y="1176" class="bl">Off: /undo restores files</text>
-<text x="1000" y="1198" class="bl">from the turn’s snapshot</text>
+<text x="1000" y="1176" class="bl">Default: review, the diff</text>
+<text x="1000" y="1198" class="bl">after a command changed files</text>
 <line x1="839" y1="1238" x2="839" y2="1278" stroke="#9aa4b2" stroke-width="2" marker-end="url(#a)"/>
 <rect x="30" y="1278" width="1228" height="118" rx="16" fill="none" stroke="#4b5563" stroke-width="2.2"/>
 <text x="52" y="1312" class="band" fill="#c9d1d9">Your machine</text>

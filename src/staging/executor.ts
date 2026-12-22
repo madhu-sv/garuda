@@ -1,4 +1,5 @@
 import { sep } from "node:path";
+import { DEFAULT_ENV_ALLOWLIST } from "../permissions/engine.js";
 import { isSensitive } from "../permissions/sensitive.js";
 import type { ApprovalChoice, ApprovalRequest } from "../permissions/types.js";
 import type {
@@ -29,6 +30,12 @@ export type StagingPlacement = "mount" | "move";
 
 export type Ask = (request: ApprovalRequest, signal: AbortSignal) => Promise<ApprovalChoice>;
 
+/** A commit or a branch switch in the staging copy: the model and the user must know. */
+const HEAD_NOTE =
+  "Staged mode: the git commit or branch change of this command is only in the staging copy, not in the project. Do not say that it is committed; tell the user to run the git command.";
+const HEAD_NOTICE =
+  "A command made a git commit or changed the branch in the staging copy. Your project does not have it: run the git command in a terminal of your own.";
+
 /** Most characters of the diff in the question. The file list always shows every file. */
 const MAX_DIFF_CHARS = 60_000;
 
@@ -44,6 +51,7 @@ export class StagingExecutor implements Executor {
     private readonly staged: StagedCommands,
     private readonly ask: Ask,
     private readonly placement: StagingPlacement = inner.name === "seatbelt" ? "move" : "mount",
+    private readonly onNotice?: (text: string) => void,
   ) {
     this.name = inner.name;
   }
@@ -81,21 +89,49 @@ export class StagingExecutor implements Executor {
   ): Promise<ExecResult> {
     const signal = options.signal ?? new AbortController().signal;
     const pre = await this.staged.prepare(signal);
+    const head = await this.head();
     const marker = await this.staged.mark();
     const result = await this.inner.run(
       command,
       stagedPolicy(policy, this.staged.copy.path, this.placement),
       options,
     );
+    // `.git` is never applied: a commit or a branch switch would be lost with no word, and the model
+    // would say "committed" (2026-12-22).
+    const moved = (await this.head()) !== head;
+    if (moved) this.onNotice?.(HEAD_NOTICE);
+    const withHead = (note: string) =>
+      moved ? `${note === "" ? "" : `${note} `}${HEAD_NOTE}` : note;
     const collected = await this.staged.collect(pre, signal);
-    if (collected.complete && collected.changes.length === 0) return result;
+    if (collected.complete && collected.changes.length === 0) {
+      return moved ? { ...result, staged: { note: withHead("") } } : result;
+    }
     const others = await this.staged.writtenSince(
       marker,
       collected.complete ? collected.changes : [],
       signal,
     );
     const note = await this.review(command, pre, collected, others, signal);
-    return { ...result, staged: { note } };
+    return { ...result, staged: { note: withHead(note) } };
+  }
+
+  /** The commit and the branch in the staging copy. Empty: no repository. */
+  private async head(): Promise<string> {
+    const result = await this.inner.run(
+      "git -c core.fsmonitor=false rev-parse -q --verify HEAD; git symbolic-ref -q HEAD",
+      {
+        root: this.staged.copy.path,
+        sandbox: false,
+        writePaths: [],
+        denyWritePaths: [],
+        denyReadPaths: [],
+        network: false,
+        envAllowlist: [...DEFAULT_ENV_ALLOWLIST],
+        timeoutMs: 10_000,
+        maxOutputBytes: 10_000,
+      },
+    );
+    return result.stdout.text;
   }
 
   /** Ask the user, then apply or discard. Returns the note for the model. */

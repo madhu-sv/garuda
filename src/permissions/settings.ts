@@ -153,10 +153,12 @@ const schema = z.strictObject({
    */
   daemons: z.strictObject({ enabled: z.boolean().optional() }).optional(),
   /**
-   * Staged commands (0.17, review T5): "staged" runs each sandboxed command in a staging copy and
-   * asks before its changes reach the project. Default "direct".
+   * What happens when a sandboxed command changes project files. "review" (the default in the chat
+   * and in editors): the command runs in the project, then the user sees the diff and keeps it or
+   * puts the files back. "staged" (0.17, review T5): the command runs in a staging copy, and the
+   * user is asked before its changes reach the project. "direct": no question.
    */
-  commands: z.strictObject({ mode: z.enum(["direct", "staged"]).optional() }).optional(),
+  commands: z.strictObject({ mode: z.enum(["direct", "review", "staged"]).optional() }).optional(),
   /** Mixture-of-Experts language specialist subagent dispatch (0.17). */
   moe: z
     .strictObject({
@@ -209,7 +211,7 @@ export interface Settings {
   subagents?: { enabled?: boolean; maxSteps?: number; tokenBudget?: number };
   moe?: { enabled?: boolean; maxSteps?: number; tokenBudget?: number };
   daemons?: { enabled: boolean };
-  commands?: { mode: "direct" | "staged" };
+  commands?: { mode: "direct" | "review" | "staged" };
   todo?: { enabled: boolean };
   lsp?: { enabled: boolean };
   undo?: { enabled: boolean };

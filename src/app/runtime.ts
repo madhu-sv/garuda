@@ -125,6 +125,7 @@ import {
   type SearchUse,
   saveSearchUse,
 } from "../web/search.js";
+import { CommandReview } from "./commandReview.js";
 import { attachMentions } from "./mentions.js";
 import { ModelState, modelFacts } from "./modelState.js";
 import {
@@ -134,6 +135,7 @@ import {
   networkNote,
   nodeBinary,
 } from "./network.js";
+import { askerFromApprover } from "./offer.js";
 import { type Receipt, ReceiptCollector } from "./receipt.js";
 import { deleteSession, findSession, listSessions, renameSession } from "./sessionManager.js";
 import { SnapshotError, UndoCoordinator } from "./undoCoordinator.js";
@@ -381,6 +383,12 @@ export interface RuntimeOptions {
    * `undo.enabled: false` turns it off.
    */
   undo?: { home?: string };
+  /**
+   * Somebody can review what commands change: the chat and editors pass it, so review mode is the
+   * default there (`commands.mode`). Absent (-p, jobs, evals): commands run in direct mode. `home`
+   * overrides the home folder of the snapshots.
+   */
+  review?: { home?: string };
   /** Staged commands (0.17, T5): the home folder for ~/.garuda/staging. Default: the user's. */
   staging?: { home?: string };
   lsp?: {
@@ -419,6 +427,8 @@ export class Runtime {
   readonly executorNotice: string | undefined;
   /** Staged commands (0.17, T5): the staging copy, when "commands.mode" is "staged". */
   staged: StagedCommands | undefined;
+  /** Review mode: absent in direct and staged mode, in plan-only sessions, and with nobody to ask. */
+  private readonly commandReview: CommandReview | undefined;
   readonly system: string;
   /** Build tools found in the root (0.3): Maven, Gradle, Python. */
   readonly profiles: readonly LanguageProfile[];
@@ -620,6 +630,22 @@ export class Runtime {
         ? {}
         : { deviceQuestions: options.deviceQuestions }),
     });
+    // Review mode has a snapshot store of its own (the same folder), so it works with undo off.
+    this.commandReview = reviewsCommands(options, settings, this.executor)
+      ? new CommandReview({
+          root: options.root,
+          executor: this.executor,
+          store: new SnapshotStore(
+            options.root,
+            this.executor,
+            storeDir(options.root, options.review?.home),
+          ),
+          asker: askerFromApprover(options.approver, this.executor.isolation),
+          editRule: (path) => this.permissions.editRule(path),
+          audit: this.auditLogger,
+          onNotice: options.onNotice,
+        })
+      : undefined;
     this.exploreModel = undefined;
     // Off by default: an A/B eval (hard suite, 3 runs per arm) showed no gain in steps or cost.
     if (settings.subagents?.enabled === true) {
@@ -798,8 +824,12 @@ export class Runtime {
       const approver = options.approver;
       choice = {
         ...choice,
-        executor: new StagingExecutor(choice.executor, staged, (request, signal) =>
-          approver.ask(request, signal),
+        executor: new StagingExecutor(
+          choice.executor,
+          staged,
+          (request, signal) => approver.ask(request, signal),
+          undefined,
+          options.onNotice,
         ),
       };
     }
@@ -852,6 +882,7 @@ export class Runtime {
         sandboxed: choice.executor.isolation !== "none",
         strict: isStrict(policy),
         staged: staged !== undefined,
+        review: reviewsCommands(options, settings, choice.executor),
         mcp: mcpServers.some((s) => s.def.enabled),
         web: settings.web?.enabled ?? true,
         search:
@@ -1543,6 +1574,7 @@ export class Runtime {
       executor: this.executor,
       knowledge: this.knowledge,
       audit: this.auditLogger,
+      ...(this.commandReview === undefined ? {} : { review: this.commandReview }),
       ...(this.hookRunner === undefined ? {} : { hooks: this.hookRunner }),
       ...(serverTools.length === 0 ? {} : { serverTools }),
       ...(this.lspEnabled
@@ -2592,6 +2624,20 @@ function testOption(test: string | undefined): { test?: string } {
 }
 
 /** The project's settings file, with the parts that loosen safety only when approved. */
+/**
+ * Review mode for commands: the default where somebody can answer (`options.review`), in the OS
+ * sandbox. With no sandbox every command asks before it runs; a job has nobody to ask.
+ */
+function reviewsCommands(options: RuntimeOptions, settings: Settings, executor: Executor): boolean {
+  return (
+    options.review !== undefined &&
+    options.unattended === undefined &&
+    settings.writeScope === undefined &&
+    (settings.commands?.mode ?? "review") === "review" &&
+    executor.isolation === "os"
+  );
+}
+
 async function gatedProjectSettings(options: RuntimeOptions): Promise<Settings> {
   const loaded = await loadSettings(options.root);
   const home = options.projectSettings?.home;

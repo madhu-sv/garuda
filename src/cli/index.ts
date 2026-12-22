@@ -592,9 +592,10 @@ async function start(options: Options, program: Command): Promise<number> {
     // The project's settings that loosen safety: asked at startup when there is a terminal,
     // pinned in ~/.garuda/trust.json (a job passes its own settings).
     projectSettings: { home: homedir(), ask: process.stdin.isTTY === true },
-    // UX U2: a chat watches the network, so a command that needs a host asks for it.
+    // UX U2: a chat watches the network, so a command that needs a host asks for it. And somebody
+    // can review what a command changed (review mode).
     ...(job === undefined && prompt === undefined && process.stdin.isTTY === true
-      ? { network: { watch: true } }
+      ? { network: { watch: true }, review: {} }
       : {}),
     // Web search (0.5) and Claude's own search (0.6): only the user's search.json and environment.
     ...(searchConfig.config === undefined && searchConfig.claude === undefined

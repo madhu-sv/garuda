@@ -95,6 +95,8 @@ in 0.23.1:
   process group. Without it (a source checkout without the Command Line Tools, the standalone
   binary) such a process can outlive the command, inside the sandbox; Garuda warns, and the strict
   profile refuses sandboxed commands.
+- The review of what commands change (0.24) comes after the command, not before it. It does not see
+  ignored files, submodules or background processes, and "Put the files back" does not undo a commit.
 - Staged commands do not stage MCP servers or language servers; a hook that writes asks like a
   command; deletions of ignored files are not shown.
 - The jdtls download is checked against the `.sha256` file of the same server, not a pinned hash.

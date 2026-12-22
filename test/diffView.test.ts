@@ -129,6 +129,18 @@ describe("text that is not a diff (the first live run)", () => {
     // A whole new file (write_file) has no hunk header either: green lines, no marks.
     expect(terminalDiff("+one\n+two", 200, marks)).toBe("<g>+one</g>\n<g>+two</g>");
   });
+
+  it("lines above a diff show once, whole, also side by side", () => {
+    const warning = `! ${"a long warning ".repeat(12).trim()}`;
+    const shown = terminalDiff(
+      `$ sed -i x\n\n1 file:\n  modified a.ts\n${warning}\n\n${DIFF}`,
+      200,
+      brackets,
+    );
+    expect(shown.split(warning)).toHaveLength(2);
+    expect(shown.split("modified a.ts")).toHaveLength(2);
+    expect(shown.endsWith(sideBySide(DIFF, 200, brackets))).toBe(true);
+  });
 });
 
 describe("the approval names the hunks (UX U5)", () => {

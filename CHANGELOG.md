@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **The chat and editors show you what a command changed.** After a sandboxed command of the model that
+  changed project files (`sed -i`, a script), you see the diff and keep the changes or put the files
+  back. Until now only edits asked. No question for ignored files, untracked build output, or files
+  whose edits you allowed. `-p` and jobs are as before. `"commands": { "mode": "direct" }` turns it
+  off; a project's own setting needs your consent. See
+  [Review of what commands change](docs/guide/safety.md#review-of-what-commands-change-024).
+- Staged mode says when a commit or a branch change stayed in the staging copy: it was lost with no word.
+- Wide terminals: text above a diff in a question shows once, not in both columns.
 - Docs: a measurement for staged commands as the default. On real repositories, Sonnet 5.5 changed a
   source file by a command only, with no diff question, in half of its runs; staged mode would ask
   about 1.6 times per run. See

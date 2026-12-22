@@ -35,6 +35,9 @@ Seatbelt on macOS and bubblewrap on Linux. A command in the sandbox:
 - cannot start apps on macOS, and sees only its own processes on Linux;
 - gets only a short list of environment variables, so API keys stay out.
 
+When a command of the model changed project files, the chat and editors show you the diff after it
+(0.24): you keep the changes or put the files back. `-p` and jobs do not ask.
+
 Staged commands (0.17, off by default): with `"commands": { "mode": "staged" }`, a sandboxed command
 runs in a staging copy of the project. When it changes files that git tracks, you see the diff and
 apply or discard; nothing reaches the project without your answer.

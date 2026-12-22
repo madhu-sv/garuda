@@ -4,10 +4,20 @@ import type { KnowledgeIndex } from "../knowledge/index.js";
 import type { Budget } from "../loop/budget.js";
 import type { ToolSpec, ToolUseBlock } from "../model/types.js";
 import type { CallInfo, PermissionGate } from "../permissions/types.js";
-import type { Executor } from "../sandbox/types.js";
+import type { ExecPolicy, ExecResult, Executor } from "../sandbox/types.js";
 import type { FileTracker } from "../session/fileTracker.js";
 import type { SubagentReport } from "../session/records.js";
 import { unifiedDiff } from "./diff.js";
+
+/** Runs a command of the model, then lets the user review what it changed (src/app/commandReview.ts). */
+export interface CommandReviewer {
+  run(
+    command: string,
+    policy: ExecPolicy,
+    exec: () => Promise<ExecResult>,
+    signal: AbortSignal,
+  ): Promise<{ result: ExecResult; note?: string }>;
+}
 
 export interface ToolContext {
   /** Absolute path of the working root (F1, F15). */
@@ -37,6 +47,8 @@ export interface ToolContext {
   approvedHunks?: readonly number[];
   /** The preview that the user reviewed with `approvedHunks`, to check the change is the same. */
   approvedPreview?: string;
+  /** Review mode: the user reviews the project files that a command changed. Absent: no review. */
+  review?: CommandReviewer;
   /** Structured audit logger (0.17). Absent when audit is off. */
   audit?: AuditLogger;
 }
