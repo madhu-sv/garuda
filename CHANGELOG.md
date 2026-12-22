@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Docs: a measurement for staged commands as the default. On real repositories, Sonnet 5.5 changed a
+  source file by a command only, with no diff question, in half of its runs; staged mode would ask
+  about 1.6 times per run. See
+  [bounded changes](docs/lld/bounded-changes.md#measurement-should-staged-be-the-default-2026-12-22).
 - Security: `css-what` 8.1.0 through an override, for three moderate advisories (GHSA-4x64-245j-54h4,
   GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff) on the path of `web_fetch`'s HTML-to-Markdown
   conversion. Garuda passes no selector from a page, so it was not exposed; see

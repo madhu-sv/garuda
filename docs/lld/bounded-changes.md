@@ -207,6 +207,52 @@ plain copy, 0.09 s.
 - **Q2.** All or nothing first. Per-file selection can come later.
 - **Q3.** On macOS the command runs at the clone's path. Staged mode works on macOS and Linux.
 
+### Measurement: should staged be the default? (2026-12-22)
+
+The question: how often does a command change project files, which staged mode would ask about?
+
+**Data.** The transcripts of Garuda's own eval runs and sessions on the author's Mac: 2,053 eval
+runs and 64 sessions, 6,863 sandboxed commands. A script marked each command that can change files
+(a redirect, `sed -i`, a Python or Node script that writes, `git checkout`, a formatter with
+`--write`). The check: 1,772 of the runs have a report with the files that really changed. In each
+run where a source file changed with no `edit_file` or `write_file` call for it, the script had
+marked a command.
+
+| Source | Runs | Runs with a marked command | Questions per run: mean, p90, max | A source file changed by commands only |
+| --- | --- | --- | --- | --- |
+| Real repositories, Sonnet 5.5 | 212 | 126 (59%) | 1.6, 4, 9 | 110 of 211 (52%) |
+| Real repositories, Haiku 5.5 | 496 | 86 (17%) | 0.25, 1, 8 | 10 of 452 (2%) |
+| Small eval projects, all models | 1,325 | 29 (2%) | 0.02, 0, 3 | 10 of 1,109 (1%) |
+| Real sessions | 64 | 1 | 0.02, 0, 1 | not recorded |
+
+**What it shows.**
+
+- **The gap is in use, not only in theory.** On real repositories Sonnet 5.5 often edits with
+  `python3 - <<EOF` or `sed -i` (305 of its 1,333 commands), although the system prompt says to use
+  edit_file. In half of its runs, at least one source file changed with no diff question. The
+  sandbox and `/undo` still hold, but "edits ask first" does not cover these edits.
+- **The number of questions is small.** For Sonnet 5.5, 1.6 per run at most, next to 2.7 tool edits
+  per run that ask already. A formatter that changes nothing asks nothing.
+- **Build output is the noise.** 72 small runs (Swift, Android) wrote only `.build/` or `.gradle/`
+  in a project with no `.gitignore`. Staged mode would ask after each such build.
+- **The cost.** On this repository (640 files, 450 MB of `node_modules`; Linux, a plain copy): 1.6 s
+  at the session start, then about 0.2 s per command, and 0.2 s to apply.
+
+**Limits.** The runs had no person at the terminal; only Claude models; the real repositories are
+two (Garuda and picocli); the count of questions is an upper bound, because a marked command can
+leave the files as they were. The cost on APFS is not measured.
+
+**Before it can be the default** (proposed, not decided):
+
+1. `"mode": "auto"`: staged in the chat and in editors when the copy is a clone or a reflink, else
+   direct, with a notice. Today a failed copy stops the session, which is right for a user who
+   asked for staged mode and wrong for a default. `-p` and jobs stay direct: nobody can answer.
+2. A third answer, "Apply for this session", as edits have. Edits allowed for the session also
+   apply a command's changes.
+3. Known build folders (`.build/`, `.gradle/`, `target/`, `__pycache__/` …) count as ignored when the
+   project's `.gitignore` does not name them.
+4. Background daemons are off in staged mode. A session that needs one must be able to say so.
+
 ## T6: job write scopes (done, 0189, 0190)
 
 ### Behaviour
