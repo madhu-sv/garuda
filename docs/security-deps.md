@@ -150,3 +150,10 @@ After 0.22.0 (Dependabot, #94 and #89), all minor or patch versions:
   from this lockfile). An `npm install` of the package does not apply a package's overrides, so it
   still gets css-what 6.2.2 under css-select 5, with the path above unreachable. To carry 8.1.0 to
   npm users too, the HTML-to-Markdown packages would have to go into Garuda's own `dist` bundle.
+- The website (`site/`, build only; nothing of it ships in Garuda), four moderate advisories.
+  `css-what` 7.0.0 → 8.1.0 for the same three, through an override: astro's `svgo` 4.1.0 (the latest)
+  still asks for `^7.0.0`. `semver` 7.8.5 → 7.8.6 for
+  [GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6) (a slow regular
+  expression), through a lockfile refresh. The built site is the same, byte for byte, and `svgo`
+  still optimizes an SVG with style selectors. The Audit workflow did not fail on these: for the
+  website it stops only at high and critical.
