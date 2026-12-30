@@ -29,6 +29,10 @@ jobs:
           check-latest: true
       - name: Node has the latest security fixes
         run: node scripts/check-node.mjs
+      # Only on the schedule and on main: a new Node release must not block an unrelated pull request.
+      - name: Garuda's Node minimums are up to date
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        run: node scripts/check-node.mjs --table
       - name: Shipped dependencies (any advisory)
         run: pnpm audit --prod --audit-level=low
       - name: All dependencies (high and critical)

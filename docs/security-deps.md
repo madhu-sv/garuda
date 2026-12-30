@@ -19,6 +19,12 @@ to its users. This page says how the project keeps to that (0.17).
 - `pnpm package` builds the standalone binary, which holds Node itself. It refuses a Node that
   misses fixes.
 
+- The **Audit** workflow also compares the table with Node's own release list each Monday and on
+  `main` (`node scripts/check-node.mjs --table`), and fails when a line has a newer security release.
+  The releases of November 11 and December 9, 2026 were missed: every check compared a Node with the
+  table, and none checked the table. The list may not mark a fix in a regular release as a security
+  release, so step 1 below stays.
+
 With each Node.js security release (announced at
 [nodejs.org/en/blog/vulnerability](https://nodejs.org/en/blog/vulnerability)):
 

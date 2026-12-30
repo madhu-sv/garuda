@@ -39,6 +39,25 @@ command is `garuda`. Homebrew installs the same npm package through the tap
 7. Record the README's demo again (`python3 docs/demo/record.py`), so it shows the new version: see
    [docs/demo/README.md](demo/README.md).
 
+### A hotfix (0.23.1)
+
+When `main` holds work that is not ready to ship, build the patch release from the last tag:
+
+1. `git checkout -b release-0.23.1 v0.23.0`, commit the fix with the new version, run `pnpm check`.
+2. Run CI against the old release, not against `main`: `main` has moved on, so a pull request to it has
+   conflicts, and GitHub starts no CI for a pull request with conflicts. Push the old release as a
+   branch and open the pull request against it:
+
+   ```sh
+   git push origin v0.23.0^{commit}:refs/heads/release-0.23
+   git push -u origin release-0.23.1   # pull request: base release-0.23, compare release-0.23.1
+   ```
+
+   When CI is green, tag the commit of `release-0.23.1` and push the tag. The release workflow runs
+   from the tag, and the package's gitHead is this commit, not one on `main`. Then close the pull
+   request and delete both branches.
+3. Bring the same fix, the version and the release notes to `main` with a pull request of its own.
+
 ## The first publish (done for 0.14.1)
 
 npm can configure a trusted publisher only for a package that exists. So the package name was taken

@@ -41,4 +41,29 @@ describe("Node security floor (0.17)", () => {
     expect(problem("22.24.0", table)).toBeUndefined();
     expect(problem("24.30.0", table)).toBeUndefined();
   });
+
+  it("the audit finds a security release that is newer than the table", async () => {
+    // @ts-expect-error: a plain .mjs script with no types.
+    const { stale } = await import("../scripts/check-node.mjs");
+    const release = (version: string, security = true) => ({
+      version,
+      date: "2027-01-01",
+      security,
+    });
+    const table = { 22: "22.24.0", 26: "26.15.1" };
+    // Up to date: the same release, older ones, a plain release, a line that is not in the table.
+    const current = [
+      release("v26.16.0", false),
+      release("v26.15.0"),
+      release("v22.24.0"),
+      release("v22.9.0"),
+      release("v27.1.0"),
+    ];
+    expect(stale(table, current)).toEqual([]);
+    // 22.24.10 is newer than 22.24.9, in any order of the list.
+    const found = stale(table, [...current, release("v22.24.9"), release("v22.24.10")]);
+    expect(found).toEqual([
+      "Node 22: the table has 22.24.0, but v22.24.10 (2027-01-01) is a security release.",
+    ]);
+  });
 });
