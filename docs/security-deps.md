@@ -163,3 +163,10 @@ After 0.22.0 (Dependabot, #94 and #89), all minor or patch versions:
   expression), through a lockfile refresh. The built site is the same, byte for byte, and `svgo`
   still optimizes an SVG with style selectors. The Audit workflow did not fail on these: for the
   website it stops only at high and critical.
+- 2026-12-30: `domutils` 3.2.2 → 4.1.2 through an override, in Garuda and in the website, for six
+  advisories: GHSA-42h4-gpjh-8xhf and GHSA-67qx-9g9r-35qr (high), GHSA-qx47-vpjg-465w,
+  GHSA-f3vc-4w2g-4762, GHSA-5pwf-qwq7-cwxj and GHSA-pvqx-4ghw-x6gp (moderate): slow or deep recursion on
+  nested documents. It sits under `css-select`, which runs only in `querySelector`, so `web_fetch` does
+  not reach it. An `npm install` still gets the old version, as for `css-what` above.
+- 2026-12-30: `es-toolkit` 1.52.0 → 1.54.0, a lockfile refresh, for GHSA-mc5p-3gj7-h877 (high): its
+  `template` runs options as code. `ink` imports only `throttle`. An `npm install` gets the fixed version.

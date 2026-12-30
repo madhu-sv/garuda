@@ -10,6 +10,9 @@
   GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff) on the path of `web_fetch`'s HTML-to-Markdown
   conversion. Garuda passes no selector from a page, so it was not exposed; see
   [Node and dependency security](docs/security-deps.md#after-0230).
+- Security: `domutils` 4.1.2 through an override (six advisories, two high), on the same path as
+  `css-what` and not reachable for the same reason, and `es-toolkit` 1.54.0 (one high; the chat's
+  library `ink` uses only its `throttle`, not the function with the bug).
 - Docs: an architecture overview as an SVG (`docs/diagrams/garuda-architecture.svg`), on the
   Architecture page and the site. Each label is checked against the code: reads and edits run in
   Garuda with path checks, only commands run in the OS sandbox, staged commands are opt-in, and the
@@ -55,6 +58,8 @@ line. The start warning, `engines` and the install docs still named the fixes of
 - The Node.js security release of December 9 (17 fixes, 4 of them high: TLS, HTTP/2, crypto) sets the
   minimum for the 22 and 24 lines. The release of November 11 was missed here too.
 - Garuda itself does not change. A standalone binary holds its own Node: build it again.
+- Dependencies with advisories since 0.23.0: `css-what` and `domutils` (under `web_fetch`, not reachable
+  there), `es-toolkit` and `semver`, in the lockfile and the standalone binary.
 
 ## 0.23.0 (2026-12-04)
 
