@@ -40,6 +40,20 @@
   says why keys are in a file and not yet in the OS keychain.
 - The Homebrew formula in the repository names 0.23.0 and its tarball hash.
 
+## 0.23.1 (2026-12-30)
+
+**Update Node.** Garuda now asks for Node 22.24.0, 24.24.0 or 26.15.1, or a later release of the same
+line. The start warning, `engines` and the install docs still named the fixes of October.
+
+- **Node 26 before 26.15.1 has a critical bug** (CVE-2026-143945): malformed JSON corrupts memory in
+  `JSON.parse`, also when the program catches the error. Garuda reads JSON that others write: a
+  project's `package.json` and `.garuda/` files, answers of MCP servers, model and search APIs. So a
+  hostile project could crash it, and Node's advisory does not rule out worse. We know of no attack on
+  Garuda. Node 22 and 24 do not have this bug.
+- The Node.js security release of December 9 (17 fixes, 4 of them high: TLS, HTTP/2, crypto) sets the
+  minimum for the 22 and 24 lines. The release of November 11 was missed here too.
+- Garuda itself does not change. A standalone binary holds its own Node: build it again.
+
 ## 0.23.0 (2026-12-04)
 
 Scheduled jobs you can trust (the wishlist's P0): one runner owns a job, each phase is recorded,
