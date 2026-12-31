@@ -22,6 +22,22 @@ export function withoutThinking(messages: readonly Message[]): Message[] {
   return out;
 }
 
+/**
+ * `after` is `before` with older messages changed (a compaction). The API binds each thinking block
+ * to all content before it, so the blocks after the first changed message are not valid any more
+ * (0.24): they are left out. The ones before it stay.
+ */
+export function withoutUnboundThinking(
+  before: readonly Message[],
+  after: readonly Message[],
+): Message[] {
+  const first = after.findIndex(
+    (message, i) => message !== before[i] && JSON.stringify(message) !== JSON.stringify(before[i]),
+  );
+  if (first < 0) return [...after];
+  return [...after.slice(0, first), ...withoutThinking(after.slice(first))];
+}
+
 /** True when any message holds a thinking block. */
 export function hasThinking(messages: readonly Message[]): boolean {
   return messages.some((m) => m.content.some((b) => b.type === "thinking"));

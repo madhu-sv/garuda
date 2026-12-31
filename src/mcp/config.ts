@@ -47,6 +47,8 @@ const stdioSchema = z.strictObject({
   /** Time limit for one tool call. */
   timeoutMs: z.number().int().min(1_000).max(600_000).default(60_000),
   enabled: z.boolean().default(true),
+  /** Its tools in every request, or found when needed. Default: by the size of all definitions. */
+  load: z.enum(["always", "on-demand"]).optional(),
 });
 
 const httpSchema = z.strictObject({
@@ -55,6 +57,7 @@ const httpSchema = z.strictObject({
   /** Time limit for one tool call. */
   timeoutMs: z.number().int().min(1_000).max(600_000).default(60_000),
   enabled: z.boolean().default(true),
+  load: z.enum(["always", "on-demand"]).optional(),
 });
 
 const serverSchema = z.union([httpSchema, stdioSchema]);

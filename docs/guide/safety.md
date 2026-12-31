@@ -87,6 +87,38 @@ Settings:
 - On Linux, install bubblewrap (`sudo apt install bubblewrap`). Some systems block the user namespaces
   that it needs; Garuda then falls back to the host and says why.
 
+### Review of what commands change (0.24)
+
+Edits show their diff before they are written. A command can change files too, for example with
+`sed -i` or a script. In the chat and in editors, Garuda compares the project files before and after
+each command of the model in the sandbox. When files changed, it shows the list and the diff:
+
+- **Keep**: the changes stay.
+- **Keep, and do not ask about commands again in this session.**
+- **Put the files back**: the files are as before the command, and the model hears that you did not
+  want the change. A file that changed again in the meantime stops this: then nothing is put back, and
+  Garuda names the file.
+
+What to know:
+
+- The question comes **after** the command. For a moment the change is on disk, so a dev server or a
+  file watcher can see it. To be asked before anything reaches the project, use staged commands (below).
+- "Put the files back" restores files, not git: when the command also made a commit or changed the
+  branch, the question says so, and the commit stays.
+- It follows your edit rules. No question when edits of all these files are allowed (an allow rule for
+  `edit_file` or `write_file`, or "for this session"). A file that a deny rule or the team policy
+  closes is named in the question.
+- No question for files that git ignores, and for untracked build output (`node_modules/`, `.gradle/`,
+  `__pycache__/` and the like everywhere; `build/`, `dist/`, `target/` and `coverage/` in a git
+  repository). Changes inside a git submodule are not seen.
+- Not reviewed: your own `!` commands, hooks, commands outside the sandbox (they ask first), and
+  background processes.
+- `-p`, jobs and evals do not ask: nobody is there. A job's report shows its diff.
+- It costs two file lists per command (about 0.2 s in a project of 640 files). Over 50,000 files, or when
+  a list takes more than 3 s, the review goes off for the session, with a notice.
+- `"commands": { "mode": "direct" }` in `.garuda/settings.json` turns it off. Garuda asks you once
+  about that setting, because a cloned project could bring it.
+
 ### Staged commands (0.17, off by default)
 
 With `"commands": { "mode": "staged" }` in `.garuda/settings.json`, a command in the sandbox cannot
@@ -107,6 +139,9 @@ change your project without your answer:
   only be discarded.
 - No copy (no OS sandbox, a project over the limits): the session does not start. Garuda never runs
   the commands in direct mode instead.
+- `.git` and ignored files stay in the copy: a commit, a branch switch or an install by a command does
+  **not** reach your project. For a commit or a branch switch, Garuda tells you and the model (0.24);
+  run it in a terminal of your own.
 - Not staged: `outside_sandbox: true` (it asks first, as before), MCP servers and language servers
   (long-running programs), and scheduled jobs (they have their own worktree). Background daemons are
   off in staged mode. A hook that writes files asks like a command.

@@ -11,7 +11,7 @@ import type { ModelClient } from "./types.js";
 
 /**
  * Model providers (0.3). A model spec is "<provider>/<model>" or a plain Claude model id:
- *   claude-sonnet-5                  Anthropic (the default provider)
+ *   claude-sonnet-5-6                Anthropic (the default provider)
  *   ollama/qwen3-coder:30b           a local Ollama server
  *   openrouter/qwen/qwen3-coder      OpenRouter (the model part may hold "/")
  *

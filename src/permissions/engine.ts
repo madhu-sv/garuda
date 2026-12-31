@@ -495,6 +495,22 @@ export class PermissionEngine implements PermissionGate {
   }
 
   /**
+   * What an edit of this root-relative path would get (review mode): "allow" with no question (an
+   * allow rule, or "for this session" for edit_file or write_file), "deny" (a deny rule, the team
+   * policy, a secret file), else "ask". So a command's changes follow the rules of edits.
+   */
+  editRule(path: string): "allow" | "ask" | "deny" {
+    const target: CallTarget = { kind: "path", path };
+    const tools = ["edit_file", "write_file"];
+    const matches = (rules: readonly Rule[], effect: "allow" | "deny") =>
+      tools.some((tool) => rules.some((r) => ruleMatches(r, tool, target, effect)));
+    if (isSensitive(path) || this.deniedByPolicy(path) || matches(this.settings.deny, "deny")) {
+      return "deny";
+    }
+    return matches([...this.settings.allow, ...this.sessionRules], "allow") ? "allow" : "ask";
+  }
+
+  /**
    * After a command in "needed" mode could not read these paths (T15 step 2): ask the user, once
    * per path, to let commands read it for this session. Returns the allowed paths; the next
    * command's policy has them. No question in a job or an eval (nobody answers), for the whole

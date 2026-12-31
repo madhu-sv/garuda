@@ -807,16 +807,23 @@ function mcpSummary(runtime: Runtime): string {
   if (servers.length === 0) {
     return "No MCP servers are running. They start with the first task. Configure them in ~/.garuda/mcp.json or .garuda/mcp.json.";
   }
+  // What a server adds to every request, so a large one is easy to see (0.24).
+  const size = (s: (typeof servers)[number]) =>
+    s.tokens === undefined
+      ? ""
+      : s.onDemand === true
+        ? ` · on demand (${formatTokens(s.tokens)} tokens of definitions, not sent)`
+        : ` · about ${formatTokens(s.tokens)} tokens in every request`;
   return servers
     .map((s) => {
       const note = s.message === undefined ? "" : ` (${s.message})`;
       if (s.transport === "http") {
         const auth = s.signedIn ? "signed in" : "no sign-in";
-        return `${s.name} [${s.source}] ${s.state}${note} · ${s.tools} tool(s) · remote ${s.url ?? ""} · ${auth}`;
+        return `${s.name} [${s.source}] ${s.state}${note} · ${s.tools} tool(s)${size(s)} · remote ${s.url ?? ""} · ${auth}`;
       }
       const box = s.sandboxed ? "sandbox" : "NO sandbox";
       const net = s.network ? "network" : "no network";
-      return `${s.name} [${s.source}] ${s.state}${note} · ${s.tools} tool(s) · ${box} · ${net}`;
+      return `${s.name} [${s.source}] ${s.state}${note} · ${s.tools} tool(s)${size(s)} · ${box} · ${net}`;
     })
     .join("\n");
 }

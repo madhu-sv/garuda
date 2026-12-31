@@ -126,6 +126,7 @@ export function buildSystemPrompt(
     sandboxed = false,
     strict = false,
     staged = false,
+    review = false,
     mcp = false,
     web = false,
     hooks = false,
@@ -146,6 +147,8 @@ export function buildSystemPrompt(
     strict?: boolean;
     /** Staged commands (0.17, T5): a command's changes reach the project only after a yes. */
     staged?: boolean;
+    /** Review mode: the user reviews the project files that a command changed. */
+    review?: boolean;
     mcp?: boolean;
     web?: boolean;
     hooks?: boolean;
@@ -246,6 +249,13 @@ export function buildSystemPrompt(
           "Staged mode: commands run in a copy of the project. When a command changes files that git tracks, the user",
           "applies or discards the changes; the result says which. After a discard the project did not change: do not",
           "assume the command's edits are there. Files that git ignores (build output) stay for later commands but never reach the project.",
+        ]
+      : []),
+    ...(review
+      ? [
+          "When a command changes project files, the user sees the diff after it and keeps the changes or puts the files",
+          "back; the result says which. So a command may change files: run it when the user asks for it (sed, a formatter,",
+          "a code generator, git). For your own edits, prefer edit_file: the user then sees the diff before the change.",
         ]
       : []),
     "Each bash call starts in the working root. Do not cd to it, and do not use absolute paths.",

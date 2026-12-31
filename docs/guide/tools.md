@@ -24,7 +24,13 @@ with OAuth sign-in (0.4).
 - Keys per server: `command`, `args`, `env`, `network` (default false), `writePaths`,
   `timeoutMs` (default 60000), `enabled`. `${NAME}` in an env value comes from your environment,
   so secrets stay out of the file.
-- Servers start with the first task. `/mcp` shows their state.
+- Servers start with the first task. `/mcp` shows their state, and how many tokens their tools add.
+- **Large tool lists load on demand (0.24).** Every request carries the definitions of all tools, so a
+  server with 44 tools can add 50,000 tokens to each one, used or not. When the definitions of all your
+  servers together are over 2,000 tokens, the model gets only the tool names and two tools: `mcp_find`
+  shows it the definitions it needs, and `mcp_call` runs one. Your rules, hooks and approvals work as
+  before, with the real name (`mcp__linear__get_issue`). `"load": "always"` on a server sends its tools in
+  every request; `"load": "on-demand"` never does.
 - A remote server needs only its URL: `"linear": { "url": "https://mcp.linear.app/mcp" }`. When it
   asks for a sign-in, Garuda asks you, opens your browser, and keeps the tokens in
   `~/.garuda/mcp-auth.json` (only you can read it). Tokens refresh by themselves;

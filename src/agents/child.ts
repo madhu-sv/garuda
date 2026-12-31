@@ -154,6 +154,8 @@ export async function runChild(run: ChildRun, context: ToolContext): Promise<Chi
       // Edits of a child get the same diagnostics and formatters as the parent's (0.14.1, review).
       ...(diagnostics === undefined ? {} : { diagnostics }),
       ...(format === undefined ? {} : { format }),
+      // The user reviews what a child's commands changed, as for the parent's.
+      ...(context.review === undefined ? {} : { review: context.review }),
       // The child's tool calls go to the parent's audit log (G07, 0.14 review).
       ...(context.audit === undefined ? {} : { audit: context.audit }),
       maxSteps: limits.maxSteps,

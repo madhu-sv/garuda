@@ -1,6 +1,7 @@
 import { type Budget, fullRequestTokens } from "../loop/budget.js";
 import { callModelWithRetry, MODEL_RETRY_DELAYS_MS } from "../loop/callModel.js";
 import { hasServerBlocks, serverPairText, withoutServerBlocks } from "../model/serverTools.js";
+import { withoutUnboundThinking } from "../model/thinking.js";
 import type {
   ContentBlock,
   Message,
@@ -201,9 +202,11 @@ async function summaryStage(
 function apply(
   session: Session,
   result: CompactionResult,
-  messages: Message[],
+  changed: Message[],
   extra: { summary?: ModelResponse; costUsd?: number | undefined } = {},
 ): CompactionResult {
+  // Before 0.24 the kept steps' thinking went back after a changed history: Claude 5.6 refuses that.
+  const messages = withoutUnboundThinking(session.messages, changed);
   session.messages = messages;
   compacted(session.undo);
   session.files.forgetReads();

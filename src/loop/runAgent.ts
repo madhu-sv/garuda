@@ -1,7 +1,9 @@
 import type { AuditLogger } from "../audit/logger.js";
 import { compactIfNeeded, compactionDue, SUMMARY_MAX_TOKENS } from "../context/compact.js";
 import type { KnowledgeIndex } from "../knowledge/index.js";
+import { isBoundThinkingError } from "../model/errors.js";
 import { type Price, responseCost } from "../model/pricing.js";
+import { hasThinking, withoutThinking } from "../model/thinking.js";
 import {
   addUsage,
   type ModelClient,
@@ -31,6 +33,7 @@ import {
 } from "../session/session.js";
 import { LIMITS } from "../tools/limits.js";
 import type {
+  CommandReviewer,
   DiagnosticsSource,
   FormatSource,
   ToolContext,
@@ -84,6 +87,8 @@ export interface AgentDeps {
   hooks?: ToolHooks;
   /** Language server diagnostics after edits (0.4). */
   diagnostics?: DiagnosticsSource;
+  /** Review mode: the user reviews the project files that a command changed. */
+  review?: CommandReviewer;
   /** The project's formatter after edits (0.10). */
   format?: FormatSource;
   /** Structured audit logger (0.17). */
@@ -214,7 +219,7 @@ export async function runAgent(session: Session, deps: AgentDeps): Promise<Agent
       }
 
       steps++;
-      const request: ModelRequest = {
+      let request: ModelRequest = {
         system: deps.system,
         messages: session.messages,
         tools,
@@ -225,16 +230,31 @@ export async function runAgent(session: Session, deps: AgentDeps): Promise<Agent
       const started = performance.now();
       const reserve = requestTokens(session, request) + outputLimit;
       calling = true;
-      const received = await callModelWithRetry(
-        deps.model,
-        request,
-        signal,
-        emit,
-        deps.retryDelaysMs ?? MODEL_RETRY_DELAYS_MS,
-        { budget: shared, tokens: reserve },
-      ).finally(() => {
-        apiMs += performance.now() - started;
-      });
+      const send = () =>
+        callModelWithRetry(
+          deps.model,
+          request,
+          signal,
+          emit,
+          deps.retryDelaysMs ?? MODEL_RETRY_DELAYS_MS,
+          { budget: shared, tokens: reserve },
+        );
+      const received = await send()
+        .catch((error: unknown) => {
+          // The instructions or the tool list changed since the model thought (0.24), for example
+          // a resume after an edit of AGENTS.md: go on without the old thinking.
+          if (!isBoundThinkingError(error) || !hasThinking(session.messages)) throw error;
+          session.messages = withoutThinking(session.messages);
+          request = { ...request, messages: session.messages };
+          emit({
+            type: "notice",
+            text: "The instructions, the tools or older messages changed, so the model cannot use its earlier thinking. Garuda goes on without it.",
+          });
+          return send();
+        })
+        .finally(() => {
+          apiMs += performance.now() - started;
+        });
       calling = false;
       const kept =
         deps.keepThinking === false
@@ -288,6 +308,7 @@ export async function runAgent(session: Session, deps: AgentDeps): Promise<Agent
         ...(deps.knowledge === undefined ? {} : { knowledge: deps.knowledge }),
         ...(deps.hooks === undefined ? {} : { hooks: deps.hooks }),
         ...(deps.diagnostics === undefined ? {} : { diagnostics: deps.diagnostics }),
+        ...(deps.review === undefined ? {} : { review: deps.review }),
         ...(deps.format === undefined ? {} : { format: deps.format }),
         ...(deps.audit === undefined ? {} : { audit: deps.audit }),
         budget: shared,

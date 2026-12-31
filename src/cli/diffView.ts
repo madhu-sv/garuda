@@ -143,6 +143,11 @@ export function unifiedDiff(text: string, paint: DiffPaint): string {
 
 const isFileHeader = (line: string) =>
   line.startsWith("+++") || line.startsWith("---") || line.startsWith("diff --git");
+/** git's own lines between "diff --git" and the hunks. A line of a file starts with " ", "+" or "-". */
+const isGitLine = (line: string) =>
+  /^(index [0-9a-f]+\.\.|(new|deleted) file mode |(old|new) mode |similarity index |rename (from|to) |Binary files |\\ No newline)/.test(
+    line,
+  );
 const isRemoved = (line: string) => line.startsWith("-") && !line.startsWith("---");
 const isAdded = (line: string) => line.startsWith("+") && !line.startsWith("+++");
 
@@ -196,6 +201,11 @@ export function sideBySide(text: string, columns: number, paint: DiffPaint): str
     const line = lines[i] as string;
     if (isFileHeader(line)) {
       out.push(paint(["bold"], line));
+      i++;
+      continue;
+    }
+    if (isGitLine(line)) {
+      out.push(paint(["dim"], line));
       i++;
       continue;
     }
@@ -254,6 +264,16 @@ export function terminalDiff(text: string, columns: number | undefined, paint: D
   // project-settings question, a write_file preview) keep their simple colours: the first live
   // run of 0264 showed the settings question twice, side by side, with line numbers.
   if (hunkCount(text) === 0) return plainColours(text, paint);
+  // Lines above the diff (the review of a command: the command, the files, a warning) are no diff:
+  // in two columns they would show twice, cut in half.
+  const lines = text.split("\n");
+  const start = lines.findIndex(
+    (line) => line.startsWith("diff --git ") || line.startsWith("--- "),
+  );
+  if (start > 0) {
+    const above = plainColours(lines.slice(0, start).join("\n"), paint);
+    return `${above}\n${terminalDiff(lines.slice(start).join("\n"), columns, paint)}`;
+  }
   return columns !== undefined && columns >= SIDE_BY_SIDE_COLUMNS
     ? sideBySide(text, columns, paint)
     : unifiedDiff(text, paint);

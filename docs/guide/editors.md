@@ -37,7 +37,8 @@ shows.
 - Build and plan modes are in the editor's mode menu; custom commands and skills are in its `/` menu.
   `/undo`, `/redo`, `/diff` and `/compact` work in the editor too; the other built-in chat commands
   are only in the terminal in this version. After a plan-mode turn, the editor asks whether to
-  build the plan, as the terminal does.
+  build the plan, as the terminal does. After a command that changed project files, the editor shows
+  the diff and asks whether to keep the changes (0.24).
 - Garuda reads and writes files and runs commands itself; it does not use the editor's file or
   terminal access, so it reads the saved file, not an unsaved buffer. It does not start MCP servers
   that the editor sends (its own `~/.garuda/mcp.json` and the project's work as usual).

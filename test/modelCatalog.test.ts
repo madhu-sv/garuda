@@ -10,7 +10,7 @@ import {
   mergedModels,
   saveCatalog,
 } from "../src/model/catalog.js";
-import { aliasModel, costOf, lookupModel } from "../src/model/pricing.js";
+import { aliasModel, costOf, lookupModel, RECOMMENDED_MODEL } from "../src/model/pricing.js";
 import type { Usage } from "../src/model/types.js";
 
 /** New Claude models and the account's model list (0.17). Temporary homes only. */
@@ -35,7 +35,7 @@ describe("the October 2026 models", () => {
     // The older Sonnet 5 keeps its own price (longest prefix wins).
     expect(lookupModel("claude-sonnet-5").price?.input).toBe(2);
     expect(lookupModel("claude-sonnet-5").price?.cacheRead).toBe(0.2);
-    expect(aliasModel("sonnet")).toBe("claude-sonnet-5-5");
+    expect(aliasModel("sonnet")).toBe("claude-sonnet-5-6");
     expect(aliasModel("haiku")).toBe("claude-haiku-5-5");
   });
 
@@ -106,7 +106,7 @@ describe("the account's model list", () => {
     expect(merged[1]?.info.price?.input).toBe(1);
     expect(merged[2]?.info.price?.input).toBe(2);
     expect(merged.some((m) => m.id === "claude-opus-5-5")).toBe(true);
-    expect(mergedModels(undefined)[0]?.id).toBe("claude-sonnet-5-5");
+    expect(mergedModels(undefined)[0]?.id).toBe("claude-sonnet-5-6");
   });
 
   it("saved under ~/.garuda/cache with 0600, and read back", async () => {
@@ -148,6 +148,58 @@ describe("the account's model list", () => {
     expect(models[0]?.description).toContain("price unknown");
     expect(models[1]?.description).toBe("$2 in, $10 out per million tokens");
     expect(JSON.parse(readFileSync(catalogPath(h), "utf8")).models).toHaveLength(2);
+  });
+});
+
+describe("the December 2026 models (0.24)", () => {
+  it("have their own prices, not those of the older 5-series; aliases name them", () => {
+    expect(lookupModel("claude-sonnet-5-6").price).toEqual({
+      input: 2,
+      output: 10,
+      cacheRead: 0.1,
+      cacheWrite: 2.5,
+    });
+    expect(lookupModel("claude-opus-5-6").price).toMatchObject({ input: 4, cacheRead: 0.2 });
+    expect(lookupModel("claude-fable-5-2").price).toMatchObject({ input: 8, cacheRead: 0.2 });
+    expect(lookupModel("claude-sonnet-5-6").thinking?.mode).toBe("always");
+    expect(aliasModel("opus")).toBe("claude-opus-5-6");
+    expect(aliasModel("fable")).toBe("claude-fable-5-2");
+  });
+
+  /** The model choices of `garuda setup` when the account lists `ids`. */
+  async function setupChoices(ids: string[]) {
+    const answers: unknown[] = ["anthropic", ids[0], false];
+    const choices: { value: string; description?: string }[][] = [];
+    const io: SetupIO = {
+      interactive: true,
+      select: async <T>(_m: string, list: Choice<T>[]) => {
+        choices.push(list as unknown as { value: string; description?: string }[]);
+        return answers.shift() as T;
+      },
+      input: async () => answers.shift() as string,
+      secret: async () => answers.shift() as string,
+      confirm: async () => answers.shift() as boolean,
+      print: () => {},
+    };
+    const fetcher = (async () =>
+      new Response(JSON.stringify(page(ids.map((id) => ({ id })))), {
+        status: 200,
+      })) as unknown as typeof fetch;
+    const env = { ANTHROPIC_API_KEY: "sk-env" };
+    expect(await setupCommand({}, { io, home: home(), env, fetch: fetcher })).toBe(0);
+    return choices[1] ?? [];
+  }
+
+  it("setup offers the recommended model first", async () => {
+    const [first] = await setupChoices(["claude-opus-5-6", RECOMMENDED_MODEL]);
+    expect(first?.value).toBe("claude-sonnet-5-6");
+    expect(first?.description).toBe("recommended; $2 in, $10 out per million tokens");
+  });
+
+  it("setup does not recommend a model that the account does not have", async () => {
+    const list = await setupChoices(["claude-opus-5-5"]);
+    expect(list[0]?.value).toBe("claude-opus-5-5");
+    expect(list.some((m) => m.description?.includes("recommended"))).toBe(false);
   });
 });
 

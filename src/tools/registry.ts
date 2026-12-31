@@ -3,6 +3,7 @@ import { AuditWriteError } from "../audit/logger.js";
 import type { ToolSpec, ToolUseBlock } from "../model/types.js";
 import type { CallInfo } from "../permissions/types.js";
 import { capResult, LIMITS } from "./limits.js";
+import { MCP_CALL, resolveMcpCall } from "./mcpOnDemand.js";
 
 export { capResult } from "./limits.js";
 
@@ -16,14 +17,29 @@ import {
 
 export class ToolRegistry implements ToolRunner {
   private readonly tools = new Map<string, AnyTool>();
+  /** MCP tools that the model finds with mcp_find: they can run, but they are not in `specs`. */
+  private readonly onDemand = new Set<string>();
 
   constructor(tools: readonly AnyTool[] = []) {
     for (const tool of tools) this.register(tool);
   }
 
-  register(tool: AnyTool): void {
+  register(tool: AnyTool, options: { onDemand?: boolean } = {}): void {
     if (this.tools.has(tool.name)) throw new Error(`Tool "${tool.name}" is already registered.`);
     this.tools.set(tool.name, tool);
+    if (options.onDemand === true) this.onDemand.add(tool.name);
+  }
+
+  /** Every tool that can run, also those on demand, sorted by name. */
+  names(): string[] {
+    return [...this.tools.keys()].sort((a, b) => a.localeCompare(b));
+  }
+
+  /** An `mcp_call` as the call of the tool it names; any other call, or a wrong one, as it is. */
+  resolve(call: ToolUseBlock): ToolUseBlock {
+    if (call.name !== MCP_CALL) return call;
+    const resolved = resolveMcpCall(call, (name) => this.tools.get(name));
+    return "call" in resolved ? resolved.call : call;
   }
 
   /** Remove a tool (0.14: `/search off` takes web_search away for the session). */
@@ -55,6 +71,7 @@ export class ToolRegistry implements ToolRunner {
    */
   specs(): ToolSpec[] {
     return [...this.tools.values()]
+      .filter((tool) => !this.onDemand.has(tool.name))
       .sort((a, b) => a.name.localeCompare(b.name))
       .map((tool) => ({
         name: tool.name,
@@ -77,7 +94,14 @@ export class ToolRegistry implements ToolRunner {
     return { ...outcome, content: capResult(outcome.content, max) };
   }
 
-  private async executeUnbounded(call: ToolUseBlock, context: ToolContext): Promise<ToolOutcome> {
+  private async executeUnbounded(asked: ToolUseBlock, context: ToolContext): Promise<ToolOutcome> {
+    // First of all: from here on, every check sees the real tool and its input.
+    let call = asked;
+    if (asked.name === MCP_CALL) {
+      const resolved = resolveMcpCall(asked, (name) => this.tools.get(name));
+      if ("error" in resolved) return { content: resolved.error, isError: true };
+      call = resolved.call;
+    }
     const tool = this.tools.get(call.name);
     if (tool === undefined) {
       return { content: `Error: unknown tool "${call.name}".`, isError: true };

@@ -66,6 +66,16 @@ function check(error: unknown, depth: number): boolean {
   return Array.isArray(e.errors) && e.errors.some((inner) => check(inner, depth + 1));
 }
 
+/**
+ * The API refused a thinking block because something before it changed (0.24): the instructions,
+ * the tool list or an earlier message. The newest Claude models check this and answer 400. The docs
+ * promise only this part of the text.
+ */
+export function isBoundThinkingError(error: unknown): boolean {
+  const message = (error as { message?: unknown } | null)?.message;
+  return typeof message === "string" && message.includes("bound to a different conversation");
+}
+
 /** A short reason for the user, for example "terminated" or "ECONNRESET". */
 export function errorReason(error: unknown): string {
   const e = error as { code?: unknown; message?: unknown; cause?: { code?: unknown } };

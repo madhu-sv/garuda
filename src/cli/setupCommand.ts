@@ -13,7 +13,7 @@ import {
   readCredentials,
   writeCredentials,
 } from "../model/credentials.js";
-import type { Price } from "../model/pricing.js";
+import { type Price, RECOMMENDED_MODEL } from "../model/pricing.js";
 import {
   BUILTIN_PROVIDERS,
   chooseModel,
@@ -248,12 +248,19 @@ async function pickModel(
     // The account's models (0.17): with a key, the Models API's list, saved for /models; without
     // one, the list that an earlier setup saved. Prices always come from Garuda's own table.
     let catalog = await loadCatalog(account.home);
+    let fresh: Catalog | undefined;
     if (account.key !== undefined) {
-      catalog = (await refreshCatalog(io, account, fetcher)) ?? catalog;
+      fresh = await refreshCatalog(io, account, fetcher);
+      catalog = fresh ?? catalog;
     }
+    // The recommended model is first, so Enter takes it (0.24); not when the account has no such model.
+    const recommend = fresh === undefined || fresh.models.some((m) => m.id === RECOMMENDED_MODEL);
     for (const { id, info, known } of mergedModels(catalog)) {
-      listed.push(id);
-      notes.set(id, known && info.price !== undefined ? priceNote(info.price) : UNKNOWN_PRICE);
+      const note = known && info.price !== undefined ? priceNote(info.price) : UNKNOWN_PRICE;
+      const first = recommend && id === RECOMMENDED_MODEL;
+      if (first) listed.unshift(id);
+      else listed.push(id);
+      notes.set(id, first ? `recommended; ${note}` : note);
     }
   } else if (def.local === true && def.baseUrl !== undefined) {
     listed = await localModels(def.baseUrl, fetcher);

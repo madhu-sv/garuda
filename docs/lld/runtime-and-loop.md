@@ -251,6 +251,8 @@ In 0.14, the core agent loop and runtime coordinators were decomposed into cohes
   - `undoCoordinator.ts` (`UndoCoordinator`): Git-backed filesystem snapshotting before turns, `/undo`, `/redo`, and `/diff`.
   - `offer.ts` (`Offer`, `Asker`, `askerFromApprover`): the core's questions, shown by any front end through its approver (goals step 2a).
   - `handoff.ts` (`PLAN_BUILD_OFFER`, `planHandoff`, `BUILD_PROMPT`): "Build this plan?" after a plan-mode turn, for the terminal and ACP.
+  - MCP tools on demand: `src/tools/mcpOnDemand.ts` (`mcp_find`, `mcp_call`), see [mcp-on-demand.md](mcp-on-demand.md).
+  - `commandReview.ts` (`CommandReview`, `reviewOffer`): review mode. The bash tool runs the model's command through `ToolContext.review`; files that changed go to the user as an offer (docs/lld/bounded-changes.md).
   - `coreCommands.ts` (`runCoreCommand`, `CoreCommandResult`, `diffSummary`): `/undo`, `/redo`, `/diff` and `/compact` as data, for the terminal and ACP.
   - `text.ts` (`formatTokens`): short token counts for the core's messages.
 

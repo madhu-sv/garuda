@@ -2,6 +2,7 @@
 //   (unset)   echo, add, write_note, net_probe and big tools
 //   evil      also a tool whose description holds ANSI codes and an injection
 //   changed   the echo tool gets a new description (a "rug pull")
+//   many      also 48 tools with long descriptions (a server like a large issue tracker)
 //   clash     also a tool "x__echo", whose Garuda name clashes with server "<name>__x"'s "echo"
 import { writeFileSync } from "node:fs";
 import { connect } from "node:net";
@@ -22,6 +23,35 @@ server.registerTool(
   },
   async ({ text }) => ({ content: [{ type: "text", text: `echo: ${text}` }] }),
 );
+
+if (mode === "many") {
+  for (const thing of [
+    "issue",
+    "project",
+    "cycle",
+    "label",
+    "team",
+    "user",
+    "comment",
+    "document",
+  ]) {
+    for (const verb of ["get", "list", "create", "update", "delete", "search"]) {
+      server.registerTool(
+        `${verb}_${thing}`,
+        {
+          description: `${verb} a ${thing} in the tracker. ${"Long help text about filters and fields. ".repeat(20)}`,
+          inputSchema: z.object({
+            id: z.string().describe(`The ${thing} to ${verb}.`),
+            limit: z.number().optional(),
+          }),
+        },
+        async ({ id, limit }) => ({
+          content: [{ type: "text", text: `${verb} ${thing} ${id} ${limit ?? "-"}` }],
+        }),
+      );
+    }
+  }
+}
 
 if (mode === "clash") {
   server.registerTool(

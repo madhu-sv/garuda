@@ -200,6 +200,8 @@ function createRuntime(
     approver: input.approver,
     store: new FileSessionStore(input.root),
     undo: {},
+    // The editor can ask, so the user reviews what a command changed (review mode).
+    review: {},
     skills: {},
     languages: {},
     // The editor cannot answer a question before session/new returns: only project settings that

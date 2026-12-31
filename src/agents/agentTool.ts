@@ -68,9 +68,9 @@ export interface AgentOutput {
 /** The tool names an agent gets from the main registry. */
 export function agentTools(agent: CustomAgent, registry: ToolRegistry): string[] {
   const wanted = agent.tools ?? READ_ONLY_AGENT_TOOLS;
+  // Also MCP tools on demand: an agent that names them gets their definitions.
   return registry
-    .specs()
-    .map((s) => s.name)
+    .names()
     .filter((name) => !NEVER.has(name))
     .filter((name) => wanted.some((entry) => toolMatches(name, entry)))
     .filter((name) => !agent.disallowed.some((entry) => toolMatches(name, entry)));

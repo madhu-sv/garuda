@@ -33,6 +33,9 @@ The review also found five smaller gaps:
 | T9 | One token budget for the parent, its children, retries, compaction and the final answer. | On (same limits; children can no longer spend past them). | `src/loop/`, `src/agents/` |
 | T10 | Java and Python references marked approximate; precision and recall measured. | On (labels only). | `src/knowledge/`, `src/tools/codeTools.ts` |
 
+Since 0.24, T5 has a second mode, review, which is on in the chat and in editors (see
+[As built: review mode](#as-built-review-mode)).
+
 The rule "a feature without a measured gain is off by default" applies to T5, T7 and the T8
 checkpoint. T6, T9 and T10 correct what an existing feature promises, so they are on.
 
@@ -242,16 +245,46 @@ marked a command.
 two (Garuda and picocli); the count of questions is an upper bound, because a marked command can
 leave the files as they were. The cost on APFS is not measured.
 
-**Before it can be the default** (proposed, not decided):
+**Decision: not staged, but a review after the command** (user, 2026-12-22). Staged mode cannot be the
+default. By decision Q1, only files that git tracks leave the staging copy. So a `git commit`, an
+install (`node_modules`) or a build (`dist`) succeeded in the copy, asked nothing, and never reached
+the project, and the model said "committed". The eval tasks never commit or install, so the count
+above could not show it; a test did.
 
-1. `"mode": "auto"`: staged in the chat and in editors when the copy is a clone or a reflink, else
-   direct, with a notice. Today a failed copy stops the session, which is right for a user who
-   asked for staged mode and wrong for a default. `-p` and jobs stay direct: nobody can answer.
-2. A third answer, "Apply for this session", as edits have. Edits allowed for the session also
-   apply a command's changes.
-3. Known build folders (`.build/`, `.gradle/`, `target/`, `__pycache__/` …) count as ignored when the
-   project's `.gitignore` does not name them.
-4. Background daemons are off in staged mode. A session that needs one must be able to say so.
+### As built: review mode
+
+- **Setting.** `"commands": { "mode": "direct" | "review" | "staged" }`. The default is review where the
+  front end passes `RuntimeOptions.review` (the chat with a terminal, ACP), else direct. A job, a write
+  scope or no OS sandbox: no review. A project's own `"direct"` needs consent
+  (`SettingsRisk.commandsDirect`): it turns a question off.
+- **Place.** `CommandReview` (`src/app/commandReview.ts`) goes to the bash tool through
+  `ToolContext.review`, also for subagents. It is not an executor, so hooks, formatters, a job's checks
+  and the user's `!` commands stay as they were.
+- **Steps.** A snapshot, the command in the project, a second snapshot (the store of `/undo`, an object of
+  its own, so it also works with undo off). Changes go to the user as the offer `command.review`: Keep,
+  Keep for the session, Put back. The last one is the safe one, as in every offer.
+- **No question** when nothing changed; when every path is allowed for edits
+  (`PermissionEngine.editRule`); for untracked build output. `build`, `dist`, `target` and `coverage` count
+  as output only in a git repository that tracks nothing there: with no repository they could be sources.
+- **Put back** (`SnapshotStore.putBack`): only the listed paths, all or nothing. A path that changed again
+  since the command stops it, so the user's own edit during the question is never lost. git HEAD does
+  not move; the question and the note say so.
+- **A stop** (Ctrl-C) during the command or at the question is no answer: the files stay, nothing goes to
+  the audit log, `/undo` takes them back.
+- **Off for the session**, with a notice: more than 50 000 files, a git error, or a list over 3 s.
+- **Audit.** The answer is a `command_review` line.
+- **The model** reads in the system prompt that a command may change files and is reviewed, and that
+  edit_file is better for its own edits; in the result it reads what the user chose. The first text
+  said "not with bash": in the live test the model then refused a `sed` that the user asked for. With `-p`, jobs and evals the prompt is unchanged, so
+  the eval baselines stay valid.
+- **Staged mode** now tells the user and the model when a commit or a branch change stayed in the copy.
+
+**Threat model.** Review is consent after the fact. Between the write and the answer another program can
+read the change. A command can also hide a change where the review does not look: ignored files (as in
+`/undo`), a submodule, a background process. Staged mode stays the choice for a repository that you
+do not trust.
+
+**Not measured:** the time on APFS, and how often people choose "for the session".
 
 ## T6: job write scopes (done, 0189, 0190)
 

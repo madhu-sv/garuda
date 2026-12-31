@@ -148,4 +148,23 @@ describe("the system prompt in staged mode", () => {
     expect(on).toContain("Staged mode: commands run in a copy of the project.");
     expect(off).not.toContain("Staged mode");
   });
+
+  it("a commit in the staging copy is named: the user and the model hear that the project lacks it", async () => {
+    const { root, staged, host } = await setup();
+    const notices: string[] = [];
+    const ask = async () => "once" as const;
+    const executor = new StagingExecutor(host, staged, ask, "move", (t) => notices.push(t));
+    const id = "git -c user.name=t -c user.email=t@t";
+    const commit = await executor.run(
+      `git init -q && git add -A && ${id} commit -qm first`,
+      policy(root),
+    );
+    expect(commit.staged?.note).toContain("only in the staging copy, not in the project");
+    expect(notices).toHaveLength(1);
+    // Control: a command that leaves git as it is.
+    const plain = await executor.run("git log --oneline", policy(root));
+    expect(plain.staged).toBeUndefined();
+    expect(notices).toHaveLength(1);
+    await staged.remove();
+  });
 });

@@ -7,7 +7,7 @@ Claude, OpenAI-compatible providers, local models, prices and context windows.
 `-m` (or `GARUDA_MODEL`) takes a Claude model id, or `<provider>/<model>` for other providers:
 
 ```sh
-g -m claude-sonnet-5                 # Anthropic (ANTHROPIC_API_KEY)
+g -m claude-sonnet-5-6               # Anthropic (ANTHROPIC_API_KEY)
 g -m ollama/qwen3-coder:30b          # Ollama on this machine
 g -m lmstudio/<model>                # LM Studio (also: llamacpp/…, vllm/…)
 g -m openrouter/qwen/qwen3-coder     # OpenRouter (OPENROUTER_API_KEY)
@@ -27,7 +27,9 @@ Set the context window, price and output limit per model, and add providers, in 
 - Only this file in your home folder can define providers; a project cannot send your code elsewhere.
   Keys come from environment variables. Plain http works only to this machine (or with
   `"allowInsecureHttp": true`).
-- `"default"` is the model when neither `--model` nor `GARUDA_MODEL` names one.
+- `"default"` is the model when neither `--model` nor `GARUDA_MODEL` names one. `garuda setup` writes
+  it, and offers Claude Sonnet 5.6 first (0.24). An update of Garuda does not change your default: run
+  `garuda setup` again, or edit this line.
 - Some small models write a tool call as JSON text. When the whole reply is such a call to a known
   tool, Garuda runs it as a real call, with the usual approvals. For a model that also writes
   sentences around the call (for example `qwen2.5-coder:7b`), set `"textToolCalls": "lines"` for that

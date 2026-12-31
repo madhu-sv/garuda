@@ -1,4 +1,4 @@
-import { errorReason, isTransientModelError } from "../model/errors.js";
+import { errorReason, isBoundThinkingError, isTransientModelError } from "../model/errors.js";
 import { totalTokens } from "../model/pricing.js";
 import type { AttemptMeter, ModelClient, ModelRequest, ModelResponse } from "../model/types.js";
 import { type Budget, BudgetExhausted, CallMeter } from "./budget.js";
@@ -44,7 +44,9 @@ export async function callModelWithRetry(
       }
       return response;
     } catch (error) {
-      meter?.failed();
+      // A refused request (400) used no tokens: its reservation goes back.
+      if (isBoundThinkingError(error)) meter?.done(0);
+      else meter?.failed();
       if (error instanceof BudgetExhausted) throw error;
       if (signal.aborted || attempt >= delays.length || !isTransientModelError(error)) throw error;
       const delayMs = delays[attempt] ?? 1_000;
