@@ -98,6 +98,8 @@ jobs:
             echo "The tag ${GITHUB_REF_NAME} does not match package.json version ${version}." >&2
             exit 1
           fi
+      - name: The README's demo is not old
+        run: node scripts/after-release.mjs --check
       - name: npm supports trusted publishing
         run: |
           npm --version

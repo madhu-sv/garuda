@@ -61,9 +61,12 @@ sequenceDiagram
 - Limits: 30 s for the whole fetch; 5 MB declared, and 5 MB counted after decompression (stops gzip bombs).
 - Status other than 2xx: error. Content types: `text/html`, `text/plain`, `text/markdown`, `text/csv`,
   `text/xml`, JSON, XML, XHTML, RSS, Atom (or none). Others: error.
-- HTML: remove comments and `script`, `style`, `noscript`, `template`, `iframe`, `svg`, `canvas`, `nav`,
-  `footer`, `aside`, `form`, `button`, `select`, `object`, `embed`; then node-html-markdown (loaded with
-  `import()`). The title is taken from `<title>` with entities decoded; in the output header it is
+- HTML (`markdown.ts`): turndown (loaded with `import()`) parses the page and leaves out comments and
+  `script`, `style`, `noscript`, `template`, `iframe`, `svg`, `canvas`, `nav`, `footer`, `aside`, `form`,
+  `button`, `select`, `object`, `embed`. Garuda adds rules for tables (a table around another table is a
+  layout, so its cells are blocks), compact lists, and pictures (`data:` ones go). The conversion is
+  synchronous and the page is hostile input, so it runs under `node:vm`'s `timeout`: after 10 s V8 stops
+  it and the tool gives an error (since 0.24.0). The `vm` is there for the limit, not as a sandbox. The title is taken from `<title>` with entities decoded; in the output header it is
   cleaned and tag-neutralized (0.14, review), so a title holding `</web_result>` cannot fake the
   boundary.
 

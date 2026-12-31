@@ -170,3 +170,21 @@ After 0.22.0 (Dependabot, #94 and #89), all minor or patch versions:
   not reach it. An `npm install` still gets the old version, as for `css-what` above.
 - 2026-12-30: `es-toolkit` 1.52.0 → 1.54.0, a lockfile refresh, for GHSA-mc5p-3gj7-h877 (high): its
   `template` runs options as code. `ink` imports only `throttle`. An `npm install` gets the fixed version.
+
+## After 0.24.0: `web_fetch`'s converter
+
+`node-html-markdown` is out, and `turndown` 7.2.5 is in, with one dependency of its own
+(`@mixmark-io/domino` 2.3.0). Two reasons:
+
+- The overrides above did not reach npm users: `npm audit` showed them 6 packages with advisories (2
+  high), and `npm audit fix --force` offered Garuda 0.0.1, the placeholder. Now an `npm install` has
+  none, and the `css-what` and `domutils` overrides are gone, because nothing here uses those packages.
+- A page could freeze Garuda. 24 KB of nested `<b>` kept `node-html-markdown` busy for 94 seconds, and
+  5,000 nested `<div>` overflowed its stack. Garuda's own patterns, which cut out scripts and
+  navigation, took time that grew with the square of the page's size. The conversion is synchronous, so
+  Esc did not help. Turndown works on a parsed document, which also does the cutting. Some input is slow
+  in any HTML parser (50,000 different `<font>` tags), so V8 stops the conversion after 10 seconds
+  (`node:vm`'s `timeout`), and the model gets an error.
+
+The output is about a fifth shorter on Garuda's own 75 site pages, mostly because table columns are not
+padded.

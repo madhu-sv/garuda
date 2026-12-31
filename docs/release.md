@@ -16,7 +16,8 @@ command is `garuda`. Homebrew installs the same npm package through the tap
 
 0. Check the Node table and the audit: `node scripts/check-node.mjs` and `pnpm audit --prod`
    pass, and no Node.js security release is due with versions newer than `src/nodeFloor.ts`
-   (see [security-deps.md](security-deps.md)).
+   (see [security-deps.md](security-deps.md)). `node scripts/after-release.mjs --check` passes: the
+   demo shows the last release line. The release workflow runs it too.
 1. Set the version in `package.json` and `src/version.ts` (a test checks that they match), add the
    release notes, and merge to `main`. The README, `docs/guide/status.md`, `SECURITY.md` and the
    homepage name the version too: `test/releaseDocs.test.ts` fails when one is old. Then read the
@@ -37,10 +38,17 @@ command is `garuda`. Homebrew installs the same npm package through the tap
    version at 13:16: for those minutes `npm view @garuda-agent/garuda@<version>` answers 404 and
    `latest` does not move. That is a delay, not a failure; publish nothing by hand.
 5. Check the package: `npm pack @garuda-agent/garuda@<version>`; its gitHead is the merge commit,
-   and it holds `native/bin/garuda-reap`. Its sha256 goes into the formula.
-6. Update the Homebrew formula (below).
-7. Record the README's demo again (`python3 docs/demo/record.py`), so it shows the new version: see
-   [docs/demo/README.md](demo/README.md).
+   and it holds `native/bin/garuda-reap`.
+6. On an updated `main`, on a Mac with asciinema and agg:
+
+   ```sh
+   node scripts/after-release.mjs
+   ```
+
+   It checks that npm's package comes from the tag, writes the hash into the Homebrew formula, and
+   records the README's demo again, so the GIF shows the new version (see
+   [docs/demo/README.md](demo/README.md)). Watch the GIF, commit both in one pull request, and copy
+   the formula to the tap (the script prints the commands).
 
 ### A hotfix (0.23.1)
 

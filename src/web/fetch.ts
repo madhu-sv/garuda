@@ -3,8 +3,8 @@ import { request as httpRequest, type IncomingMessage } from "node:http";
 import { request as httpsRequest } from "node:https";
 import type { LookupFunction } from "node:net";
 import { createBrotliDecompress, createGunzip, createInflate } from "node:zlib";
-import type { NodeHtmlMarkdown } from "node-html-markdown";
 import { checkAddress, isIpLiteral, isLoopbackHost } from "../net/address.js";
+import { ConversionTimeout, htmlToMarkdown } from "./markdown.js";
 
 /**
  * Fetch one web page as text for the model (0.2). Security:
@@ -123,30 +123,22 @@ export async function fetchPage(raw: string, options: FetchOptions): Promise<Pag
       text = new TextDecoder("utf-8").decode(body);
     }
     if (isHtml) {
-      const title = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(text)?.[1]?.trim();
-      return {
-        url: url.toString(),
-        status,
-        contentType: mime,
-        ...(title ? { title: decodeEntities(title) } : {}),
-        text: await htmlToMarkdown(text),
-      };
+      try {
+        const { title, markdown } = await htmlToMarkdown(text);
+        return {
+          url: url.toString(),
+          status,
+          contentType: mime,
+          ...(title ? { title: decodeEntities(title) } : {}),
+          text: markdown,
+        };
+      } catch (error) {
+        if (error instanceof ConversionTimeout) throw new FetchError(error.message);
+        throw error;
+      }
     }
     return { url: url.toString(), status, contentType: mime || "text/plain", text };
   }
-}
-
-let markdown: NodeHtmlMarkdown | undefined;
-const DROP =
-  /<(script|style|noscript|template|iframe|svg|canvas|nav|footer|aside|form|button|select|object|embed)\b[\s\S]*?<\/\1\s*>/gi;
-
-/** HTML to Markdown. The converter loads on first use, not at startup (N3). */
-export async function htmlToMarkdown(html: string): Promise<string> {
-  if (markdown === undefined) {
-    const { NodeHtmlMarkdown } = await import("node-html-markdown");
-    markdown = new NodeHtmlMarkdown({ keepDataImages: false, maxConsecutiveNewlines: 2 });
-  }
-  return markdown.translate(html.replace(/<!--[\s\S]*?-->/g, "").replace(DROP, "")).trim();
 }
 
 /** Decode the entities that appear in page titles: named basics and numeric (&#8212; &#x2014;). */

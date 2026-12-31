@@ -15,7 +15,7 @@ import {
   isUnusualUrl,
   pageText,
 } from "../src/tools/webFetch.js";
-import { checkUrl, decodeEntities, fetchPage, htmlToMarkdown } from "../src/web/fetch.js";
+import { checkUrl, decodeEntities, fetchPage } from "../src/web/fetch.js";
 import { toolContext } from "./helpers.js";
 
 let server: Server;
@@ -129,7 +129,6 @@ describe("fetching pages", () => {
     expect(page.text).toContain("`x`");
     expect(page.text).not.toContain("steal");
     expect(page.text).not.toContain("menu");
-    expect(await htmlToMarkdown("<p>a</p><!-- hidden -->")).toBe("a");
     expect(decodeEntities("pathlib &#8212; Python &#x2014; &amp; &bogus;")).toBe(
       "pathlib — Python — & &bogus;",
     );
