@@ -98,9 +98,11 @@ sign-in; in the others, run `garuda setup` in a terminal first.
   counts as "Deny". Each tool call that the stop ended shows as failed, with a line such as
   "Garuda: $ sleep 60 cancelled."
 - **Modes**: Build and Plan, in the editor's mode menu. In Plan, Garuda reads and plans; it makes no
-  edits and asks no questions.
-- **Commands**: your custom commands and skills are in the editor's `/` menu. The terminal's own
-  commands (`/undo`, `/diff`, `/compact` …) are not available in editors yet.
+  edits. After a plan, the editor asks "Build this plan?" (0.24).
+- **What commands change** (0.24): after a command in the sandbox that changed project files, the
+  editor shows the diff, and you keep the changes or put the files back.
+- **Commands**: your custom commands and skills are in the editor's `/` menu. `/undo`, `/redo`, `/diff`
+  and `/compact` work too (0.24); most of the terminal's other commands do not yet.
 - **Notices** from Garuda (for example "no OS sandbox") appear as message lines that start with
   "Garuda:".
 

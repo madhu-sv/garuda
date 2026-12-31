@@ -239,7 +239,7 @@ secret files), the Java check refuses a `.mvn` folder, and pytest reads only `py
 ```sh
 garuda eval --from-git          # once: the repo suite from your history
 garuda advise                   # Haiku 5.5 and Sonnet 5.6, 2 runs a task, at most $2
-garuda advise --models claude-sonnet-5-5,claude-opus-5-5 --repeat 3 --max-cost 10
+garuda advise --models claude-sonnet-5-6,claude-opus-5-6 --repeat 3 --max-cost 10
 ```
 
 It shows the plan and a cost guess and asks first. Then it runs the suite on each model, compares

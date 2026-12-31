@@ -18,7 +18,10 @@ command is `garuda`. Homebrew installs the same npm package through the tap
    pass, and no Node.js security release is due with versions newer than `src/nodeFloor.ts`
    (see [security-deps.md](security-deps.md)).
 1. Set the version in `package.json` and `src/version.ts` (a test checks that they match), add the
-   release notes, and merge to `main`.
+   release notes, and merge to `main`. The README, `docs/guide/status.md`, `SECURITY.md` and the
+   homepage name the version too: `test/releaseDocs.test.ts` fails when one is old. Then read the
+   pages that describe what changed, also the site's own (`site/src/content/docs/docs/*.md`:
+   index, quick start, security, editors); no test can check those.
 2. Tag the merge commit and push the tag:
 
    ```sh

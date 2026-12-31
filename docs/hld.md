@@ -266,6 +266,8 @@ name for MCP servers (`mcp__github__*`).
 
 The executor is Seatbelt on macOS, bubblewrap on Linux, or the host when neither works (`auto`).
 
+Review of what commands change (0.24, see [lld/bounded-changes.md](lld/bounded-changes.md)): in the chat and in editors, after a sandboxed command that changed project files, the user sees the diff and keeps the changes or puts the files back. `-p`, jobs and evals do not ask.
+
 Staged commands (0.17, opt-in, see [lld/bounded-changes.md](lld/bounded-changes.md)): with `"commands": { "mode": "staged" }`, a sandboxed command (bash, also a hook) runs in a staging copy of the project (`StagingExecutor` wraps the OS executor); when it changed files that git does not ignore, the user applies or discards them. No staging copy: the session does not start. The strict profile (0.17, done; opt-in) requires the OS sandbox: no host fallback and no `outside_sandbox`. A job's commands and edits write only in its approved paths (0.17, done: job write scopes).
 
 Network allowlist (0.13). With `network.allow` in the settings, the runtime starts a local proxy
@@ -391,7 +393,7 @@ hunk (a cut preview has no `h`). Tests check the file on disk (`test/hunkApprova
 
 | Extension | Configured in | Adds |
 | --- | --- | --- |
-| MCP servers (stdio) | `~/.garuda/mcp.json`, `.garuda/mcp.json` | Tools named `mcp__<server>__<tool>`. |
+| MCP servers (stdio) | `~/.garuda/mcp.json`, `.garuda/mcp.json` | Tools named `mcp__<server>__<tool>`. Large lists load on demand through `mcp_find` and `mcp_call` (0.24, see [lld/mcp-on-demand.md](lld/mcp-on-demand.md)). |
 | Hooks | `~/.garuda/hooks.json`, `.garuda/hooks.json` | Checks before calls, feedback after calls. |
 | Web fetch | `.garuda/settings.json` (`web`) | The `web_fetch` tool. |
 | Web search (0.5) | `~/.garuda/search.json` or `BRAVE_API_KEY` / `TAVILY_API_KEY` (user only) | The `web_search` tool; with a `claude` section, Claude's search (0.6). |

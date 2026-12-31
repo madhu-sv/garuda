@@ -12,7 +12,8 @@ Garuda is built safety first:
 - **Commands run in an OS sandbox.** Seatbelt on macOS, bubblewrap on Linux. They write only in the
   project, the temp folders and the package caches, and they have no network unless you open it.
 - **Edits ask first.** An edit shows its diff. You allow it once, for the session, or not at all.
-  Commands in the sandbox run with no question, inside its limits; a command outside the sandbox
+  Commands in the sandbox run with no question, inside its limits. When one changes project files,
+  the chat and editors show the diff, and you keep the changes or put the files back. A command outside the sandbox
   asks, unless one of your allow rules covers it. `/undo` restores the files in its snapshot
   (ignored files, such as build output, are not in it).
 - **Your rules decide.** Deny rules always win. A team policy sets limits that a project cannot

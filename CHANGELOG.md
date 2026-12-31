@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Docs: `SECURITY.md` names 0.24.x as the supported version (it still said 0.18.x). The site's quick
+  start, security and editor pages describe the review of what commands change, and the editor
+  commands of 0.24.0. A test now fails when the README, the status page, `SECURITY.md` or the homepage
+  names an old version.
+- The Homebrew formula in the repository names 0.24.0 and its tarball hash.
+
 ## 0.24.0 (2026-12-31)
 
 You see what a command changed, and large MCP servers cost far less. Claude Sonnet 5.6 is the
