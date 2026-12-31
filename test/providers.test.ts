@@ -195,7 +195,14 @@ describe("Chat Completions mapping", () => {
 
   it("estimates usage when the server sends none", () => {
     const response = finishResponse(
-      { text: "done", refusal: "", calls: new Map(), finish: "stop", usage: undefined },
+      {
+        text: "done",
+        refusal: "",
+        calls: new Map(),
+        places: new Map(),
+        finish: "stop",
+        usage: undefined,
+      },
       request(),
     );
     expect(response.stopReason).toBe("end_turn");

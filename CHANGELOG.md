@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.25.0 (2026-12-31)
+
+Garuda works with Google's Gemini models.
+
+- **Gemini models.** `garuda setup` offers Google (Gemini), or use `-m google/gemini-4-hydrogen` with
+  `GEMINI_API_KEY`. Prices, the 1M window, `/thinking low` to `xhigh`, parallel tool calls and MCP tools
+  work; Garuda's evals have not measured it yet. Google may use what a free key sends to improve its
+  products: use a paid key for private code. See [Gemini](docs/guide/models.md#gemini-025).
+- When Garuda cannot reach an OpenAI-compatible server, the error names the host and the reason (DNS, no
+  answer, a certificate). It said only "fetch failed".
+
 ## 0.24.1 (2026-12-31)
 
 **A security fix: update if you use `web_fetch`.** A web page could make Garuda stop responding.

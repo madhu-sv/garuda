@@ -45,11 +45,12 @@ What each release added, and the known limits of this version.
 | The Node minimums of December 2026: 22.24.0, 24.24.0 and 26.15.1 (a security fix) | Done (0.23.1) |
 | Review of what a command changed, in the chat and editors; MCP tools on demand; Sonnet 5.6 recommended, and the 5.6 thinking check; `/undo`, `/redo`, `/diff`, `/compact` and "Build this plan?" in editors | Done (0.24.0) |
 | `web_fetch`: a hostile page cannot freeze Garuda (a security fix); no `npm audit` findings for users | Done (0.24.1) |
+| Gemini models (`google/<model>`); network errors that name the host and the reason | Done (0.25.0) |
 
 The rows labelled 0.14–0.17 are branch labels, not versions: the "0.15" and "0.16" branches (code
-intelligence, language plugins) shipped in 0.14.0. The last eighteen rows are versions 0.15.0,
+intelligence, language plugins) shipped in 0.14.0. The last nineteen rows are versions 0.15.0,
 0.16.0, 0.17.0, 0.18.0, 0.18.1, 0.18.2, 0.19.0, 0.19.1, 0.20.0, 0.20.1, 0.20.2, 0.21.0, 0.21.1,
-0.22.0, 0.23.0, 0.23.1, 0.24.0 and 0.24.1.
+0.22.0, 0.23.0, 0.23.1, 0.24.0, 0.24.1 and 0.25.0.
 
 The 0.14–0.17 rows were built on stacked branches that were never released. They ship together as
 0.14.0 after the merge gate: the high findings of the branch review are fixed (policy source, audit
@@ -61,7 +62,7 @@ headings in the user guide keep the branch labels (0.14–0.17).
 Before 0.14.0, Garuda reviewed its own code with Fable 5.1, one area at a time (knowledge,
 permissions, tools, sandbox, audit, loop, agents), in plan mode. 0.14.1 adds the cli and extensions
 areas and fixes the open findings of all nine areas (see [CHANGELOG.md](../../CHANGELOG.md)). Known limits
-in 0.24.1:
+in 0.25.0:
 
 - G09: project language plugins are not loaded (no consent flow for their imports yet).
 - Reads: outside the home folder and other volumes, a command in the sandbox reads everything except
@@ -108,6 +109,8 @@ in 0.24.1:
 - Stored keys are in a file (`~/.garuda/credentials`, mode 0600, hidden from the sandbox), not in the
   OS keychain yet: a sandboxed command runs as you and could read a keychain item back, so the
   keychain waits for sandbox rules that block that. Keep the file out of backups and dotfile sync.
+- Gemini (0.25): the thinking's text does not come, cache writes are not in the cost, and Garuda's evals
+  have not measured it yet.
 - Native Windows is not supported; use WSL.
 - Evals: the held-out set has 10 tasks, and the dev suites 26 (plus Java and Python). Current models
   pass nearly all of them, so pass rates do not yet tell two agents or two prompts apart; the cost

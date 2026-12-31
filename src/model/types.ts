@@ -19,6 +19,8 @@ export interface ToolUseBlock {
   id: string;
   name: string;
   input: unknown;
+  /** Gemini's thought signature (0.25): it goes back unchanged, or the API refuses the request. */
+  signature?: string;
 }
 
 export interface ToolResultBlock {

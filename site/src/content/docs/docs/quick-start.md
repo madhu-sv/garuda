@@ -11,7 +11,7 @@ Run the setup once:
 garuda setup
 ```
 
-Pick the provider (Claude, OpenRouter, or a local server such as Ollama) and the model, and paste
+Pick the provider (Claude, Gemini, OpenRouter, or a local server such as Ollama) and the model, and paste
 the key (the input is hidden; a local model needs no key). Garuda checks the key with one free
 request, then stores the model as your default and the key in `~/.garuda/credentials`, which only
 you can read. `garuda setup --show` shows what is set.

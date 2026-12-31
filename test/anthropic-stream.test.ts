@@ -1,12 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { describe, expect, it } from "vitest";
-import {
-  AnthropicClient,
-  clientOptions,
-  STREAM_ALLOW_H2,
-  STREAM_IDLE_MS,
-  streamFetch,
-} from "../src/model/anthropic.js";
+import { AnthropicClient, clientOptions } from "../src/model/anthropic.js";
+import { STREAM_ALLOW_H2, STREAM_IDLE_MS, streamFetch } from "../src/model/streamFetch.js";
 import type { ModelEvent } from "../src/model/types.js";
 
 /** A server-sent-events body in the Messages streaming format. */

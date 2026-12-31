@@ -1,6 +1,6 @@
 import { contextSize } from "../model/pricing.js";
 import { hasServerBlocks, withoutServerBlocks } from "../model/serverTools.js";
-import { type ThinkingChoice, withoutThinking } from "../model/thinking.js";
+import { forAnotherModel, type ThinkingChoice, withoutThinking } from "../model/thinking.js";
 import type { Message } from "../model/types.js";
 import { addUsage, reportedUsage, ZERO_USAGE } from "../model/types.js";
 import type { SessionRecord, StartRecord } from "./records.js";
@@ -66,7 +66,7 @@ export function rebuildState(records: readonly SessionRecord[]): RebuiltState {
           record.type === "model" ||
           (state.start !== undefined && record.model !== state.start.model)
         ) {
-          state.messages = withoutThinking(state.messages);
+          state.messages = forAnotherModel(state.messages);
         }
         state.start = record;
         break;
@@ -204,7 +204,7 @@ export async function resumeSession(options: ResumeOptions): Promise<Session> {
   // Another model than the session's last one (0.9): thinking signatures do not carry over.
   session.messages =
     state.start !== undefined && state.start.model !== options.start.model
-      ? withoutThinking(messages)
+      ? forAnotherModel(messages)
       : messages;
   session.usage = state.usage;
   session.costUsd = state.costUsd;

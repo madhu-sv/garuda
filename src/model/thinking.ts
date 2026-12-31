@@ -38,6 +38,25 @@ export function withoutUnboundThinking(
   return [...after.slice(0, first), ...withoutThinking(after.slice(first))];
 }
 
+/**
+ * The messages for another model: no thinking blocks, and no thought signatures on tool calls
+ * (Gemini, 0.25). Both belong to the model that wrote them.
+ */
+export function forAnotherModel(messages: readonly Message[]): Message[] {
+  return withoutThinking(messages).map((message) =>
+    message.content.some((b) => b.type === "tool_use" && b.signature !== undefined)
+      ? {
+          ...message,
+          content: message.content.map((b) => {
+            if (b.type !== "tool_use") return b;
+            const { signature: _signature, ...call } = b;
+            return call;
+          }),
+        }
+      : message,
+  );
+}
+
 /** True when any message holds a thinking block. */
 export function hasThinking(messages: readonly Message[]): boolean {
   return messages.some((m) => m.content.some((b) => b.type === "thinking"));
@@ -69,7 +88,7 @@ export function thinkingRequest(
   if (caps.mode === "optional" && choice.enabled === true) request.adaptive = true;
   // Always "summarized", so data keeps coming while the model thinks; "hide" (the default) only
   // keeps the text off the screen. Thinking tokens cost the same either way.
-  if (thinks) {
+  if (thinks && caps.summaries !== false) {
     request.display = "summarized";
     if (choice.show !== true) request.hide = true;
   }
@@ -93,7 +112,7 @@ export function changeThinking(
   if (caps === undefined) {
     return {
       ok: false,
-      text: `${modelId} does not offer /thinking. It works with Claude Opus 4.6 and later and Sonnet 4.6 and later.`,
+      text: `${modelId} does not offer /thinking. It works with Claude Opus 4.6 and later, Sonnet 4.6 and later, and Gemini 3 and later.`,
     };
   }
   const next: ThinkingChoice = { ...choice };
@@ -107,6 +126,8 @@ export function changeThinking(
           };
     }
     next.enabled = word === "on";
+  } else if (word === "show" && caps.summaries === false) {
+    return { ok: false, text: `Garuda does not get the text of ${modelId}'s thinking.` };
   } else if (word === "show" || word === "hide") {
     next.show = word === "show";
   } else if (word === "default") {
@@ -139,6 +160,7 @@ export function thinkingText(
   const on = caps.mode === "always" ? "always on" : choice.enabled === true ? "on" : "off";
   const effort = choice.effort ?? "the model's default";
   // The summaries always stream (0.14); "hidden" keeps them off the screen.
+  if (caps.summaries === false) return `Thinking for ${modelId}: ${on} · effort ${effort}.`;
   const shown = choice.show === true ? "shown (dimmed; Ctrl-O shows all)" : "hidden";
   return `Thinking for ${modelId}: ${on} · effort ${effort} · text ${shown}.`;
 }

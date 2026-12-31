@@ -1,3 +1,4 @@
+import { extraContent, geminiSchema, isGemini, quotaProblem, reasoningEffort } from "./gemini.js";
 import { withoutServerBlocks } from "./serverTools.js";
 import { extractTextToolCalls, StreamHold, type TextToolCallMode } from "./textToolCalls.js";
 import type {
@@ -51,19 +52,24 @@ const MAX_RETRY_AFTER_MS = 30_000;
 export class OpenAICompatibleClient implements ModelClient {
   private readonly fetch: typeof fetch;
   private readonly delays: readonly number[];
+  private readonly gemini: boolean;
 
   constructor(private readonly options: OpenAICompatibleOptions) {
+    this.gemini = isGemini(options.baseUrl);
     this.fetch = options.fetch ?? fetch;
     this.delays = options.retryDelaysMs ?? DEFAULT_RETRY_DELAYS;
   }
 
   async *stream(request: ModelRequest, options?: StreamOptions): AsyncIterable<ModelEvent> {
     const http = await this.post(
-      toWireBody(this.options.model, request),
+      toWireBody(this.options.model, request, this.gemini),
       options?.signal,
       options?.meter,
     );
-    const mode = request.tools.length === 0 ? "off" : (this.options.textToolCalls ?? "whole");
+    const mode =
+      request.tools.length === 0
+        ? "off"
+        : (this.options.textToolCalls ?? (this.gemini ? "off" : "whole"));
     const state = newStreamState();
     // Holds back text while it can still be a tool call written as text.
     const hold = new StreamHold(mode);
@@ -80,7 +86,7 @@ export class OpenAICompatibleClient implements ModelClient {
       const shown = hold.push(applyChunk(state, chunk));
       if (shown !== "") yield { type: "text_delta", text: shown };
     }
-    const response = finishResponse(state, request, mode);
+    const response = finishResponse(state, request, mode, this.gemini);
     // Show the held text, without the parts that became tool calls.
     const held = hold.rest();
     if (held !== "") {
@@ -125,11 +131,14 @@ export class OpenAICompatibleClient implements ModelClient {
         throw new Error(
           cause === "ECONNREFUSED"
             ? `Cannot reach ${this.options.provider} at ${this.options.baseUrl}. Is the server running?`
-            : `${this.options.provider}: ${(error as Error).message}`,
+            : networkErrorText(this.options.provider, url, error),
         );
       }
       if (response.ok && response.body !== null) return response;
-      const text = (await response.text().catch(() => "")).slice(0, 500);
+      const text = httpErrorText(await response.text().catch(() => ""));
+      const quota =
+        this.gemini && response.status === 429 ? quotaProblem(this.options.model, text) : undefined;
+      if (quota !== undefined) throw new Error(`${this.options.provider}: ${shorten(quota)}`);
       if (RETRY_STATUS.has(response.status) && attempt < this.delays.length) {
         const retryAfter = Number(response.headers.get("retry-after")) * 1_000;
         const wait =
@@ -140,9 +149,8 @@ export class OpenAICompatibleClient implements ModelClient {
         meter?.retry();
         continue;
       }
-      throw new Error(
-        `${this.options.provider} answered ${response.status}: ${httpErrorText(text)}`,
-      );
+      // Cut only here: half a JSON body cannot be read.
+      throw new Error(`${this.options.provider} answered ${response.status}: ${shorten(text)}`);
     }
   }
 }
@@ -158,6 +166,8 @@ interface WireToolCall {
   id: string;
   type: "function";
   function: { name: string; arguments: string };
+  /** Gemini's thought signature (0.25). */
+  extra_content?: { google: { thought_signature: string } };
 }
 
 interface WireChunk {
@@ -169,6 +179,7 @@ interface WireChunk {
         index?: number;
         id?: string;
         function?: { name?: string; arguments?: string };
+        extra_content?: { google?: { thought_signature?: unknown } | null } | null;
       }[];
     };
     finish_reason?: string | null;
@@ -176,26 +187,36 @@ interface WireChunk {
   usage?: {
     prompt_tokens?: number;
     completion_tokens?: number;
+    total_tokens?: number;
     prompt_tokens_details?: { cached_tokens?: number } | null;
   } | null;
   error?: unknown;
 }
 
-export function toWireBody(model: string, request: ModelRequest): Record<string, unknown> {
+export function toWireBody(
+  model: string,
+  request: ModelRequest,
+  gemini = false,
+): Record<string, unknown> {
   return {
     model,
-    messages: toWireMessages(request.system, request.messages),
-    ...(request.tools.length === 0 ? {} : { tools: toWireTools(request.tools) }),
+    messages: toWireMessages(request.system, request.messages, gemini),
+    ...(request.tools.length === 0 ? {} : { tools: toWireTools(request.tools, gemini) }),
+    ...(gemini ? reasoningEffort(request.thinking?.effort) : {}),
     max_tokens: request.maxTokens,
     stream: true,
     stream_options: { include_usage: true },
   };
 }
 
-export function toWireTools(tools: readonly ToolSpec[]) {
+export function toWireTools(tools: readonly ToolSpec[], gemini = false) {
   return tools.map((tool) => ({
     type: "function" as const,
-    function: { name: tool.name, description: tool.description, parameters: tool.inputSchema },
+    function: {
+      name: tool.name,
+      description: tool.description,
+      parameters: gemini ? geminiSchema(tool.inputSchema) : tool.inputSchema,
+    },
   }));
 }
 
@@ -203,7 +224,11 @@ export function toWireTools(tools: readonly ToolSpec[]) {
  * Garuda's messages to Chat Completions messages. A user message with tool results becomes one
  * "tool" message per result (in order), then a user message with any text blocks.
  */
-export function toWireMessages(system: string, messages: readonly Message[]): WireMessage[] {
+export function toWireMessages(
+  system: string,
+  messages: readonly Message[],
+  gemini = false,
+): WireMessage[] {
   const out: WireMessage[] = [{ role: "system", content: system }];
   for (const message of messages) {
     if (message.role === "assistant") {
@@ -219,10 +244,11 @@ export function toWireMessages(system: string, messages: readonly Message[]): Wi
         ...(calls.length === 0
           ? {}
           : {
-              tool_calls: calls.map((c) => ({
+              tool_calls: calls.map((c, index) => ({
                 id: c.id,
                 type: "function" as const,
                 function: { name: c.name, arguments: JSON.stringify(c.input ?? {}) },
+                ...(gemini ? extraContent(c, index) : {}),
               })),
             }),
       });
@@ -252,13 +278,22 @@ export function toWireMessages(system: string, messages: readonly Message[]): Wi
 interface StreamState {
   text: string;
   refusal: string;
-  calls: Map<number, { id?: string; name: string; args: string }>;
+  calls: Map<number, { id?: string; name: string; args: string; signature?: string }>;
+  /** The provider's index of a call to its place in `calls`. */
+  places: Map<number, number>;
   finish: string | undefined;
   usage: WireChunk["usage"];
 }
 
 function newStreamState(): StreamState {
-  return { text: "", refusal: "", calls: new Map(), finish: undefined, usage: undefined };
+  return {
+    text: "",
+    refusal: "",
+    calls: new Map(),
+    places: new Map(),
+    finish: undefined,
+    usage: undefined,
+  };
 }
 
 /** Apply one chunk; return the new text for the live view. */
@@ -271,11 +306,22 @@ export function applyChunk(state: StreamState, chunk: WireChunk): string {
   if (delta.refusal) state.refusal += delta.refusal;
   for (const [position, call] of (delta.tool_calls ?? []).entries()) {
     const index = call.index ?? position;
-    const entry = state.calls.get(index) ?? { name: "", args: "" };
+    // Gemini sends parallel calls in chunks of their own with no index, or all with index 0: a new
+    // id is a new call (0.25). Before, two calls became one with both names.
+    let place = state.places.get(index) ?? index;
+    const open = state.calls.get(place);
+    if (call.id && open?.id !== undefined && open.id !== call.id) {
+      const known = [...state.calls].find(([, c]) => c.id === call.id)?.[0];
+      place = known ?? Math.max(...state.calls.keys()) + 1;
+    }
+    state.places.set(index, place);
+    const entry = state.calls.get(place) ?? { name: "", args: "" };
     if (call.id) entry.id = call.id;
     if (call.function?.name) entry.name += call.function.name;
     if (call.function?.arguments) entry.args += call.function.arguments;
-    state.calls.set(index, entry);
+    const signature = call.extra_content?.google?.thought_signature;
+    if (typeof signature === "string" && signature !== "") entry.signature = signature;
+    state.calls.set(place, entry);
   }
   const text = delta.content ?? "";
   state.text += text;
@@ -286,6 +332,7 @@ export function finishResponse(
   state: StreamState,
   request: ModelRequest,
   mode: TextToolCallMode = "whole",
+  gemini = false,
 ): ModelResponse {
   const content: (TextBlock | ToolUseBlock)[] = [];
   const text = state.text + (state.refusal === "" ? "" : state.refusal);
@@ -311,9 +358,10 @@ export function finishResponse(
       id: call.id ?? newId(n),
       name: call.name,
       input: parseArguments(call.args),
+      ...(call.signature === undefined ? {} : { signature: call.signature }),
     });
   }
-  const reported = providerUsage(state.usage);
+  const reported = providerUsage(state.usage, gemini);
   return {
     content,
     stopReason: stopReason(state, content),
@@ -349,9 +397,12 @@ function stopReason(state: StreamState, content: readonly ContentBlock[]): StopR
 }
 
 /** Both totals must be present and valid before a reservation can be released. */
-function providerUsage(u: WireChunk["usage"]): Usage | undefined {
+function providerUsage(u: WireChunk["usage"], gemini: boolean): Usage | undefined {
   const input = u?.prompt_tokens;
-  const output = u?.completion_tokens;
+  let output = u?.completion_tokens;
+  // Gemini leaves its thinking out of completion_tokens; the total has it.
+  if (gemini && tokenCount(input) && tokenCount(output) && tokenCount(u?.total_tokens))
+    output = Math.max(output, u.total_tokens - input);
   const cached = u?.prompt_tokens_details?.cached_tokens ?? 0;
   if (!tokenCount(input) || !tokenCount(output) || !tokenCount(cached) || cached > input)
     return undefined;
@@ -423,6 +474,33 @@ function causeCode(error: unknown): string | undefined {
   return cause?.code ?? cause?.errors?.find((e) => e.code !== undefined)?.code;
 }
 
+const shorten = (text: string) => (text.length <= 700 ? text : `${text.slice(0, 699)}…`);
+
+const NETWORK_REASONS: Readonly<Record<string, string>> = {
+  ENOTFOUND: "the name does not resolve",
+  EAI_AGAIN: "the name does not resolve right now",
+  ETIMEDOUT: "no answer in time",
+  UND_ERR_CONNECT_TIMEOUT: "no answer in time",
+  UND_ERR_HEADERS_TIMEOUT: "no answer in time",
+  ECONNRESET: "the other side ended it",
+  UND_ERR_SOCKET: "the other side ended it",
+  EHOSTUNREACH: "there is no route to it",
+  ENETUNREACH: "there is no route to it",
+};
+
+/**
+ * fetch says only "fetch failed"; its cause has the reason (0.25). The code tells a DNS problem from
+ * a firewall or a certificate that a proxy replaced.
+ */
+function networkErrorText(provider: string, url: string, error: unknown): string {
+  const code = causeCode(error);
+  const { cause, message } = error as { cause?: { message?: string }; message: string };
+  if (code === undefined && cause === undefined) return `${provider}: ${message}`;
+  const known = code === undefined ? undefined : NETWORK_REASONS[code];
+  const why = known ?? (cause?.message ?? message).replace(/\s+/g, " ").trim().slice(0, 200);
+  return `Cannot reach ${provider} at ${new URL(url).host}: ${why}${code === undefined ? "" : ` (${code})`}. Check your network, VPN, proxy or firewall.`;
+}
+
 function errorText(error: unknown): string {
   if (typeof error === "string") return error;
   const message = (error as { message?: unknown })?.message;
@@ -433,14 +511,16 @@ function errorText(error: unknown): string {
 function httpErrorText(body: string): string {
   let message = body;
   try {
-    message = errorText((JSON.parse(body) as { error?: unknown }).error ?? body);
+    // Gemini wraps the error in a list.
+    const parsed = JSON.parse(body) as { error?: unknown } | { error?: unknown }[];
+    message = errorText((Array.isArray(parsed) ? parsed[0] : parsed)?.error ?? body);
   } catch {
     // Not JSON: keep the text.
   }
   const hint = /context|too long|maximum.*tokens|num_ctx/i.test(message)
     ? " (The conversation may be larger than the model's context window. Set contextWindow for this model in ~/.garuda/models.json.)"
     : "";
-  return `${message}${hint}`;
+  return `${message.replace(/\s+/g, " ").trim()}${hint}`;
 }
 
 function sleep(ms: number, signal?: AbortSignal): Promise<void> {
