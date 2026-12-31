@@ -1,4 +1,4 @@
-import { extraContent, geminiSchema, isGemini, reasoningEffort } from "./gemini.js";
+import { extraContent, geminiSchema, isGemini, quotaProblem, reasoningEffort } from "./gemini.js";
 import { withoutServerBlocks } from "./serverTools.js";
 import { extractTextToolCalls, StreamHold, type TextToolCallMode } from "./textToolCalls.js";
 import type {
@@ -135,7 +135,10 @@ export class OpenAICompatibleClient implements ModelClient {
         );
       }
       if (response.ok && response.body !== null) return response;
-      const text = (await response.text().catch(() => "")).slice(0, 500);
+      const text = httpErrorText(await response.text().catch(() => ""));
+      const quota =
+        this.gemini && response.status === 429 ? quotaProblem(this.options.model, text) : undefined;
+      if (quota !== undefined) throw new Error(`${this.options.provider}: ${shorten(quota)}`);
       if (RETRY_STATUS.has(response.status) && attempt < this.delays.length) {
         const retryAfter = Number(response.headers.get("retry-after")) * 1_000;
         const wait =
@@ -146,9 +149,8 @@ export class OpenAICompatibleClient implements ModelClient {
         meter?.retry();
         continue;
       }
-      throw new Error(
-        `${this.options.provider} answered ${response.status}: ${httpErrorText(text)}`,
-      );
+      // Cut only here: half a JSON body cannot be read.
+      throw new Error(`${this.options.provider} answered ${response.status}: ${shorten(text)}`);
     }
   }
 }
@@ -472,6 +474,8 @@ function causeCode(error: unknown): string | undefined {
   return cause?.code ?? cause?.errors?.find((e) => e.code !== undefined)?.code;
 }
 
+const shorten = (text: string) => (text.length <= 700 ? text : `${text.slice(0, 699)}…`);
+
 const NETWORK_REASONS: Readonly<Record<string, string>> = {
   ENOTFOUND: "the name does not resolve",
   EAI_AGAIN: "the name does not resolve right now",
@@ -516,7 +520,7 @@ function httpErrorText(body: string): string {
   const hint = /context|too long|maximum.*tokens|num_ctx/i.test(message)
     ? " (The conversation may be larger than the model's context window. Set contextWindow for this model in ~/.garuda/models.json.)"
     : "";
-  return `${message}${hint}`;
+  return `${message.replace(/\s+/g, " ").trim()}${hint}`;
 }
 
 function sleep(ms: number, signal?: AbortSignal): Promise<void> {

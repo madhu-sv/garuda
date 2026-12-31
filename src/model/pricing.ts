@@ -97,12 +97,13 @@ export const GEMINI_WINDOW = 1_048_576;
  * Google's Gemini models (0.25), by exact id. Source: aistudio.google.com/docs/pricing, /openai and the
  * model pages (December 2026). The Flash prices are those from January 1, 2027. From January 12 a cache
  * write on Gemini 4 costs 1.25 times the input price, but the API does not report writes on this
- * endpoint, so Garuda's cost can then be a little low.
+ * endpoint, so Garuda's cost can then be a little low. The models with free use come first: a free key
+ * gets "limit: 0" for the others.
  */
 const GEMINI: ReadonlyArray<readonly [id: string, info: ModelInfo]> = [
-  ["gemini-4-neon", g(p(3, 15, 0.15, 3.75), TO_XHIGH)],
   ["gemini-4-hydrogen", g(p(1.5, 7.5, 0.075, 1.875), TO_XHIGH)],
   ["gemini-helium", g(p(1.5, 7.5, 0.075, 1.5), TO_XHIGH)],
+  ["gemini-4-neon", g(p(3, 15, 0.15, 3.75), TO_XHIGH)],
   ["gemini-4-carbon", g(p(4, 20, 0.2, 5), TO_HIGH)],
   // No official price found.
   ["gemini-4-argon", g(undefined, TO_HIGH)],
@@ -118,6 +119,13 @@ const GEMINI: ReadonlyArray<readonly [id: string, info: ModelInfo]> = [
 function g(price: Price | undefined, thinking: NonNullable<ModelInfo["thinking"]>): ModelInfo {
   return { contextWindow: GEMINI_WINDOW, thinking, ...(price === undefined ? {} : { price }) };
 }
+
+/** No free use, by Google's pricing page: these need a project with billing. */
+export const GEMINI_PAID: ReadonlySet<string> = new Set([
+  "gemini-4-neon",
+  "gemini-4-carbon",
+  "gemini-3.1-pro-preview",
+]);
 
 export function geminiModels(): { id: string; info: ModelInfo }[] {
   return GEMINI.map(([id, info]) => ({ id, info }));

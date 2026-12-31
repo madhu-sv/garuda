@@ -1,3 +1,4 @@
+import { GEMINI_PAID, geminiModels, lookupGemini } from "./pricing.js";
 import type { Effort, ToolUseBlock } from "./types.js";
 
 /**
@@ -42,6 +43,22 @@ export function extraContent(
 /** `reasoning_effort` for Garuda's effort. "max" is Claude's only; /thinking does not offer it here. */
 export function reasoningEffort(effort: Effort | undefined): { reasoning_effort?: string } {
   return effort === undefined || effort === "max" ? {} : { reasoning_effort: effort };
+}
+
+/**
+ * A quota error that a retry cannot fix, in plain words, or undefined. "limit: 0" means that the key's
+ * plan does not have the model at all; a limit per day comes back only the next day.
+ */
+export function quotaProblem(model: string, message: string): string | undefined {
+  if (/free_tier/.test(message) && /\blimit: 0\b/.test(message)) {
+    const free = geminiModels()
+      .map((m) => m.id)
+      .filter((id) => !GEMINI_PAID.has(id) && id !== model && lookupGemini(id).price !== undefined);
+    return `Your key is on Google's free tier, which does not include ${model}. Turn on billing for its project in Google AI Studio, or use a model with free use: ${free.map((id) => `google/${id}`).join(", ")}.`;
+  }
+  return /per ?day/i.test(message)
+    ? `The key's limit for today is used up for ${model}. ${message}`
+    : undefined;
 }
 
 type Schema = Record<string, unknown>;

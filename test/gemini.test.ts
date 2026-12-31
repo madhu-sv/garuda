@@ -359,6 +359,51 @@ describe("Gemini (0.25)", () => {
     }).rejects.toThrow(text);
   });
 
+  it("a free key and a paid model: says so at once, with no retry", async () => {
+    const quota = (limit: number, per: string) =>
+      JSON.stringify([
+        {
+          error: {
+            code: 429,
+            message: `You exceeded your current quota, please check your plan and billing details. ${"For more information, read the docs. ".repeat(12)}\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_input_token_count, limit: ${limit}, model: gemini-4-neon, description: Generate content input tokens per ${per} limit exceeded`,
+          },
+        },
+      ]);
+    const run = async (body: string) => {
+      let calls = 0;
+      const limited = new OpenAICompatibleClient({
+        provider: "google",
+        baseUrl: BASE,
+        model: "gemini-4-neon",
+        retryDelaysMs: [0, 0],
+        fetch: (async () => {
+          calls++;
+          return new Response(body, { status: 429 });
+        }) as unknown as typeof fetch,
+      });
+      try {
+        for await (const _ of limited.stream({
+          system: "",
+          messages: [],
+          tools: [],
+          maxTokens: 1,
+        }));
+      } catch (error) {
+        return { calls, text: (error as Error).message };
+      }
+      throw new Error("no error");
+    };
+    const none = await run(quota(0, "day"));
+    expect(none.calls).toBe(1);
+    expect(none.text).toMatch(/^google: Your key is on Google's free tier, .* gemini-4-neon\./);
+    expect(none.text).toContain("google/gemini-4-hydrogen");
+    expect(none.text).not.toContain("google/gemini-4-carbon");
+    // A limit per minute passes: it is tried again.
+    const minute = await run(quota(250_000, "minute"));
+    expect(minute.calls).toBe(3);
+    expect(minute.text).toMatch(/^google answered 429: You exceeded your current quota/);
+  });
+
   it("setup lists the models with prices and warns about free keys", async () => {
     const home = mkdtempSync(join(tmpdir(), "garuda-gemini-"));
     const printed: string[] = [];
@@ -383,6 +428,11 @@ describe("Gemini (0.25)", () => {
     expect(asked[0]).toContain("GEMINI_API_KEY");
     expect(models.find((m) => m.value === "gemini-4-hydrogen")?.description).toBe(
       "$1.5 in, $7.5 out per million tokens",
+    );
+    // The first one works with a free key; the paid ones say so.
+    expect(models[0]?.value).toBe("gemini-4-hydrogen");
+    expect(models.find((m) => m.value === "gemini-4-neon")?.description).toMatch(
+      /needs a paid key/,
     );
     expect(printed.join("\n")).toMatch(/free key/);
     expect((await loadModelsConfig(home)).config.default).toBe("google/gemini-4-hydrogen");

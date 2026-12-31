@@ -46,18 +46,20 @@ Get a key in Google AI Studio, then run `garuda setup` and pick **Google (Gemini
 
 | Model | $ per million tokens (in / out) | `/thinking` |
 | --- | --- | --- |
-| `google/gemini-4-neon` | 3 / 15 | low, medium, high, xhigh |
 | `google/gemini-4-hydrogen` | 1.50 / 7.50 | low, medium, high, xhigh |
 | `google/gemini-helium` | 1.50 / 7.50 | low, medium, high, xhigh |
-| `google/gemini-4-carbon` | 4 / 20 | low, medium, high |
+| `google/gemini-4-neon` (paid key only) | 3 / 15 | low, medium, high, xhigh |
+| `google/gemini-4-carbon` (paid key only) | 4 / 20 | low, medium, high |
 | `google/gemini-3.8-flash`, `google/gemini-3.6-flash` | 1.50 / 7.50 (from January 1, 2027) | low, medium, high |
 | `google/gemini-3.5-flash-lite` | 0.30 / 2.50 | low, medium, high |
-| `google/gemini-3.1-pro-preview` | 2 / 12 (4 / 18 for prompts over 200k tokens) | low, medium, high |
+| `google/gemini-3.1-pro-preview` (paid key only) | 2 / 12 (4 / 18 for prompts over 200k tokens) | low, medium, high |
 
 Other Gemini ids work too; Garuda then shows the cost as unknown.
 
 - **Free keys and private code.** Google may use what you send with a free key to improve its products.
   With a paid key it does not. Use a key of a project with billing for private code.
+- A free key also has limits per minute and per day, and a coding agent can use them up fast: each step
+  sends the whole conversation again.
 - The thinking's text does not come, so `/thinking show` does not apply.
 - Google bills cache writes on Gemini 4 from January 12, 2027, but does not report them here: the real
   cost can then be a little higher than Garuda's.

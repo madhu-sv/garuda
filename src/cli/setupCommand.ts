@@ -14,7 +14,7 @@ import {
   writeCredentials,
 } from "../model/credentials.js";
 import { isGemini } from "../model/gemini.js";
-import { geminiModels, type Price, RECOMMENDED_MODEL } from "../model/pricing.js";
+import { GEMINI_PAID, geminiModels, type Price, RECOMMENDED_MODEL } from "../model/pricing.js";
 import {
   BUILTIN_PROVIDERS,
   chooseModel,
@@ -270,7 +270,8 @@ async function pickModel(
     );
     for (const { id, info } of geminiModels()) {
       listed.push(id);
-      notes.set(id, info.price === undefined ? UNKNOWN_PRICE : priceNote(info.price));
+      const paid = GEMINI_PAID.has(id) ? "; needs a paid key" : "";
+      notes.set(id, `${info.price === undefined ? UNKNOWN_PRICE : priceNote(info.price)}${paid}`);
     }
   } else if (def.local === true && def.baseUrl !== undefined) {
     listed = await localModels(def.baseUrl, fetcher);
