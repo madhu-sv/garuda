@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-/** The table's lines, from the source text: { 22: "22.23.4", ... }. */
+/** The table's lines, from the source text: { 22: "22.24.0", ... }. */
 export function floors(source) {
   const block = /lines:\s*\{([^}]*)\}/.exec(source)?.[1] ?? "";
   return Object.fromEntries(

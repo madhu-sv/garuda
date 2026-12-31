@@ -11,7 +11,7 @@ Garuda runs commands and edits files for a model, so we take security reports se
 
 ## Node and dependencies
 
-Run Garuda on Node 22.23.4, 24.22.1 or 26.12.1, or a later release of the same line. Garuda warns
+Run Garuda on Node 22.24.0, 24.24.0 or 26.15.1, or a later release of the same line. Garuda warns
 at start on an older Node. CI, the release workflow and the dependency audit refuse a Node or a
 package with a known security fix missing. See [docs/security-deps.md](docs/security-deps.md).
 

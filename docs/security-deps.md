@@ -7,8 +7,8 @@ to its users. This page says how the project keeps to that (0.17).
 ## Node
 
 - [src/nodeFloor.ts](../src/nodeFloor.ts) holds the release with the latest security fixes for
-  each supported line: 22.23.4, 24.22.1 and 26.12.1 (the Node.js security release of
-  2026-10-21). Odd lines (23, 25) and lines before 22 get no fixes.
+  each supported line: 22.24.0 and 24.24.0 (the Node.js security release of 2026-12-09), and
+  26.15.1 (2026-12-17, the `JSON.parse` fix). Odd lines (23, 25) and lines before 22 get no fixes.
 - Garuda warns on stderr at start when its Node is older than the entry for its line, or on a line
   with no fixes. It still runs: a user may need a day to update.
 - `engines.node` in package.json names the same versions. npm and pnpm warn on install.
