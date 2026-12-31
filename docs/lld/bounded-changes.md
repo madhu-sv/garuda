@@ -273,8 +273,9 @@ above could not show it; a test did.
   the audit log, `/undo` takes them back.
 - **Off for the session**, with a notice: more than 50 000 files, a git error, or a list over 3 s.
 - **Audit.** The answer is a `command_review` line.
-- **The model** reads in the system prompt that commands are reviewed and that edits go through
-  edit_file, and in the result what the user chose. With `-p`, jobs and evals the prompt is unchanged, so
+- **The model** reads in the system prompt that a command may change files and is reviewed, and that
+  edit_file is better for its own edits; in the result it reads what the user chose. The first text
+  said "not with bash": in the live test the model then refused a `sed` that the user asked for. With `-p`, jobs and evals the prompt is unchanged, so
   the eval baselines stay valid.
 - **Staged mode** now tells the user and the model when a commit or a branch change stayed in the copy.
 

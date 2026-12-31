@@ -15,6 +15,7 @@ import { CommandReview, type EditRule, reviewOffer } from "../src/app/commandRev
 import { askerFromApprover } from "../src/app/offer.js";
 import { Runtime } from "../src/app/runtime.js";
 import type { AuditLogger } from "../src/audit/logger.js";
+import { buildSystemPrompt } from "../src/context/instructions.js";
 import { FakeModelClient, reply, text, toolUse } from "../src/model/fake.js";
 import { AutoApprover } from "../src/permissions/autoApprover.js";
 import {
@@ -274,6 +275,17 @@ describe("CommandReview", () => {
   });
 });
 
+describe("the review text in the system prompt", () => {
+  it("allows a command that the user asks for (live test: the model refused `sed` and a commit)", () => {
+    const text = buildSystemPrompt("/p", undefined, undefined, { sandboxed: true, review: true });
+    expect(text).toContain("run it when the user asks for it");
+    expect(text).not.toMatch(/not with bash/);
+    expect(buildSystemPrompt("/p", undefined, undefined, { sandboxed: true })).not.toContain(
+      "a command may change files",
+    );
+  });
+});
+
 describe("the review setting", () => {
   it('a project\'s "direct" needs consent; "review" and "staged" do not', () => {
     const risk = settingsRisk(parseSettings({ commands: { mode: "direct" } }));
@@ -331,7 +343,7 @@ describe.runIf("executor" in findOsSandbox())("review mode in the OS sandbox", (
     expect(read(s.root, "src/a.ts")).toBe("a\n");
     expect(JSON.stringify(s.model.requests.at(-1)?.messages)).toContain("put the files back");
     expect(JSON.stringify(s.model.requests[0]?.system)).toContain(
-      "the user sees the diff and keeps",
+      "the user sees the diff after it",
     );
     await s.runtime.close();
   });
