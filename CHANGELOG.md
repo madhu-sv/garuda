@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Security: a web page could freeze Garuda. `web_fetch` converts HTML to Markdown, and a 24 KB page of
+  nested tags kept it busy for 94 seconds, when Esc does not work either. The conversion now uses
+  another library (`turndown`) and stops after 10 seconds with an error. Pages with very deep nesting,
+  which failed before, work.
+- `npm audit` finds nothing in an install of Garuda. It listed 6 packages under the old converter (2
+  high; not reachable in Garuda). See
+  [Node and dependency security](docs/security-deps.md#after-0240-web_fetchs-converter).
 - Docs: `SECURITY.md` names 0.24.x as the supported version (it still said 0.18.x). The site's quick
   start, security and editor pages describe the review of what commands change, and the editor
   commands of 0.24.0. A test now fails when the README, the status page, `SECURITY.md` or the homepage

@@ -78,10 +78,10 @@
     "globby": "^16.2.4",
     "ink": "^8.0.0",
     "ipaddr.js": "^2.5.0",
-    "node-html-markdown": "^2.0.0",
     "react": "^19.3.0",
     "smol-toml": "^1.9.0",
     "ts6": "npm:typescript@^6.0.3",
+    "turndown": "^7.2.5",
     "undici": "^8.12.4",
     "vscode-jsonrpc": "^10.0.0",
     "zod": "^4.6.7"
@@ -102,9 +102,7 @@
       "esbuild"
     ],
     "overrides": {
-      "esbuild": "^0.28.2",
-      "css-what": "^8.1.0",
-      "domutils": "^4.1.0"
+      "esbuild": "^0.28.2"
     },
     "auditConfig": {
       "ignoreGhsas": [
