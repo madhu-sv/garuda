@@ -6,13 +6,15 @@ import { isLoopbackHost } from "../net/address.js";
 import { keepSecretForRedaction } from "../session/redact.js";
 import { writeFileAtomic } from "../tools/atomicWrite.js";
 import { readCredentials } from "./credentials.js";
-import { lookupModel, type ModelInfo, type Price } from "./pricing.js";
+import { isGemini } from "./gemini.js";
+import { lookupGemini, lookupModel, type ModelInfo, type Price } from "./pricing.js";
 import type { ModelClient } from "./types.js";
 
 /**
  * Model providers (0.3). A model spec is "<provider>/<model>" or a plain Claude model id:
  *   claude-sonnet-5-6                Anthropic (the default provider)
  *   ollama/qwen3-coder:30b           a local Ollama server
+ *   google/gemini-4-hydrogen         Google's Gemini API (0.25)
  *   openrouter/qwen/qwen3-coder      OpenRouter (the model part may hold "/")
  *
  * Providers come from built-in presets and from ~/.garuda/models.json. Only the user's own file
@@ -71,6 +73,8 @@ const fileSchema = z.strictObject({
 export type ProviderDef = z.infer<typeof providerSchema>;
 export type ModelsConfig = z.infer<typeof fileSchema>;
 
+export const GEMINI_KEY = "GEMINI_API_KEY";
+
 export const BUILTIN_PROVIDERS: Readonly<Record<string, ProviderDef>> = {
   anthropic: { type: "anthropic" },
   ollama: { type: "openai-compatible", baseUrl: "http://localhost:11434/v1", local: true },
@@ -81,6 +85,12 @@ export const BUILTIN_PROVIDERS: Readonly<Record<string, ProviderDef>> = {
     type: "openai-compatible",
     baseUrl: "https://openrouter.ai/api/v1",
     apiKeyEnv: "OPENROUTER_API_KEY",
+  },
+  // Google's OpenAI-compatible endpoint (0.25). Its own rules are in gemini.ts.
+  google: {
+    type: "openai-compatible",
+    baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+    apiKeyEnv: GEMINI_KEY,
   },
 };
 
@@ -282,7 +292,9 @@ export function resolveModel(
   const base: ModelInfo =
     def.type === "anthropic"
       ? lookupModel(model)
-      : { contextWindow: OPEN_MODEL_DEFAULT_WINDOW, ...(def.local ? { price: ZERO_PRICE } : {}) };
+      : isGemini(def.baseUrl)
+        ? lookupGemini(model)
+        : { contextWindow: OPEN_MODEL_DEFAULT_WINDOW, ...(def.local ? { price: ZERO_PRICE } : {}) };
   const info: ModelInfo = {
     contextWindow: entry?.contextWindow ?? base.contextWindow,
     ...(entry?.price !== undefined
@@ -290,12 +302,16 @@ export function resolveModel(
       : base.price !== undefined
         ? { price: base.price }
         : {}),
-    // Thinking by model (0.9): only Claude models on the Anthropic provider have it.
+    // Thinking by model (0.9): Claude on the Anthropic provider, and Gemini (0.25).
     ...(base.thinking === undefined ? {} : { thinking: base.thinking }),
   };
 
   const notes: string[] = [];
-  if (def.type === "openai-compatible" && entry?.contextWindow === undefined) {
+  if (
+    def.type === "openai-compatible" &&
+    !isGemini(def.baseUrl) &&
+    entry?.contextWindow === undefined
+  ) {
     notes.push(
       `Garuda assumes a ${OPEN_MODEL_DEFAULT_WINDOW}-token context window for ${spec}. Set the real value ("contextWindow") for "${spec}" in ~/${MODELS_FILE}; the server must allow it too (for Ollama: OLLAMA_CONTEXT_LENGTH).`,
     );
@@ -337,10 +353,15 @@ export function resolveModel(
         return new AnthropicClient({ model, ...(key ? { apiKey: key } : {}) });
       }
       const { OpenAICompatibleClient } = await import("./openaiCompatible.js");
+      // Gemini is quiet while it thinks: wait as long as for Claude (0.25).
+      const quiet = isGemini(def.baseUrl)
+        ? { fetch: (await import("./streamFetch.js")).streamFetch() }
+        : {};
       return new OpenAICompatibleClient({
         provider,
         baseUrl: def.baseUrl as string,
         model,
+        ...quiet,
         ...(apiKey === undefined ? {} : { apiKey }),
         ...(entry?.textToolCalls === undefined ? {} : { textToolCalls: entry.textToolCalls }),
       });

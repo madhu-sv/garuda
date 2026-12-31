@@ -13,7 +13,8 @@ import {
   readCredentials,
   writeCredentials,
 } from "../model/credentials.js";
-import { type Price, RECOMMENDED_MODEL } from "../model/pricing.js";
+import { isGemini } from "../model/gemini.js";
+import { geminiModels, type Price, RECOMMENDED_MODEL } from "../model/pricing.js";
 import {
   BUILTIN_PROVIDERS,
   chooseModel,
@@ -74,6 +75,7 @@ const ONE_WORD = /^[!-~]+$/;
 
 const PROVIDER_TITLES: Record<string, string> = {
   anthropic: "Anthropic (Claude)",
+  google: "Google (Gemini)",
   openrouter: "OpenRouter",
   ollama: "Ollama (this machine)",
   lmstudio: "LM Studio (this machine)",
@@ -261,6 +263,14 @@ async function pickModel(
       if (first) listed.unshift(id);
       else listed.push(id);
       notes.set(id, first ? `recommended; ${note}` : note);
+    }
+  } else if (isGemini(def.baseUrl)) {
+    io.print(
+      "Google may use what you send with a free key to improve its products; with a paid key it does not. For private code, use a key of a project with billing.",
+    );
+    for (const { id, info } of geminiModels()) {
+      listed.push(id);
+      notes.set(id, info.price === undefined ? UNKNOWN_PRICE : priceNote(info.price));
     }
   } else if (def.local === true && def.baseUrl !== undefined) {
     listed = await localModels(def.baseUrl, fetcher);

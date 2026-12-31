@@ -4,6 +4,10 @@
 
 **A security fix: update if you use `web_fetch`.** A web page could make Garuda stop responding.
 
+- **Gemini models.** `garuda setup` offers Google (Gemini), or use `-m google/gemini-4-hydrogen` with
+  `GEMINI_API_KEY`. Prices, the 1M window, `/thinking low` to `xhigh`, parallel tool calls and MCP tools
+  work; Garuda's evals have not measured it yet. Google may use what a free key sends to improve its
+  products: use a paid key for private code. See [Gemini](docs/guide/models.md#gemini-025).
 - Security: a web page could freeze Garuda. `web_fetch` converts HTML to Markdown, and a 24 KB page of
   nested tags kept it busy for 94 seconds, when Esc does not work either. The conversion now uses
   another library (`turndown`) and stops after 10 seconds with an error. Pages with very deep nesting,

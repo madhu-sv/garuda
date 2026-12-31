@@ -159,6 +159,7 @@ The model part may hold `/` (OpenRouter ids): the spec splits at the first `/`.
 | `lmstudio` | openai-compatible | `http://localhost:1234/v1` | none | 0 (local) |
 | `llamacpp` | openai-compatible | `http://localhost:8080/v1` | none | 0 (local) |
 | `vllm` | openai-compatible | `http://localhost:8000/v1` | none | 0 (local) |
+| `google` | openai-compatible | `https://generativelanguage.googleapis.com/v1beta/openai` | `GEMINI_API_KEY` | Garuda's table (`GEMINI` in `pricing.ts`) |
 | `openrouter` | openai-compatible | `https://openrouter.ai/api/v1` | `OPENROUTER_API_KEY` | unknown unless set |
 
 `~/.garuda/models.json` adds or replaces providers and describes models:
@@ -317,3 +318,26 @@ whole reservation:
 - `AnthropicBatchClient`: metered `batches.create()` also gets `maxRetries: 0`. Submission retries
   belong to Garuda's loop and reserve separately. Status polling, result retrieval and cancellation
   are not additional generation submissions.
+
+## Gemini (`gemini.ts`, 0.25)
+
+Gemini runs on the OpenAI-compatible adapter. Google does five things in its own way, and the adapter
+follows them for any provider whose base URL has Google's host (`isGemini`):
+
+- **Thought signatures.** The first tool call of a step carries
+  `extra_content.google.thought_signature`. It is kept on the block (`ToolUseBlock.signature`), goes back
+  unchanged, and the redactor leaves it alone. Without it the API answers 400. After a change of model
+  `forAnotherModel` takes it off, and a first call with none gets Google's documented value
+  `skip_thought_signature_validator`. A signature on plain text is not kept: Google does not require it.
+- **Parallel calls** can come in chunks with no index, or all with index 0. A new id is a new call.
+- **Tool schemas.** The API refuses keywords outside its part of JSON Schema, also `$schema`, and one
+  such tool fails every request. `geminiSchema` converts them: it follows `$ref`, turns `const` into
+  `enum`, `oneOf` into `anyOf`, `null` types into `nullable`, and leaves out the rest. The tool still
+  checks its input against the full schema.
+- **Usage.** `completion_tokens` leaves out the thinking, which costs the output price. The output is
+  `total_tokens - prompt_tokens`.
+- **Thinking.** `/thinking` sends `reasoning_effort`. It cannot be turned off, so `max_tokens` gets the
+  same room as for Claude. The text does not come, and the stream can be quiet for long, so the client
+  waits as long as Claude's (`streamFetch.ts`).
+
+Tests use a fake server with Google's documented rules (`test/gemini.test.ts`), not the real API.

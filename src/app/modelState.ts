@@ -1,14 +1,21 @@
 import { COMPACTION_DEFAULTS } from "../context/compact.js";
 import { type Catalog, mergedModels } from "../model/catalog.js";
-import { aliasModel, lookupModel, type ModelInfo, type Price } from "../model/pricing.js";
+import {
+  aliasModel,
+  geminiModels,
+  lookupModel,
+  type ModelInfo,
+  type Price,
+} from "../model/pricing.js";
+import { GEMINI_KEY, hasProviderKey } from "../model/providers.js";
 import {
   changeThinking,
   fitThinking,
+  forAnotherModel,
   type ThinkingCaps,
   type ThinkingChoice,
   thinkingRequest,
   thinkingText,
-  withoutThinking,
 } from "../model/thinking.js";
 import type { ModelClient, ThinkingRequest } from "../model/types.js";
 import { assertModelAllowedByPolicy, type TeamPolicy } from "../permissions/policy.js";
@@ -128,6 +135,10 @@ export class ModelState {
     const out: { spec: string; info: ModelInfo }[] = mergedModels(this.choices?.catalog).map(
       (m) => ({ spec: m.id, info: m.info }),
     );
+    // Gemini (0.25): with a key, or when the session runs on it.
+    if (hasProviderKey(GEMINI_KEY) || this.modelId.startsWith("google/")) {
+      out.push(...geminiModels().map((m) => ({ spec: `google/${m.id}`, info: m.info })));
+    }
     for (const spec of this.choices?.configured ?? []) {
       if (out.some((m) => m.spec === spec)) continue;
       try {
@@ -199,7 +210,7 @@ export class ModelState {
       contextWindow: this.settings.contextWindow ?? resolved.info.contextWindow,
     };
     this.maxTokens = resolved.maxTokens;
-    if (session !== undefined) session.messages = withoutThinking(session.messages);
+    if (session !== undefined) session.messages = forAnotherModel(session.messages);
     session?.journal?.write({ type: "model", sessionId: session.id, ...startFields() });
     const lines = [
       `The model is now ${resolved.spec} (${modelFacts(this.limits.contextWindow, this.price)}). The next turn uses it; the prompt cache starts again.`,
