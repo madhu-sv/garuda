@@ -33,7 +33,7 @@ The chat's keys and commands, sessions, limits, context, plan mode, undo, the to
 - `/details` hides the result line under each tool call (`⎿ 12 line(s)`), so a turn shows one line per
   call. A failed call still shows its result, and Ctrl-O still shows the last output in full. `/details`
   again, or `/details on`, shows them. It applies to new lines only.
-- `/thinking` controls Claude's thinking for this chat. Claude Opus 5.5, Opus 5 and Sonnet 5 always think;
+- `/thinking` controls Claude's thinking for this chat. The Claude 5 models (such as Sonnet 5.6, Opus 5.6 and Haiku 5.5) always think;
   Opus 4.6 to 4.8 and Sonnet 4.6 think only after `/thinking on`. `/thinking low|medium|high|xhigh|max`
   sets the effort (less or more thinking; `default` goes back). Garuda always asks for short summaries
   of the thinking, so data keeps coming while the model thinks (with no data for 5 minutes, the

@@ -51,7 +51,7 @@ body:
     id: sandbox
     attributes:
       label: Sandbox and model
-      description: The sandbox that Garuda reports at startup (Seatbelt, bubblewrap or none), and the model (for example claude-sonnet-5-5).
+      description: The sandbox that Garuda reports at startup (Seatbelt, bubblewrap or none), and the model (for example claude-sonnet-5-6).
   - type: input
     id: install
     attributes:
