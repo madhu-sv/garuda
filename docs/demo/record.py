@@ -154,6 +154,7 @@ def main() -> None:
         NPM_CONFIG_PREFIX=NPM_PREFIX,
         NPM_CONFIG_UPDATE_NOTIFIER="false",
         NPM_CONFIG_FUND="false",
+        BASH_SILENCE_DEPRECATION_WARNING="1",  # macOS: no "use zsh" notice in the demo.
         PATH=f"{NPM_PREFIX}/bin:{os.environ['PATH']}",
         TERM="xterm-256color",
         SHELL="/bin/bash",

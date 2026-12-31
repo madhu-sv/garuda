@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.24.1 (2026-12-31)
+
+**A security fix: update if you use `web_fetch`.** A web page could make Garuda stop responding.
 
 - Security: a web page could freeze Garuda. `web_fetch` converts HTML to Markdown, and a 24 KB page of
   nested tags kept it busy for 94 seconds, when Esc does not work either. The conversion now uses
