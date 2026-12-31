@@ -41,7 +41,7 @@
 - Website: the homepage's test count comes from the test files at each build (it said "800+" when
   the suite had passed 1,500); the homepage names the editors (ACP) and staged commands. The guide
   says why keys are in a file and not yet in the OS keychain.
-- The Homebrew formula in the repository names 0.23.0 and its tarball hash.
+- The Homebrew formula in the repository names 0.23.1 and its tarball hash.
 - The weekly audit fails when Node has a newer security release than Garuda's minimums, so a stale
   minimum shows up within a week.
 
