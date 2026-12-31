@@ -64,6 +64,20 @@ disk (a thinking-only answer is then left out: empty content is refused), and on
 it; see [session.md](session.md)). The compaction summary, `/export` and the OpenAI-compatible adapter ignore them. The setting
 `thinking.keepBlocks: false` (and `garuda eval --keep-thinking off`) drops them as before, for A/B runs.
 
+The newest Claude models enforce this binding (0.24): Opus 5.6, Sonnet 5.6 and Fable 5.2 answer 400 when
+the system prompt, the tool list or an earlier message changed before a thinking block; the 5.5 models and
+Fable 5.1 can. Two places handle it:
+
+- Compaction changes older messages. It leaves out the thinking after the first changed one
+  (`withoutUnboundThinking`); the `compaction` record holds the same messages.
+- Anything else (a resume after an edit of `AGENTS.md`, an update of Garuda, a changed tool list): the loop
+  recognises the error (`isBoundThinkingError`), leaves out all old thinking, says so, and sends the request
+  once more. The refused request used no tokens, so its budget reservation goes back.
+
+The API can drop such blocks itself (`block_binding`, a beta header). Garuda does not use it: its own
+history would keep blocks that can never go back, and each later request would need the setting. In a
+batch the API drops them with no error.
+
 `/thinking` (0.9) sends `ModelRequest.thinking`. `ModelInfo.thinking` in `pricing.ts` says per model:
 `always` (the 5-series) or `optional` (Opus 4.6 to 4.8, Sonnet 4.6), and the effort levels (4.6 has no
 `xhigh`). `thinkingRequest(choice, caps)` builds the fields: `effort` → `output_config.effort`;

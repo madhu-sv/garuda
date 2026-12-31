@@ -261,7 +261,7 @@ async function main(): Promise<void> {
     .description(
       "which model for this repo: run its own history (garuda eval --from-git) on two models and compare",
     )
-    .option("--models <a,b>", "two models (default claude-haiku-5-5,claude-sonnet-5-5)", (v) =>
+    .option("--models <a,b>", "two models (default claude-haiku-5-5,claude-sonnet-5-6)", (v) =>
       v.split(",").map((m) => m.trim()),
     )
     .option("--repeat <n>", "runs of each task (default 2)", (v) => Number(v))

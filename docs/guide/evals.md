@@ -10,7 +10,7 @@ The 0.1 target is 7 of 10.
 
 ```sh
 garuda eval --list                         # the tasks of each suite
-garuda eval -m claude-sonnet-5             # the basic suite (10 small repos)
+garuda eval -m claude-sonnet-5-6           # the basic suite (10 small repos)
 garuda eval -s hard                        # the hard suite (6 tasks on a 110-file repo)
 garuda eval -t fix-add hard-rename --keep  # some tasks, keep the scratch folders
 garuda eval -s hard --repeat 3             # each task 3 times, with a mean row per task
@@ -238,7 +238,7 @@ secret files), the Java check refuses a `.mvn` folder, and pytest reads only `py
 
 ```sh
 garuda eval --from-git          # once: the repo suite from your history
-garuda advise                   # Haiku 5.5 and Sonnet 5.5, 2 runs a task, at most $2
+garuda advise                   # Haiku 5.5 and Sonnet 5.6, 2 runs a task, at most $2
 garuda advise --models claude-sonnet-5-5,claude-opus-5-5 --repeat 3 --max-cost 10
 ```
 
@@ -273,7 +273,7 @@ passes when the tests pass and it did not change them.
 garuda eval --from-git                     # build .garuda/evals/repo-suite.json from the last 200 commits
 garuda eval --from-git --since 2026-01-01 --max-tasks 10 --test-command "pnpm test"
 garuda eval -s repo --list                 # the tasks
-garuda eval -s repo -m claude-sonnet-5     # run them (the A/B flags work too)
+garuda eval -s repo -m claude-sonnet-5-6   # run them (the A/B flags work too)
 ```
 
 Since 0.22, `--grep` keeps only the commits whose message matches (an extended regex, any case),

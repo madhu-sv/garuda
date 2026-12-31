@@ -48,6 +48,10 @@ const OPTIONAL_46 = {
  * Settings can override both values (`model.price`, `model.contextWindow`).
  */
 const KNOWN: ReadonlyArray<readonly [prefix: string, info: ModelInfo]> = [
+  // December 2026. These models always think; their default effort is medium.
+  ["claude-sonnet-5-6", { price: p(2, 10, 0.1, 2.5), contextWindow: M, thinking: ALWAYS }],
+  ["claude-opus-5-6", { price: p(4, 20, 0.2, 5), contextWindow: M, thinking: ALWAYS }],
+  ["claude-fable-5-2", { price: p(8, 40, 0.2, 10), contextWindow: M, thinking: ALWAYS }],
   // October 2026. Sonnet 5.5 turns thinking "off" with `between_tools`, Haiku 5.5 only at high
   // effort or below: Garuda does not offer off for them yet, so they are "always" here.
   ["claude-sonnet-5-5", { price: p(2, 10, 0.1, 2.5), contextWindow: M, thinking: ALWAYS }],
@@ -79,6 +83,9 @@ const KNOWN: ReadonlyArray<readonly [prefix: string, info: ModelInfo]> = [
 function p(input: number, output: number, cacheRead: number, cacheWrite: number): Price {
   return { input, output, cacheRead, cacheWrite };
 }
+
+/** The model that `garuda setup` offers first (0.24). Setup writes the user's choice as the default. */
+export const RECOMMENDED_MODEL = "claude-sonnet-5-6";
 
 /**
  * The newest known model id of a family: haiku, sonnet, opus or fable (0.5, for `model: sonnet` in

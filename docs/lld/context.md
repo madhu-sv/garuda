@@ -90,7 +90,8 @@ apply(summary)                              # cost of the summary is added to th
 ```
 
 `apply` replaces the messages, clears the read deduplication (`files.forgetReads()`), sets the context
-estimate, and writes a `compaction` record with the new messages. The kept part starts with an
+estimate, and writes a `compaction` record with the new messages. Thinking blocks after the first
+changed message are left out (0.24, `withoutUnboundThinking`; see [model.md](model.md)). The kept part starts with an
 assistant message, so the summary (a user message) can go first and every kept `tool_use` keeps its
 `tool_result`.
 

@@ -23,7 +23,7 @@ import { escapeHtml } from "./exportHtml.js";
  */
 
 /** Decision D7: Haiku and Sonnet of the current family, 2 runs a task, at most $2. */
-export const ADVISE_MODELS = ["claude-haiku-5-5", "claude-sonnet-5-5"] as const;
+export const ADVISE_MODELS = ["claude-haiku-5-5", "claude-sonnet-5-6"] as const;
 export const ADVISE_REPEAT = 2;
 export const ADVISE_MAX_COST = 2;
 /** A guess for the cost estimate: tokens of one run of a repo task. */

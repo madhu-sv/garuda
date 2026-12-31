@@ -56,7 +56,7 @@ the sandbox.
 ### Keys in the environment instead
 
 Without `garuda setup`, give the model and the key in the agent's `"env"`:
-`{ "GARUDA_MODEL": "claude-sonnet-5", "ANTHROPIC_API_KEY": "..." }`. If you use Settings Sync,
+`{ "GARUDA_MODEL": "claude-sonnet-5-6", "ANTHROPIC_API_KEY": "..." }`. If you use Settings Sync,
 `settings.json` then goes to your sync account with the key in it, so `garuda setup` is the better
 choice.
 

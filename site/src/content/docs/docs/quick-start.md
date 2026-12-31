@@ -20,7 +20,7 @@ Environment variables work too, and win over the stored values:
 
 ```sh
 export ANTHROPIC_API_KEY=...
-export GARUDA_MODEL=claude-sonnet-5
+export GARUDA_MODEL=claude-sonnet-5-6
 ```
 
 See [Models](/garuda/docs/guide/models/) for other providers.

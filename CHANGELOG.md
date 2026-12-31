@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Claude Sonnet 5.6 is the recommended model.** `garuda setup` offers it first, `sonnet` means it, and
+  `garuda advise` compares it with Haiku 5.5. The price is that of Sonnet 5, with cache reads at half.
+  Your own default does not change by itself: run `garuda setup`, or edit `"default"` in
+  `~/.garuda/models.json`. Garuda's evals have not measured it yet. Opus 5.6 and Fable 5.2 are known
+  too, with their prices; `opus` and `fable` mean them.
+- The newest Claude models refuse a request when something before an earlier thinking block changed.
+  Compaction now leaves out the thinking that this affects, and a session that you resume after an edit
+  of `AGENTS.md` or an update goes on without its old thinking, with a note, not an error.
 - **The chat and editors show you what a command changed.** After a sandboxed command of the model that
   changed project files (`sed -i`, a script), you see the diff and keep the changes or put the files
   back. Until now only edits asked. No question for ignored files, untracked build output, or files
