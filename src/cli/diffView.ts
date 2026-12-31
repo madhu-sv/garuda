@@ -143,6 +143,11 @@ export function unifiedDiff(text: string, paint: DiffPaint): string {
 
 const isFileHeader = (line: string) =>
   line.startsWith("+++") || line.startsWith("---") || line.startsWith("diff --git");
+/** git's own lines between "diff --git" and the hunks. A line of a file starts with " ", "+" or "-". */
+const isGitLine = (line: string) =>
+  /^(index [0-9a-f]+\.\.|(new|deleted) file mode |(old|new) mode |similarity index |rename (from|to) |Binary files |\\ No newline)/.test(
+    line,
+  );
 const isRemoved = (line: string) => line.startsWith("-") && !line.startsWith("---");
 const isAdded = (line: string) => line.startsWith("+") && !line.startsWith("+++");
 
@@ -196,6 +201,11 @@ export function sideBySide(text: string, columns: number, paint: DiffPaint): str
     const line = lines[i] as string;
     if (isFileHeader(line)) {
       out.push(paint(["bold"], line));
+      i++;
+      continue;
+    }
+    if (isGitLine(line)) {
+      out.push(paint(["dim"], line));
       i++;
       continue;
     }

@@ -130,6 +130,15 @@ describe("text that is not a diff (the first live run)", () => {
     expect(terminalDiff("+one\n+two", 200, marks)).toBe("<g>+one</g>\n<g>+two</g>");
   });
 
+  it("git's own lines show once, with no line number, side by side", () => {
+    const text = `diff --git a/a.ts b/a.ts\nnew file mode 100644\nindex cc798ff..84c67ed\n--- a/a.ts\n+++ b/a.ts\n@@ -1,2 +1,2 @@\n-one\n+two\n index 1..2\n`;
+    const rows = sideBySide(text, 150, (_s, t) => t).split("\n");
+    expect(rows).toContain("index cc798ff..84c67ed");
+    expect(rows).toContain("new file mode 100644");
+    // A line of the file that looks the same keeps its two columns and its number 2.
+    expect(rows.find((r) => r.includes("index 1..2"))).toMatch(/^ {3}2 {2}index 1\.\.2.*│/);
+  });
+
   it("lines above a diff show once, whole, also side by side", () => {
     const warning = `! ${"a long warning ".repeat(12).trim()}`;
     const shown = terminalDiff(
