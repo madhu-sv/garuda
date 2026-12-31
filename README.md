@@ -7,7 +7,7 @@ Website and docs: https://madhu-sv.github.io/garuda/
 Garuda is a coding agent for the terminal, and for editors over the Agent Client Protocol. It reads
 and edits your code, runs commands in an OS sandbox, and keeps an audit log of its permission
 decisions. It works with Claude and with OpenAI-compatible models, local ones too. This is version
-0.23.0. Release notes: [CHANGELOG.md](CHANGELOG.md).
+0.23.1. Release notes: [CHANGELOG.md](CHANGELOG.md).
 
 ![Garuda installs with npm, then fixes a failing test: it reads the code, shows the diff, asks before it edits, and runs the tests in the OS sandbox](docs/demo/garuda-demo.gif)
 
@@ -33,7 +33,7 @@ The details: [Sandbox, permissions and policy](docs/guide/safety.md). The known 
 
 ## Install
 
-You need Node 22.23.4, 24.22.1 or 26.12.1, or a later release of the same line: the latest security release of a supported line (Homebrew installs it). Garuda
+You need Node 22.24.0, 24.24.0 or 26.15.1, or a later release of the same line: the latest security release of a supported line (Homebrew installs it). Garuda
 warns at start on an older Node.
 
 ```sh

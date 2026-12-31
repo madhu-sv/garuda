@@ -10,6 +10,9 @@
   GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff) on the path of `web_fetch`'s HTML-to-Markdown
   conversion. Garuda passes no selector from a page, so it was not exposed; see
   [Node and dependency security](docs/security-deps.md#after-0230).
+- Security: `domutils` 4.1.2 through an override (six advisories, two high), on the same path as
+  `css-what` and not reachable for the same reason, and `es-toolkit` 1.54.0 (one high; the chat's
+  library `ink` uses only its `throttle`, not the function with the bug).
 - Docs: an architecture overview as an SVG (`docs/diagrams/garuda-architecture.svg`), on the
   Architecture page and the site. Each label is checked against the code: reads and edits run in
   Garuda with path checks, only commands run in the OS sandbox, staged commands are opt-in, and the
@@ -38,7 +41,25 @@
 - Website: the homepage's test count comes from the test files at each build (it said "800+" when
   the suite had passed 1,500); the homepage names the editors (ACP) and staged commands. The guide
   says why keys are in a file and not yet in the OS keychain.
-- The Homebrew formula in the repository names 0.23.0 and its tarball hash.
+- The Homebrew formula in the repository names 0.23.1 and its tarball hash.
+- The weekly audit fails when Node has a newer security release than Garuda's minimums, so a stale
+  minimum shows up within a week.
+
+## 0.23.1 (2026-12-30)
+
+**Update Node.** Garuda now asks for Node 22.24.0, 24.24.0 or 26.15.1, or a later release of the same
+line. The start warning, `engines` and the install docs still named the fixes of October.
+
+- **Node 26 before 26.15.1 has a critical bug** (CVE-2026-143945): malformed JSON corrupts memory in
+  `JSON.parse`, also when the program catches the error. Garuda reads JSON that others write: a
+  project's `package.json` and `.garuda/` files, answers of MCP servers, model and search APIs. So a
+  hostile project could crash it, and Node's advisory does not rule out worse. We know of no attack on
+  Garuda. Node 22 and 24 do not have this bug.
+- The Node.js security release of December 9 (17 fixes, 4 of them high: TLS, HTTP/2, crypto) sets the
+  minimum for the 22 and 24 lines. The release of November 11 was missed here too.
+- Garuda itself does not change. A standalone binary holds its own Node: build it again.
+- Dependencies with advisories since 0.23.0: `css-what` and `domutils` (under `web_fetch`, not reachable
+  there), `es-toolkit` and `semver`, in the lockfile and the standalone binary.
 
 ## 0.23.0 (2026-12-04)
 
