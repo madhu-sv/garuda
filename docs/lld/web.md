@@ -66,7 +66,7 @@ sequenceDiagram
   `button`, `select`, `object`, `embed`. Garuda adds rules for tables (a table around another table is a
   layout, so its cells are blocks), compact lists, and pictures (`data:` ones go). The conversion is
   synchronous and the page is hostile input, so it runs under `node:vm`'s `timeout`: after 10 s V8 stops
-  it and the tool gives an error (since 0.24.0). The `vm` is there for the limit, not as a sandbox. The title is taken from `<title>` with entities decoded; in the output header it is
+  it and the tool gives an error (since 0.24.1). The `vm` is there for the limit, not as a sandbox. The title is taken from `<title>` with entities decoded; in the output header it is
   cleaned and tag-neutralized (0.14, review), so a title holding `</web_result>` cannot fake the
   boundary.
 
