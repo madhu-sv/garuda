@@ -1,8 +1,6 @@
 # Changelog
 
-## 0.24.1 (2026-12-31)
-
-**A security fix: update if you use `web_fetch`.** A web page could make Garuda stop responding.
+## Unreleased
 
 - **Gemini models.** `garuda setup` offers Google (Gemini), or use `-m google/gemini-4-hydrogen` with
   `GEMINI_API_KEY`. Prices, the 1M window, `/thinking low` to `xhigh`, parallel tool calls and MCP tools
@@ -10,6 +8,11 @@
   products: use a paid key for private code. See [Gemini](docs/guide/models.md#gemini-025).
 - When Garuda cannot reach an OpenAI-compatible server, the error names the host and the reason (DNS, no
   answer, a certificate). It said only "fetch failed".
+
+## 0.24.1 (2026-12-31)
+
+**A security fix: update if you use `web_fetch`.** A web page could make Garuda stop responding.
+
 - Security: a web page could freeze Garuda. `web_fetch` converts HTML to Markdown, and a 24 KB page of
   nested tags kept it busy for 94 seconds, when Esc does not work either. The conversion now uses
   another library (`turndown`) and stops after 10 seconds with an error. Pages with very deep nesting,
