@@ -4,8 +4,8 @@
 class Garuda < Formula
   desc "Terminal coding agent with an OS sandbox, approvals and an audit log"
   homepage "https://madhu-sv.github.io/garuda/"
-  url "https://registry.npmjs.org/@garuda-agent/garuda/-/garuda-0.24.1.tgz"
-  sha256 "c1f0a9a719e8042fd7d004d7236d43a828f7fe1bfba95229c8b0896a5879b148"
+  url "https://registry.npmjs.org/@garuda-agent/garuda/-/garuda-0.25.0.tgz"
+  sha256 "5d1e26af238a8c90b73bdafaf27e761e1dad8429f6031a50f729704619c7516f"
   license "Apache-2.0"
 
   depends_on "node"
