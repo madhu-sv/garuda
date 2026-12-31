@@ -4,7 +4,7 @@ description: What Garuda is, and how this documentation is organised.
 ---
 
 Garuda is an open-source coding agent for the terminal. It reads, edits and runs your code with
-the model that you choose: Claude, or an open model through Ollama, LM Studio, llama.cpp, vLLM,
+the model that you choose: Claude, Gemini, or an open model through Ollama, LM Studio, llama.cpp, vLLM,
 OpenRouter or any OpenAI-compatible server.
 
 Garuda is built safety first:

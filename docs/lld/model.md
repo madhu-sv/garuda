@@ -340,4 +340,4 @@ follows them for any provider whose base URL has Google's host (`isGemini`):
   same room as for Claude. The text does not come, and the stream can be quiet for long, so the client
   waits as long as Claude's (`streamFetch.ts`).
 
-Tests use a fake server with Google's documented rules (`test/gemini.test.ts`), not the real API.
+Tests use a fake server with Google's documented rules (`test/gemini.test.ts`). `gemini-4-hydrogen` was also tried live before 0.25.0.

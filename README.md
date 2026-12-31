@@ -6,8 +6,8 @@ Website and docs: https://madhu-sv.github.io/garuda/
 
 Garuda is a coding agent for the terminal, and for editors over the Agent Client Protocol. It reads
 and edits your code, runs commands in an OS sandbox, and keeps an audit log of its permission
-decisions. It works with Claude and with OpenAI-compatible models, local ones too. This is version
-0.24.1. Release notes: [CHANGELOG.md](CHANGELOG.md).
+decisions. It works with Claude, Gemini and OpenAI-compatible models, local ones too. This is version
+0.25.0. Release notes: [CHANGELOG.md](CHANGELOG.md).
 
 ![Garuda installs with npm, then fixes a failing test: it reads the code, shows the diff, asks before it edits, and runs the tests in the OS sandbox](docs/demo/garuda-demo.gif)
 
@@ -71,7 +71,7 @@ environment still work and win.
 | Page | What it covers |
 | --- | --- |
 | [Install and first run](docs/guide/getting-started.md) | Install, `garuda setup`, the chat, one task, JSON output for scripts, the standalone binary. |
-| [Models](docs/guide/models.md) | Claude, OpenAI-compatible providers, local models, prices and context windows. |
+| [Models](docs/guide/models.md) | Claude, Gemini, OpenAI-compatible providers, local models, prices and context windows. |
 | [Chat, sessions and undo](docs/guide/chat.md) | The chat's keys and commands, sessions, limits, context, plan mode, undo, the todo list. |
 | [Editors](docs/guide/editors.md) | Zed, JetBrains, Neovim, Emacs and VS Code over the Agent Client Protocol. |
 | [Project instructions, commands, skills and agents](docs/guide/projects.md) | `garuda init`, custom slash commands, skills, custom agents, subagents, Java and Python projects. |

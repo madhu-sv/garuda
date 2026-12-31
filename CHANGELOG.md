@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.25.0 (2026-12-31)
+
+Garuda works with Google's Gemini models.
 
 - **Gemini models.** `garuda setup` offers Google (Gemini), or use `-m google/gemini-4-hydrogen` with
   `GEMINI_API_KEY`. Prices, the 1M window, `/thinking low` to `xhigh`, parallel tool calls and MCP tools
