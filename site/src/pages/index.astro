@@ -30,7 +30,7 @@ const pillars = [
   {
     icon: icons.hand,
     title: "Edits ask first",
-    text: "An edit shows its diff: allow it once, for the session, or not at all, or accept single hunks. Commands in the sandbox run with no question, inside its limits; turn on staged commands, and a command that changes your files asks first too, with the diff. A command outside the sandbox asks unless your allow rule covers it. /undo restores the files in its snapshot. Plan mode only reads.",
+    text: "An edit shows its diff: allow it once, for the session, or not at all, or accept single hunks. Commands in the sandbox run with no question, inside its limits. When one changes your files, the chat and editors show you the diff, and you keep the changes or put the files back. A command outside the sandbox asks unless your allow rule covers it. /undo restores the files in its snapshot. Plan mode only reads.",
   },
   {
     icon: icons.globe,
@@ -73,7 +73,7 @@ const features = [
   ],
   [
     "Extensions",
-    "MCP servers (stdio and remote, with OAuth), skills, custom agents, slash commands and hooks.",
+    "MCP servers (stdio and remote, with OAuth; large tool lists load on demand), skills, custom agents, slash commands and hooks.",
   ],
   [
     "Code intelligence",
@@ -114,8 +114,8 @@ const features = [
   <section class="hero">
     <div class="wrap">
       <div>
-        <a class="eyebrow" href={`${base}docs/guide/jobs/`}>
-          <b>v0.23.1</b> Scheduled jobs you can stop, recover and budget →
+        <a class="eyebrow" href={`${base}docs/guide/safety/#review-of-what-commands-change-024`}>
+          <b>v0.24.0</b> See what each command changed, and keep it or put it back →
         </a>
         <h1 class="display">A coding agent that works <em>inside the lines</em>.</h1>
         <p class="lede">

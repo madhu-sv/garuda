@@ -1,15 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.24.0 (2026-12-31)
 
-- **Claude Sonnet 5.6 is the recommended model.** `garuda setup` offers it first, `sonnet` means it, and
-  `garuda advise` compares it with Haiku 5.5. The price is that of Sonnet 5, with cache reads at half.
-  Your own default does not change by itself: run `garuda setup`, or edit `"default"` in
-  `~/.garuda/models.json`. Garuda's evals have not measured it yet. Opus 5.6 and Fable 5.2 are known
-  too, with their prices; `opus` and `fable` mean them.
-- The newest Claude models refuse a request when something before an earlier thinking block changed.
-  Compaction now leaves out the thinking that this affects, and a session that you resume after an edit
-  of `AGENTS.md` or an update goes on without its old thinking, with a note, not an error.
+You see what a command changed, and large MCP servers cost far less. Claude Sonnet 5.6 is the
+recommended model.
+
 - **The chat and editors show you what a command changed.** After a sandboxed command of the model that
   changed project files (`sed -i`, a script), you see the diff and keep the changes or put the files
   back. Until now only edits asked. No question for ignored files, untracked build output, or files
@@ -20,30 +15,32 @@
   servers with 54 tools added about 58,000 tokens to each one, $0.20 of a $0.22 session that used none
   of them. Large lists now load on demand: the model sees the names, `mcp_find` gives it the
   definitions it needs, and `mcp_call` runs a tool, with your rules, hooks and approvals for the real
-  tool. `/mcp` shows what each server adds. `"load": "always"` on a server keeps the old way. See
+  tool. `/mcp` shows what each server adds. `"load": "always"` on a server keeps the old way. In a live
+  check with the same two servers, the context was 19,000 tokens, not 62,000. See
   [MCP servers](docs/guide/tools.md#mcp-servers).
+- **Claude Sonnet 5.6 is the recommended model.** `garuda setup` offers it first, `sonnet` means it, and
+  `garuda advise` compares it with Haiku 5.5. The price is that of Sonnet 5, with cache reads at half.
+  Your own default does not change by itself: run `garuda setup`, or edit `"default"` in
+  `~/.garuda/models.json`. Garuda's evals have not measured it yet. Opus 5.6 and Fable 5.2 are known
+  too, with their prices; `opus` and `fable` mean them.
+- The newest Claude models refuse a request when something before an earlier thinking block changed.
+  Compaction now leaves out the thinking that this affects, and a session that you resume after an edit
+  of `AGENTS.md` or an update goes on without its old thinking, with a note, not an error.
+- Editors (ACP): `/undo`, `/redo`, `/diff` and `/compact` work in the editor. After a plan-mode
+  turn, the editor asks "Build this plan?", as the terminal does; "Build it now" switches the
+  editor's mode and builds. This is goals step 2a: the core builds each question as an offer and
+  each of these commands' results as data, and the front ends only show them (architecture rule
+  8), so a desktop app can reuse them.
 - Staged mode says when a commit or a branch change stayed in the staging copy: it was lost with no word.
 - Wide terminals: text above a diff in a question shows once, not in both columns.
 - Docs: a measurement for staged commands as the default. On real repositories, Sonnet 5.5 changed a
   source file by a command only, with no diff question, in half of its runs; staged mode would ask
   about 1.6 times per run. See
   [bounded changes](docs/lld/bounded-changes.md#measurement-should-staged-be-the-default-2026-12-22).
-- Security: `css-what` 8.1.0 through an override, for three moderate advisories (GHSA-4x64-245j-54h4,
-  GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff) on the path of `web_fetch`'s HTML-to-Markdown
-  conversion. Garuda passes no selector from a page, so it was not exposed; see
-  [Node and dependency security](docs/security-deps.md#after-0230).
-- Security: `domutils` 4.1.2 through an override (six advisories, two high), on the same path as
-  `css-what` and not reachable for the same reason, and `es-toolkit` 1.54.0 (one high; the chat's
-  library `ink` uses only its `throttle`, not the function with the bug).
 - Docs: an architecture overview as an SVG (`docs/diagrams/garuda-architecture.svg`), on the
   Architecture page and the site. Each label is checked against the code: reads and edits run in
   Garuda with path checks, only commands run in the OS sandbox, staged commands are opt-in, and the
   audit log records every layer.
-- Editors (ACP): `/undo`, `/redo`, `/diff` and `/compact` work in the editor. After a plan-mode
-  turn, the editor asks "Build this plan?", as the terminal does; "Build it now" switches the
-  editor's mode and builds. This is goals step 2a: the core builds each question as an offer and
-  each of these commands' results as data, and the front ends only show them (architecture rule
-  8), so a desktop app can reuse them.
 - Design: SuperAgent mode is the unsupervised run, from approved goal files to tested code on a
   branch, ready for review (`garuda superagent <use-case|all>`). The goals interview that writes
   the goal files is a support role: `garuda goals new` and `/goals`. With no goals,
@@ -63,7 +60,6 @@
 - Website: the homepage's test count comes from the test files at each build (it said "800+" when
   the suite had passed 1,500); the homepage names the editors (ACP) and staged commands. The guide
   says why keys are in a file and not yet in the OS keychain.
-- The Homebrew formula in the repository names 0.23.1 and its tarball hash.
 - The weekly audit fails when Node has a newer security release than Garuda's minimums, so a stale
   minimum shows up within a week.
 
