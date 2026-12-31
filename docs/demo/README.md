@@ -4,7 +4,9 @@
 project with a failing test, and one task. Garuda reads the code, finds the bug, shows the diff and
 asks before it edits; the edit is allowed once (`y`), and Garuda runs the tests in the OS sandbox.
 
-`record.py` records it, so it can be recorded again for each release with one command:
+It is recorded again after each release: `node scripts/after-release.mjs` does that with the Homebrew
+formula. `version.txt` has the version that it shows, and the release workflow stops when that is
+older than the last release line. To record only the demo:
 
 ```sh
 brew install asciinema agg     # once; ffmpeg too, if you also want the MP4

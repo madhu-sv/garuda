@@ -12,6 +12,7 @@ taller than the window cannot hide what it waits for (VHS's `Wait+Screen` reads 
 screen of its buffer, so it could not see the edit question once the chat scrolled).
 """
 
+import json
 import os
 import pty
 import re
@@ -31,6 +32,7 @@ DONE_FLAG = "/tmp/garuda-demo-done"
 CAST = "/tmp/garuda-demo.cast"  # The raw recording; only the GIF and MP4 are committed.
 GIF = os.path.join(HERE, "garuda-demo.gif")
 MP4 = os.path.join(HERE, "garuda-demo.mp4")
+VERSION = os.path.join(HERE, "version.txt")  # The version that the demo shows.
 
 MODEL = os.environ.get("DEMO_MODEL", "claude-haiku-5-5")
 TASK = "npm test fails. Find the cause and fix it."
@@ -47,6 +49,21 @@ RECEIPT = re.compile(r"Turn \d+ · \S+ · \d+ steps?")
 def need(tool: str) -> None:
     if shutil.which(tool) is None:
         sys.exit(f"record.py: {tool} is not installed. Run: brew install asciinema agg")
+
+
+def wanted_version() -> str:
+    """This repository's version. npm's `latest` can lag some minutes behind a release."""
+    with open(os.path.join(HERE, "..", "..", "package.json"), encoding="utf8") as file:
+        version = json.load(file)["version"]
+    latest = subprocess.run(
+        ["npm", "view", "@garuda-agent/garuda", "version", "--prefer-online"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    if latest != version:
+        sys.exit(f"record.py: npm's latest Garuda is {latest}, not {version}. Record after the release.")
+    return version
 
 
 class Terminal:
@@ -115,6 +132,7 @@ def demo_home() -> None:
 def main() -> None:
     for tool in ("asciinema", "agg", "node", "npm", "git"):
         need(tool)
+    version = wanted_version()
     subprocess.run(["bash", os.path.join(HERE, "setup.sh"), PROJECT], check=True)
     shutil.rmtree(NPM_PREFIX, ignore_errors=True)
     if os.path.exists(DONE_FLAG):
@@ -165,6 +183,8 @@ def main() -> None:
         term.shell("npm install -g @garuda-agent/garuda")
         term.pump(1)
         term.shell("garuda --version")
+        if version not in term.text[term.mark :]:
+            sys.exit(f"record.py: the installed Garuda is not {version}.")
         term.pump(1.5)
         # 2. A project with a failing test.
         term.shell("clear && npm test")
@@ -233,6 +253,8 @@ def main() -> None:
             ],
             check=True,
         )
+    with open(VERSION, "w", encoding="utf8") as file:
+        file.write(f"{version}\n")
     print("Done. Check the GIF, then commit it.")
 
 

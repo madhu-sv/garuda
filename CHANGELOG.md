@@ -9,6 +9,9 @@
 - `npm audit` finds nothing in an install of Garuda. It listed 6 packages under the old converter (2
   high; not reachable in Garuda). See
   [Node and dependency security](docs/security-deps.md#after-0240-web_fetchs-converter).
+- Releases: `node scripts/after-release.mjs` checks the npm package, updates the Homebrew formula and
+  records the README's demo again. The release workflow stops when the demo is older than the last
+  release line (it still showed 0.23.0).
 - Docs: `SECURITY.md` names 0.24.x as the supported version (it still said 0.18.x). The site's quick
   start, security and editor pages describe the review of what commands change, and the editor
   commands of 0.24.0. A test now fails when the README, the status page, `SECURITY.md` or the homepage
