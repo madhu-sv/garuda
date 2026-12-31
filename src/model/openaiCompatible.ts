@@ -131,7 +131,7 @@ export class OpenAICompatibleClient implements ModelClient {
         throw new Error(
           cause === "ECONNREFUSED"
             ? `Cannot reach ${this.options.provider} at ${this.options.baseUrl}. Is the server running?`
-            : `${this.options.provider}: ${(error as Error).message}`,
+            : networkErrorText(this.options.provider, url, error),
         );
       }
       if (response.ok && response.body !== null) return response;
@@ -470,6 +470,31 @@ export async function* sseData(
 function causeCode(error: unknown): string | undefined {
   const cause = (error as { cause?: { code?: string; errors?: { code?: string }[] } }).cause;
   return cause?.code ?? cause?.errors?.find((e) => e.code !== undefined)?.code;
+}
+
+const NETWORK_REASONS: Readonly<Record<string, string>> = {
+  ENOTFOUND: "the name does not resolve",
+  EAI_AGAIN: "the name does not resolve right now",
+  ETIMEDOUT: "no answer in time",
+  UND_ERR_CONNECT_TIMEOUT: "no answer in time",
+  UND_ERR_HEADERS_TIMEOUT: "no answer in time",
+  ECONNRESET: "the other side ended it",
+  UND_ERR_SOCKET: "the other side ended it",
+  EHOSTUNREACH: "there is no route to it",
+  ENETUNREACH: "there is no route to it",
+};
+
+/**
+ * fetch says only "fetch failed"; its cause has the reason (0.25). The code tells a DNS problem from
+ * a firewall or a certificate that a proxy replaced.
+ */
+function networkErrorText(provider: string, url: string, error: unknown): string {
+  const code = causeCode(error);
+  const { cause, message } = error as { cause?: { message?: string }; message: string };
+  if (code === undefined && cause === undefined) return `${provider}: ${message}`;
+  const known = code === undefined ? undefined : NETWORK_REASONS[code];
+  const why = known ?? (cause?.message ?? message).replace(/\s+/g, " ").trim().slice(0, 200);
+  return `Cannot reach ${provider} at ${new URL(url).host}: ${why}${code === undefined ? "" : ` (${code})`}. Check your network, VPN, proxy or firewall.`;
 }
 
 function errorText(error: unknown): string {

@@ -330,6 +330,35 @@ describe("Gemini (0.25)", () => {
     }).rejects.toThrow("google answered 400: API key not valid.");
   });
 
+  it.each([
+    [
+      { code: "ENOTFOUND" },
+      "Cannot reach google at generativelanguage.googleapis.com: the name does not resolve (ENOTFOUND). Check your network, VPN, proxy or firewall.",
+    ],
+    // IPv4 and IPv6 both tried.
+    [{ errors: [{ code: "ETIMEDOUT" }, { code: "ENETUNREACH" }] }, "no answer in time (ETIMEDOUT)"],
+    [
+      {
+        code: "SELF_SIGNED_CERT_IN_CHAIN",
+        message: "self-signed certificate in certificate chain",
+      },
+      "self-signed certificate in certificate chain (SELF_SIGNED_CERT_IN_CHAIN)",
+    ],
+  ])('says why it cannot reach the server, not only "fetch failed": %j', async (cause, text) => {
+    const offline = new OpenAICompatibleClient({
+      provider: "google",
+      baseUrl: BASE,
+      model: "m",
+      retryDelaysMs: [],
+      fetch: (async () => {
+        throw new TypeError("fetch failed", { cause });
+      }) as unknown as typeof fetch,
+    });
+    await expect(async () => {
+      for await (const _ of offline.stream({ system: "", messages: [], tools: [], maxTokens: 1 }));
+    }).rejects.toThrow(text);
+  });
+
   it("setup lists the models with prices and warns about free keys", async () => {
     const home = mkdtempSync(join(tmpdir(), "garuda-gemini-"));
     const printed: string[] = [];

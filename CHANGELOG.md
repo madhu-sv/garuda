@@ -8,6 +8,8 @@
   `GEMINI_API_KEY`. Prices, the 1M window, `/thinking low` to `xhigh`, parallel tool calls and MCP tools
   work; Garuda's evals have not measured it yet. Google may use what a free key sends to improve its
   products: use a paid key for private code. See [Gemini](docs/guide/models.md#gemini-025).
+- When Garuda cannot reach an OpenAI-compatible server, the error names the host and the reason (DNS, no
+  answer, a certificate). It said only "fetch failed".
 - Security: a web page could freeze Garuda. `web_fetch` converts HTML to Markdown, and a 24 KB page of
   nested tags kept it busy for 94 seconds, when Esc does not work either. The conversion now uses
   another library (`turndown`) and stops after 10 seconds with an error. Pages with very deep nesting,
