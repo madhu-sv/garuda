@@ -250,6 +250,10 @@ export function summariseResult(call: ToolUseBlock, outcome: ToolOutcome): strin
       return first;
     case "todo_write":
       return /\((\d+ of \d+ done)\)/.exec(first)?.[1] ?? first;
+    case "mcp_find": {
+      const names = [...outcome.content.matchAll(/^<mcp_result [^>]*tool="([^"]*)" kind=/gm)];
+      return names.length === 0 ? first : cut(names.map((m) => m[1]).join(", "), 160);
+    }
     case "web_search": {
       const count = outcome.content.split("\n").filter((l) => /^\d+\. /.test(l)).length;
       return count === 0 ? "no results" : `${count} result${count === 1 ? "" : "s"}`;

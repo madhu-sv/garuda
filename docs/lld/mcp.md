@@ -34,6 +34,8 @@ pinning against silent changes. Spec 2026-07-28; SDK `@modelcontextprotocol/clie
   loaded; the project file's servers are left out.
 - Server names: `^[a-z0-9][a-z0-9_]{0,31}$` (they become part of tool names). Strict schema: a server is
   either local (`command` …) or remote (`url`, optional `"type": "http"`, `timeoutMs`, `enabled`).
+- `"load": "always" | "on-demand"` (0.24): see [mcp-on-demand.md](mcp-on-demand.md). It is not part of the
+  hash that consent pins, because it changes nothing that the server may do.
 - Remote URLs (`checkServerUrl`): https; http only for localhost in the user's file; no user:password, no
   fragment. A project's remote server must not be on localhost or a private address.
 - A project server with the same name as a user server is ignored (a repo cannot replace a trusted server).

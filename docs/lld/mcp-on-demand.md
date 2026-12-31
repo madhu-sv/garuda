@@ -1,6 +1,6 @@
 # MCP tools on demand
 
-Status: designed (2026-12-31), not built. It changes how MCP tools reach the model
+Status: steps 1 and 2 are built (0.24, 2026-12-31); the measurement (step 3) is open. It changes how MCP tools reach the model
 ([mcp.md](mcp.md)); servers, consent, sign-in and the sandbox stay as they are.
 
 ## The problem
@@ -77,7 +77,21 @@ sequenceDiagram
 
 `"load"` in a project's file is no risk: it changes no permission.
 
-`/mcp` shows for each server what it adds: `linear · 44 tools · on demand · about 400 tokens (all: 50,000)`.
+`/mcp` shows for each server what it adds: `linear [user] connected · 44 tool(s) · on demand (50.0k tokens of definitions, not sent)`.
+
+## As built
+
+- `src/tools/mcpOnDemand.ts`: the size, the choice (`onDemandServers`), the two tools, the search and
+  `resolveMcpCall`. `McpManager.onDemand()` decides once, after all servers started.
+- `ToolRegistry.register(tool, { onDemand: true })`: the tool can run, but `specs()` leaves it out.
+  `execute` resolves `mcp_call` first, before validation, rules, hooks, the approval and the audit log.
+- `ToolRunner.resolve`: the loop's events, the receipt and the session's call records name the real tool.
+  The conversation keeps `mcp_call`, as the model wrote it.
+- `mcp_call` reaches only MCP tools: Garuda's own tools answer "no MCP tool". An input that is JSON text is
+  read as an object, because some models write it so.
+- Custom agents choose from `ToolRegistry.names()`, so one that names `mcp__linear__get_issue` gets that
+  definition in its own list.
+- With names like those of the two servers above, the index is about 500 tokens (estimate).
 
 ## Security
 
@@ -111,8 +125,8 @@ wrong calls through `mcp_call` than with all tools loaded, build it.
 
 | # | Step | Done when |
 |---|---|---|
-| 1 | `/mcp` and the start notice show what each server costs. | The two servers above show their tokens. |
-| 2 | `mcp_find`, `mcp_call`, the index, the threshold, `"load"`. | With a server of 50 tools, the first request is at most 2,000 tokens larger than with none; rules, hooks and the audit log name the real tool; the bytes of the tool list do not change in a session. |
+| 1 | Built. `/mcp` shows what each server costs. | The two servers above show their tokens. |
+| 2 | Built. `mcp_find`, `mcp_call`, the index, the threshold, `"load"`. | With a server of 50 tools, the first request is at most 2,000 tokens larger than with none; rules, hooks and the audit log name the real tool; the bytes of the tool list do not change in a session. |
 | 3 | The measurement: `garuda eval --mcp` with a fixture server of 50 tools, tasks that need one tool, two tools and none; Haiku 5.5, Sonnet 5.5 and one local model; all at the start against on demand. | Published here, also when it shows no gain. On demand stays the default only if as many runs pass. |
 
 ## Tests

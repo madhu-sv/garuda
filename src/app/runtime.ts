@@ -113,6 +113,7 @@ import { StagingError } from "../staging/copy.js";
 import { StagingExecutor } from "../staging/executor.js";
 import { StagedCommands } from "../staging/staged.js";
 import { defaultTools, readOnlyTools } from "../tools/index.js";
+import { onDemandTools } from "../tools/mcpOnDemand.js";
 import { ToolRegistry } from "../tools/registry.js";
 import type { FormatSource } from "../tools/types.js";
 import { createWebSearchTool } from "../tools/webSearch.js";
@@ -2330,7 +2331,14 @@ export class Runtime {
         ...(this.onNotice === undefined ? {} : { notify: this.onNotice }),
       });
       this.mcp = manager;
-      for (const tool of await manager.start(this.mcpServers, signal)) this.tools.register(tool);
+      const tools = await manager.start(this.mcpServers, signal);
+      // Large tool lists load on demand (0.24): two fixed tools, before the first request (N2).
+      const onDemand = manager.onDemand();
+      const found = new Set(onDemand.flatMap((s) => s.tools.map((t) => t.name)));
+      for (const tool of tools) this.tools.register(tool, { onDemand: found.has(tool.name) });
+      if (onDemand.length > 0) {
+        for (const tool of onDemandTools(onDemand)) this.tools.register(tool);
+      }
     })();
     try {
       await this.mcpStarted;

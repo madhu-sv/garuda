@@ -6,6 +6,7 @@ import { DEFAULT_ENV_ALLOWLIST } from "../permissions/engine.js";
 import { type SandboxSettings, sandboxPaths } from "../permissions/sandboxPaths.js";
 import type { ApprovalRequest, Approver } from "../permissions/types.js";
 import type { ExecPolicy, Executor } from "../sandbox/types.js";
+import { definitionTokens, type McpServerTools, onDemandServers } from "../tools/mcpOnDemand.js";
 import type { AnyTool } from "../tools/types.js";
 import { VERSION } from "../version.js";
 import {
@@ -34,6 +35,9 @@ export interface McpServerStatus {
   source: ServerConfig["source"];
   state: McpState;
   tools: number;
+  /** About how many tokens its tool definitions have, and whether they load only when needed. */
+  tokens?: number;
+  onDemand?: boolean;
   sandboxed: boolean;
   network: boolean;
   /** stdio: a local program in the sandbox; http: a remote server (0.4). */
@@ -77,6 +81,8 @@ interface Connection {
 export class McpManager {
   private readonly connections = new Map<string, Connection>();
   private readonly statuses = new Map<string, McpServerStatus>();
+  /** The tools of each server that started, in start order. */
+  private readonly serverTools: McpServerTools[] = [];
   /** The state the model was last told about, per server. */
   private readonly announced = new Map<string, McpState>();
 
@@ -88,6 +94,7 @@ export class McpManager {
     for (const config of configs) {
       if (signal.aborted) break;
       try {
+        const own: AnyTool[] = [];
         for (const tool of await this.startOne(config, signal)) {
           // Two servers can map to the same tool name ("gh" + "create__pr" and "gh__create" +
           // "pr"). The first one keeps it (0.14.1, review: the clash stopped every MCP start).
@@ -98,7 +105,9 @@ export class McpManager {
             continue;
           }
           tools.push(tool);
+          own.push(tool);
         }
+        this.serverTools.push({ server: config.name, load: config.def.load, tools: own });
       } catch (error) {
         if (signal.aborted) throw error;
         const message = cleanText((error as Error).message).slice(0, 300);
@@ -107,6 +116,24 @@ export class McpManager {
       }
     }
     return tools;
+  }
+
+  /**
+   * The servers whose tools load on demand, with those tools. Decided once, after the start, so the
+   * tool list stays fixed for the session (N2). It also puts the size on each status, for /mcp.
+   */
+  onDemand(): McpServerTools[] {
+    const chosen = onDemandServers(this.serverTools);
+    for (const { server, tools } of this.serverTools) {
+      const status = this.statuses.get(server);
+      if (status === undefined || tools.length === 0) continue;
+      this.statuses.set(server, {
+        ...status,
+        tokens: definitionTokens(tools),
+        onDemand: chosen.has(server),
+      });
+    }
+    return this.serverTools.filter((s) => chosen.has(s.server));
   }
 
   status(): McpServerStatus[] {

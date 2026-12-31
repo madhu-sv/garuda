@@ -8,6 +8,12 @@
   whose edits you allowed. `-p` and jobs are as before. `"commands": { "mode": "direct" }` turns it
   off; a project's own setting needs your consent. See
   [Review of what commands change](docs/guide/safety.md#review-of-what-commands-change-024).
+- **MCP servers with many tools cost far less.** Every request carried the definitions of all tools: two
+  servers with 54 tools added about 58,000 tokens to each one, $0.20 of a $0.22 session that used none
+  of them. Large lists now load on demand: the model sees the names, `mcp_find` gives it the
+  definitions it needs, and `mcp_call` runs a tool, with your rules, hooks and approvals for the real
+  tool. `/mcp` shows what each server adds. `"load": "always"` on a server keeps the old way. See
+  [MCP servers](docs/guide/tools.md#mcp-servers).
 - Staged mode says when a commit or a branch change stayed in the staging copy: it was lost with no word.
 - Wide terminals: text above a diff in a question shows once, not in both columns.
 - Docs: a measurement for staged commands as the default. On real repositories, Sonnet 5.5 changed a

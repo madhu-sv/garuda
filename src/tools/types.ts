@@ -173,6 +173,8 @@ export interface ToolRunner {
   specs(): ToolSpec[];
   isReadOnly(name: string): boolean;
   runsCommands(name: string): boolean;
+  /** The call that really runs (`mcp_call` names another tool), for events and records. */
+  resolve?(call: ToolUseBlock): ToolUseBlock;
   /** The tool runs a subagent, whose answer is capped at LIMITS.childAnswerChars (0.17). */
   runsSubagent?(name: string): boolean;
   execute(call: ToolUseBlock, context: ToolContext): Promise<ToolOutcome>;

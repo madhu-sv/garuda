@@ -24,12 +24,14 @@ export async function runTools(
   const { tools, executor } = deps;
   const meta: ToolCallMeta[] = [];
   const runOne = async (call: ToolUseBlock): Promise<ToolResultBlock> => {
-    emit({ type: "tool_call", call });
+    // What the chat, the receipt and the records show: the tool that runs, not `mcp_call`.
+    const shown = tools.resolve?.(call) ?? call;
+    emit({ type: "tool_call", call: shown });
     const started = Date.now();
     const raw = await tools.execute(call, {
       ...context,
       callId: call.id,
-      progress: (text) => emit({ type: "tool_progress", call, text }),
+      progress: (text) => emit({ type: "tool_progress", call: shown, text }),
     });
     // Custom/replay runners get the same bound as the registry before results reach the model.
     const max =
@@ -37,7 +39,7 @@ export async function runTools(
     const outcome = { ...raw, content: capResult(raw.content, max) };
     const item: ToolCallMeta = {
       toolUseId: call.id,
-      name: call.name,
+      name: shown.name,
       durationMs: Date.now() - started,
       ...(outcome.subagent === undefined ? {} : { subagent: outcome.subagent }),
     };
@@ -46,7 +48,7 @@ export async function runTools(
       item.isolation = executor.isolation;
     }
     meta.push(item);
-    emit({ type: "tool_result", call, outcome });
+    emit({ type: "tool_result", call: shown, outcome });
     return {
       type: "tool_result",
       toolUseId: call.id,

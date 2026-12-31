@@ -30,7 +30,7 @@ Low-level design documents:
 | Context (prompt, memory, compaction) | `src/context/` | [context.md](lld/context.md) |
 | Code index | `src/knowledge/` | [knowledge.md](lld/knowledge.md) |
 | MCP client | `src/mcp/` | [mcp.md](lld/mcp.md) |
-| MCP tools on demand (designed): two fixed tools in place of every definition | `src/mcp/`, `src/tools/` | [mcp-on-demand.md](lld/mcp-on-demand.md) |
+| MCP tools on demand: two fixed tools in place of every definition | `src/mcp/`, `src/tools/` | [mcp-on-demand.md](lld/mcp-on-demand.md) |
 | Web fetch and web search | `src/web/`, `src/net/`, `src/tools/webFetch.ts`, `src/tools/webSearch.ts` | [web.md](lld/web.md) |
 | Hooks | `src/hooks/` | [hooks.md](lld/hooks.md) |
 | Language profiles | `src/lang/` | [languages.md](lld/languages.md) |
